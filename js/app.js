@@ -3,7 +3,7 @@ import { COLS, TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSh
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
-import { createFontPicker } from './fontpicker.js';
+import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { state, save, saveNow, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
@@ -336,6 +336,7 @@ const fontPicker = createFontPicker($('#font'), {
 });
 function renderFonts() { fontPicker.refresh(); }
 function useFont(f) {
+  if (!fontAvailable(f)) toast(`“${f}” isn’t installed on this computer, so labels will use Arial.`, { ms: 7000 });
   state.recentFonts = [f, ...(state.recentFonts || []).filter((x) => x !== f)].slice(0, RECENT_N);
   setStyle('font', f);
 }

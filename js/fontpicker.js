@@ -1,6 +1,20 @@
 // Font menu: Recently used + Common in the main list, and "More fonts ›" opening a
 // submenu of installed fonts (with a filter box). Each font name is shown in its own font.
-import { esc, fontStack } from './model.js';
+import { esc, fontStack, FONTS } from './model.js';
+
+// True if the font is installed here: text in it measures differently from the generic fallbacks.
+let mctx;
+export function fontAvailable(name) {
+  const fam = FONTS[name] ? FONTS[name].split(',')[0].replace(/"/g, '').trim() : name;
+  mctx ||= document.createElement('canvas').getContext('2d');
+  const sample = 'mmmmmmmmmmlli1WQ@#&';
+  return ['monospace', 'serif', 'sans-serif'].some((g) => {
+    mctx.font = `40px ${g}`;
+    const base = mctx.measureText(sample).width;
+    mctx.font = `40px "${fam.replace(/"/g, '')}", ${g}`;
+    return mctx.measureText(sample).width !== base;
+  });
+}
 
 // opts: { recent(), common, installed(), value(), onPick(f), loadInstalled(): Promise<bool>, typeName() }
 export function createFontPicker(root, opts) {
@@ -17,6 +31,9 @@ export function createFontPicker(root, opts) {
     const el = btn.querySelector('.fp-val');
     el.textContent = v;
     el.style.fontFamily = fontStack(v);
+    const ok = fontAvailable(v);
+    btn.classList.toggle('missing', !ok);
+    btn.title = ok ? '' : `“${v}” isn’t installed on this computer. Labels will print in Arial.`;
   }
 
   const itemHTML = (f, i, cls = 'fp-item') => `<div class="${cls}${f === opts.value() ? ' cur' : ''}" data-i="${i}" role="menuitem" style="font-family:${esc(fontStack(f))}">${esc(f)}</div>`;
@@ -30,6 +47,8 @@ export function createFontPicker(root, opts) {
     if (refocus) btn.focus();
   }
   function closeSub() {
+    io?.disconnect();
+    io = null;
     if (!sub) return;
     sub.remove();
     sub = null;
@@ -45,6 +64,7 @@ export function createFontPicker(root, opts) {
     if (recent.length) {
       h += '<div class="p-group">Recently used</div>';
       for (const f of recent) { h += itemHTML(f, items.length); items.push(f); }
+      h += '<div class="menu-sep"></div>';
     }
     h += '<div class="p-group">Common</div>';
     for (const f of common) { h += itemHTML(f, items.length); items.push(f); }
@@ -133,9 +153,11 @@ export function createFontPicker(root, opts) {
     const f = filter.trim().toLowerCase();
     subItems = installed.filter((x) => !f || x.toLowerCase().includes(f));
     subActive = Math.min(Math.max(0, subActive), subItems.length - 1);
-    const list = subItems.slice(0, 400).map((x, i) => itemHTML(x, i, 'fp-item fp-sitem')).join('') || '<p class="fp-note muted small">No matching fonts</p>';
+    // Names get their own font only when scrolled into view (see lazyFonts), so opening is instant.
+    const list = subItems.slice(0, 400).map((x, i) => `<div class="fp-item fp-sitem${x === opts.value() ? ' cur' : ''}" data-i="${i}" data-f="${esc(fontStack(x))}" role="menuitem">${esc(x)}</div>`).join('') || '<p class="fp-note muted small">No matching fonts</p>';
     if (!sub.querySelector('input')) {
-      sub.innerHTML = `<input class="fp-filter" placeholder="Filter ${installed.length} fonts" spellcheck="false" aria-label="Filter fonts">
+      sub.innerHTML = `<div class="fp-fwrap"><input class="fp-filter" placeholder="Filter ${installed.length} fonts" spellcheck="false" aria-label="Filter fonts"></div>
+        <div class="menu-sep"></div>
         <div class="fp-scroll">${list}</div>
         <div class="menu-sep"></div><div class="fp-item fp-act" data-a="refresh" role="menuitem">Refresh installed fonts</div>`;
       const inp = sub.querySelector('input');
@@ -153,7 +175,22 @@ export function createFontPicker(root, opts) {
       });
     } else sub.querySelector('.fp-scroll').innerHTML = list;
     if (!filter) placeSub();
+    lazyFonts();
     markSub();
+  }
+  let io = null;
+  function lazyFonts() {
+    const box = sub?.querySelector('.fp-scroll');
+    if (!box) return;
+    io?.disconnect();
+    io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.style.fontFamily = e.target.dataset.f;
+        io.unobserve(e.target);
+      }
+    }, { root: box, rootMargin: '200px 0px' });
+    box.querySelectorAll('.fp-sitem[data-f]').forEach((el) => io.observe(el));
   }
   function markSub(scroll = true) {
     if (!sub) return;
