@@ -162,8 +162,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 .grid-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; outline: none; background: var(--panel); }
 .g-inner { position: relative; min-width: 100%; user-select: none; }
 .g-head { position: sticky; top: 0; z-index: 5; display: flex; height: 28px; background: var(--head); }
-.g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--panel); cursor: default; }
-.g-head .g-gut { z-index: 6; }
+.g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--head); border-bottom: 1px solid var(--line); cursor: default; }
+.g-head .g-gut { z-index: 6; border-bottom-color: var(--border); }
 .g-corner { position: sticky; left: 28px; z-index: 6; width: 46px; flex: none; background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; }
 .g-colh {
   position: relative; flex: none; height: 28px; padding: 0 8px; line-height: 27px; font-size: 12px; font-weight: 600; color: var(--muted);
