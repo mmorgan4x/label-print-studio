@@ -192,6 +192,16 @@ export function createGrid(root, api) {
     a.className = `g-act${single ? '' : ' multi'}`;
     Object.assign(a.style, { left: `${colX(L.ac)}px`, top: `${HEAD_H + L.ar * ROW_H}px`, width: `${width(L.ac)}px`, height: `${ROW_H}px` });
     ovl.appendChild(a);
+    if (sel.ranges.length === 1) {
+      const x1 = colX(nL.c1), x2 = colX(nL.c2 + 1), y1 = HEAD_H + nL.r1 * ROW_H, y2 = HEAD_H + (nL.r2 + 1) * ROW_H;
+      for (const [l, t, w, h] of [[x1 - 3, y1 - 3, x2 - x1 + 6, 6], [x1 - 3, y2 - 3, x2 - x1 - 6, 6], [x1 - 3, y1 - 3, 6, y2 - y1 + 6], [x2 - 3, y1 - 3, 6, y2 - y1 - 6]]) {
+        const g = document.createElement('div');
+        g.className = 'g-grab';
+        g.title = 'Drag to move (Ctrl+drag to copy)';
+        Object.assign(g.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
+        ovl.appendChild(g);
+      }
+    }
     const f = document.createElement('div');
     f.className = 'g-fill';
     f.title = 'Drag to fill';
@@ -587,6 +597,25 @@ export function createGrid(root, api) {
     drawSel();
   }
 
+  // Moves (or copies) a block of cells by (dr, dc). Reads everything first, so overlaps are safe.
+  function moveBlock(src, dr, dc, copy) {
+    const vals = [];
+    for (let r = src.r1; r <= src.r2; r++) for (let c = src.c1; c <= src.c2; c++) vals.push({ r, c, v: text(r, c) });
+    if (!vals.some((x) => x.v)) return;
+    api.mutate((t) => {
+      const maxC = src.c2 + dc;
+      while (t.cols.length <= maxC) t.cols.push(newCol(`Column ${colLetter(t.cols.length)}`));
+      while (t.rows.length <= src.r2 + dr) t.rows.push(blankRow());
+      if (!copy) for (const x of vals) if (t.rows[x.r] && t.cols[x.c]) delete t.rows[x.r].cells[t.cols[x.c].id];
+      for (const x of vals) {
+        const row = t.rows[x.r + dr], id = t.cols[x.c + dc].id;
+        if (x.v) row.cells[id] = x.v; else delete row.cells[id];
+      }
+    });
+    sel = { ranges: [{ ar: src.r1 + dr, ac: src.c1 + dc, fr: src.r2 + dr, fc: src.c2 + dc }] };
+    drawSel();
+  }
+
   // ---------- rows ----------
   function insertRows(above) {
     const { r1, r2 } = norm(last());
@@ -725,6 +754,12 @@ export function createGrid(root, api) {
       sortBy(c, s && s.id === cols()[c].id && s.dir > 0 ? -1 : 1);
       return;
     }
+    if (t.classList.contains('g-grab')) {
+      const src = norm(last());
+      const { r, c } = cellAt(e.clientX, e.clientY);
+      drag = { kind: 'move', src, r0: r, c0: c, dr: 0, dc: 0 };
+      return;
+    }
     if (t.classList.contains('g-fill')) { drag = { kind: 'fill', src: norm(last()), to: norm(last()) }; return; }
     if (t.classList.contains('g-corner')) { selectAll(); return; }
     const colh = t.closest('.g-colh');
@@ -751,6 +786,15 @@ export function createGrid(root, api) {
     if (drag.kind === 'cell') { L.fr = r; L.fc = c; }
     else if (drag.kind === 'row') { L.fr = r; }
     else if (drag.kind === 'col') { L.fc = c; }
+    else if (drag.kind === 'move') {
+      const s = drag.src;
+      drag.dr = Math.max(-s.r1, Math.min(nDisplay() - 1 - s.r2, r - drag.r0));
+      drag.dc = Math.max(-s.c1, Math.min(lastC() - s.c2, c - drag.c0));
+      drag.copy = e.ctrlKey || e.metaKey;
+      drawFillPreview({ r1: s.r1 + drag.dr, r2: s.r2 + drag.dr, c1: s.c1 + drag.dc, c2: s.c2 + drag.dc });
+      inner.classList.toggle('copying', drag.copy);
+      return;
+    }
     else if (drag.kind === 'fill') {
       const s = drag.src;
       const dr = r - s.r2, dc = c - s.c2;
@@ -765,6 +809,11 @@ export function createGrid(root, api) {
     const d = drag;
     drag = null;
     if (d.kind === 'resize') api.saved();
+    if (d.kind === 'move') {
+      ovl.querySelector('.g-fillprev')?.remove();
+      inner.classList.remove('copying');
+      if (d.dr || d.dc) moveBlock(d.src, d.dr, d.dc, d.copy);
+    }
     if (d.kind === 'fill') { ovl.querySelector('.g-fillprev')?.remove(); if (d.to.r2 !== d.src.r2 || d.to.c2 !== d.src.c2) applyFill(d.src, d.to); }
   });
   function drawFillPreview(g) {
