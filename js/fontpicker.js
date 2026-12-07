@@ -64,7 +64,6 @@ export function createFontPicker(root, opts) {
     if (recent.length) {
       h += '<div class="p-group">Recently used</div>';
       for (const f of recent) { h += itemHTML(f, items.length); items.push(f); }
-      h += '<div class="menu-sep"></div>';
     }
     h += '<div class="p-group">Common</div>';
     for (const f of common) { h += itemHTML(f, items.length); items.push(f); }

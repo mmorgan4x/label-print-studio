@@ -81,7 +81,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .nstep .st { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 18px; display: flex; flex-direction: column; border-left: 1px solid var(--border); border-radius: 0 5px 5px 0; overflow: hidden; }
 .nstep .st button { flex: 1; display: grid; place-items: center; padding: 0; border: none; background: transparent; color: var(--muted); cursor: pointer; }
 .nstep .st button:hover { background: var(--hover); color: var(--text); }
-.nstep .st button:first-child { border-bottom: 1px solid var(--border); }
 .nstep .st svg { width: 10px; height: 10px; stroke-width: 2.5; }
 .num .nstep input { width: 64px; }
 .cs-f .nstep { width: 100%; }
@@ -105,7 +104,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .fp-btn.missing .fp-val::after { content: " ⚠"; color: #d97706; font-family: system-ui, sans-serif; }
 .fp-scroll { overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1; }
 .fp-sitem { overflow: hidden; text-overflow: ellipsis; min-height: 30px; }
-.fp-sitem + .fp-sitem { border-top: 1px solid var(--line); }
 .fp-note { margin: 4px 10px 8px; white-space: normal; }
 
 /* two-line dropdown (sheet picker) */
