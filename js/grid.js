@@ -854,6 +854,15 @@ export function createGrid(root, api) {
     e.preventDefault();
     wrap.focus({ preventScroll: true });
     const colh = e.target.closest('.g-colh');
+    // Right-click on a row number selects that row, unless it's already in a whole-row selection.
+    const rh = e.target.closest('.g-rh');
+    if (rh) {
+      const r = +rh.parentElement.dataset.r;
+      if (!sel.ranges.some((g) => { const n = norm(g); return g.wr && r >= n.r1 && r <= n.r2; })) {
+        sel = { ranges: [{ ar: r, ac: 0, fr: r, fc: lastDataC(), wr: true }] };
+        drawSel();
+      }
+    }
     const { c } = colh ? { c: +colh.dataset.c } : cellAt(e.clientX, e.clientY);
     const rowsSel = selectedRows().size;
     const rowWord = rowsSel > 1 ? `${rowsSel} rows` : 'row';
