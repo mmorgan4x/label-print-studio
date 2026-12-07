@@ -119,22 +119,24 @@ export function createOutputs({ state, save, toast }) {
     if (href.length > 2000) toast('Long list: some mail apps cut it off. If people are missing, use Copy instead.', { ms: 8000 });
     location.href = href;
   });
-  $('#em-csv').addEventListener('click', () => {
+  function exportEmails() {
     const { list } = collectEmails(state.tabs);
     if (!list.length) { toast('No emails yet'); return; }
     download('email-list.csv', [['Name', 'Email'], ...list.map((x) => [x.name, x.email])]);
-  });
+  }
+  $('#em-csv').addEventListener('click', exportEmails);
 
   // Phone controls
   $('#ph-sep').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.phone.sep = b.dataset.v; renderPhone(); save(); } });
   $('#ph-names').addEventListener('change', (e) => { state.phone.names = e.target.checked; renderPhone(); save(); });
   $('#ph-copy').addEventListener('click', () => copy(phoneText(), plural(collectPhones(state.tabs).list.length, 'number')));
-  $('#ph-csv').addEventListener('click', () => {
+  function exportPhones() {
     const { list } = collectPhones(state.tabs);
     if (!list.length) { toast('No phone numbers yet'); return; }
     download('phone-list.csv', [['Name', 'Phone'], ...list.map((x) => [x.name, x.phone])]);
-  });
+  }
+  $('#ph-csv').addEventListener('click', exportPhones);
 
   show(state.view);
-  return { refresh, show };
+  return { refresh, show, exportEmails, exportPhones };
 }

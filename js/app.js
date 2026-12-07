@@ -252,7 +252,6 @@ $('#btn-sort-az').addEventListener('click', () => { grid.sortBy(1); grid.focus()
 $('#btn-sort-za').addEventListener('click', () => { grid.sortBy(-1); grid.focus(); });
 $('#btn-fit').addEventListener('click', () => { grid.fitAll(); grid.focus(); });
 $('#btn-find').addEventListener('click', () => openFind(false));
-$('#btn-export').addEventListener('click', () => exportCSV(tab()));
 
 // ---------- find / replace ----------
 const fq = $('#f-q'), fr = $('#f-r'), fmc = $('#f-mc'), fn = $('#f-n');
@@ -629,12 +628,16 @@ $('#btn-file').addEventListener('click', (e) => {
     { label: 'Save as…', kbd: 'Ctrl+Shift+S', run: () => saveFile(true) },
     '-',
     { label: 'Import CSV or Excel…', run: () => fileInput.click() },
+    '-',
+    { label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
+    { label: 'Export email list as CSV', run: outputs.exportEmails },
+    { label: 'Export phone list as CSV', run: outputs.exportPhones },
   ]);
 });
 
 // ---------- import ----------
 const fileInput = $('#file');
-$('#btn-import').addEventListener('click', () => fileInput.click());
+$('#btn-save').addEventListener('click', () => saveFile(false));
 fileInput.addEventListener('change', () => { importFiles([...fileInput.files]); fileInput.value = ''; });
 async function importFiles(files) {
   grid.commitEdit();

@@ -30,7 +30,7 @@
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="toolbar">
       <button id="btn-file" class="tb file-btn" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>File<svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <button id="btn-import" class="tb" title="Import CSV or Excel (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Import</button>
+      <button id="btn-save" class="tb" aria-label="Save (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
       <span class="tb-sep"></span>
       <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg></button>
       <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg></button>
@@ -43,8 +43,6 @@
       <span class="tb-sep"></span>
       <button id="btn-fit" class="tb" title="Fit all columns to their contents"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Fit columns</button>
       <button id="btn-find" class="tb" title="Find and replace (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Find</button>
-      <span class="spacer"></span>
-      <button id="btn-export" class="tb" title="Download this list as CSV"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>CSV</button>
     </div>
     <div class="findbar" id="findbar" hidden>
       <input id="f-q" placeholder="Find" aria-label="Find">
