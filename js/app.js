@@ -1,5 +1,5 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { COLS, TEMPLATES, FONTS, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
+import { COLS, TEMPLATES, FONTS, fontStack, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
 import { createOutputs } from './outputs.js';
 import { state, save, saveNow, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
@@ -283,18 +283,73 @@ $('#findbar').addEventListener('keydown', (e) => {
 
 // ---------- style + template ----------
 $('#tpl').innerHTML = Object.values(TEMPLATES).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
-$('#font').innerHTML = Object.keys(FONTS).map((f) => `<option style="font-family:${esc(FONTS[f])}">${esc(f)}</option>`).join('');
+// Font list: Recent (last few used), Common, and installed fonts (More) once the user allows it.
+const RECENT_N = 6;
+const MORE = '__more__';
+function renderFonts() {
+  const cur = state.out.style.font;
+  const opt = (f) => `<option value="${esc(f)}" style="font-family:${esc(fontStack(f))}">${esc(f)}</option>`;
+  const recent = (state.recentFonts || []).slice(0, RECENT_N);
+  const common = Object.keys(FONTS);
+  const more = (state.installedFonts || []).filter((f) => !common.includes(f));
+  let h = '';
+  if (recent.length) h += `<optgroup label="Recently used">${recent.map(opt).join('')}</optgroup>`;
+  h += `<optgroup label="Common">${common.map(opt).join('')}</optgroup>`;
+  if (more.length) h += `<optgroup label="More (installed)">${more.map(opt).join('')}</optgroup>`;
+  else if (!recent.includes(cur) && !common.includes(cur)) h += `<optgroup label="More">${opt(cur)}</optgroup>`;
+  h += `<option value="${MORE}">${more.length ? 'Refresh installed fonts…' : 'More fonts…'}</option>`;
+  $('#font').innerHTML = h;
+  $('#font').value = cur;
+}
+function useFont(f) {
+  state.recentFonts = [f, ...(state.recentFonts || []).filter((x) => x !== f)].slice(0, RECENT_N);
+  setStyle('font', f);
+  renderFonts();
+}
+async function moreFonts() {
+  if ('queryLocalFonts' in window) {
+    try {
+      const fonts = await window.queryLocalFonts();
+      const fams = [...new Set(fonts.map((f) => f.family))].sort((a, b) => a.localeCompare(b));
+      if (!fams.length) { toast('No installed fonts were shared'); renderFonts(); return; }
+      state.installedFonts = fams;
+      save();
+      renderFonts();
+      toast(`Added ${fams.length} installed fonts to the font list`);
+    } catch {
+      renderFonts();
+      toast('Font access was blocked. Allow it in the site settings, or type a font name.', { ms: 7000 });
+      typeFont();
+    }
+    return;
+  }
+  typeFont();
+}
+function typeFont() {
+  renderFonts();
+  openDialog({
+    title: 'Use another font',
+    body: `<p class="muted">This browser can’t list installed fonts (Chrome and Edge can). Type the name of a font installed on this computer.</p>
+      <input class="font-name" placeholder="e.g. Brush Script MT" style="width:100%" spellcheck="false">`,
+    buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Use font', value: 'ok', primary: true }],
+    onReady(dlg) { setTimeout(() => dlg.querySelector('.font-name').focus(), 0); },
+    onClose(v, dlg) {
+      const f = dlg.querySelector('.font-name').value.trim();
+      if (v === 'ok' && f) useFont(f);
+    },
+  });
+}
 function syncControls() {
   const o = state.out, s = o.style;
   $('#tpl').value = tmpl(o.template).id;
-  $('#font').value = s.font;
+  renderFonts();
   $('#size').value = s.size;
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
   $('#vcenter').checked = s.vcenter;
   $('#bold').checked = s.boldFirst;
 }
 function setStyle(k, v) { state.out.style[k] = v; preview.render(); syncControls(); save(); }
-$('#font').addEventListener('change', (e) => setStyle('font', e.target.value));
+$('#font').addEventListener('change', (e) => { if (e.target.value === MORE) moreFonts(); else useFont(e.target.value); });
 $('#size').addEventListener('change', (e) => {
   const v = Math.min(72, Math.max(6, Math.round(parseFloat(e.target.value) * 2) / 2 || 11));
   setStyle('size', v);

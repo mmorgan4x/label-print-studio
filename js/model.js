@@ -55,7 +55,8 @@ export const FONTS = {
   'Garamond': 'Garamond, "EB Garamond", Georgia, serif',
   'Courier New': '"Courier New", Courier, monospace',
 };
-export const fontStack = (f) => FONTS[f] || FONTS.Arial;
+// Known fonts get a fallback stack; any other (installed) font is used by name with Arial as fallback.
+export const fontStack = (f) => FONTS[f] || (f ? `"${String(f).replace(/["\\]/g, '')}", Arial, sans-serif` : FONTS.Arial);
 
 const str = (v) => (v == null ? '' : String(v));
 export const isEmptyRow = (r) => TEXT_KEYS.every((k) => !str(r[k]).trim());
