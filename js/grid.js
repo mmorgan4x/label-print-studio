@@ -172,7 +172,7 @@ export function createGrid(root, api) {
   }
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || wrap.contains(e.target)) return;
-    if (e.target.closest('.menu, dialog, .pop, .pane.left .toolbar, .lbl[data-k]')) return;
+    if (e.target.closest('.menu, dialog, .pop, header.top, .lbl[data-k]')) return;
     deselect();
   });
 

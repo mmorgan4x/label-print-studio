@@ -25,7 +25,32 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="var(--accent)"/><rect x="8" y="12" width="12" height="2.5" rx="1.2" fill="#fff"/><rect x="8" y="17" width="16" height="2.5" rx="1.2" fill="#fff"/></svg>
     <span>Label Print Studio</span>
   </div>
+  <div class="top-tools">
+    <button id="btn-file" class="tb file-btn" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>File<svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button id="btn-save" class="tb" aria-label="Save (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
+    <span class="tb-sep"></span>
+    <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg></button>
+    <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg></button>
+  </div>
   <span id="file-name" class="muted small"></span>
+  <div class="spacer"></div>
+  <div class="search" id="search" role="search">
+    <svg class="search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+    <input id="f-q" placeholder="Search" aria-label="Search contacts" spellcheck="false">
+    <span id="f-n" class="search-n"></span>
+    <button id="f-prev" class="search-b" type="button" title="Previous (Shift+Enter)" aria-label="Previous match"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button id="f-next" class="search-b" type="button" title="Next (Enter)" aria-label="Next match"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button id="f-x" class="search-b" type="button" title="Clear (Esc)" aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="search-pop">
+      <input id="f-r" placeholder="Replace with" aria-label="Replace with" spellcheck="false">
+      <div class="search-row">
+        <label class="chk"><input type="checkbox" id="f-mc">Match case</label>
+        <span class="spacer"></span>
+        <button id="f-rep" class="btn sm" type="button">Replace</button>
+        <button id="f-all" class="btn sm" type="button">Replace all</button>
+      </div>
+    </div>
+  </div>
   <div class="spacer"></div>
   <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" multiple hidden>
 </header>
@@ -33,31 +58,6 @@
 <main id="main">
   <section class="pane left" aria-label="Contacts">
     <div class="tabs" id="tabs" role="tablist"></div>
-    <div class="toolbar">
-      <button id="btn-file" class="tb file-btn" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>File<svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <button id="btn-save" class="tb" aria-label="Save (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></button>
-      <span class="tb-sep"></span>
-      <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg></button>
-      <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg></button>
-      <span class="spacer"></span>
-      <div class="search" id="search" role="search">
-        <svg class="search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
-        <input id="f-q" placeholder="Search" aria-label="Search contacts" spellcheck="false">
-        <span id="f-n" class="search-n"></span>
-        <button id="f-prev" class="search-b" type="button" title="Previous (Shift+Enter)" aria-label="Previous match"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-        <button id="f-next" class="search-b" type="button" title="Next (Enter)" aria-label="Next match"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-        <button id="f-x" class="search-b" type="button" title="Clear (Esc)" aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        <div class="search-pop">
-          <input id="f-r" placeholder="Replace with" aria-label="Replace with" spellcheck="false">
-          <div class="search-row">
-            <label class="chk"><input type="checkbox" id="f-mc">Match case</label>
-            <span class="spacer"></span>
-            <button id="f-rep" class="btn sm" type="button">Replace</button>
-            <button id="f-all" class="btn sm" type="button">Replace all</button>
-          </div>
-        </div>
-      </div>
-    </div>
     <div class="grid-wrap" id="grid" role="grid" aria-label="Contacts"></div>
     <div class="status"><span id="gstatus"></span><span class="spacer"></span>
       <div class="zoom" id="gzoom"><button class="zb" data-d="-1" title="Zoom out" aria-label="Zoom out">−</button><input type="range" min="50" max="200" step="10" aria-label="Grid zoom"><button class="zb" data-d="1" title="Zoom in" aria-label="Zoom in">+</button><button class="zv" title="Reset to 100%">100%</button></div>
@@ -79,6 +79,7 @@
       </div>
     </div>
     <div class="out-view" data-view="labels">
+    <div class="doc-card">
     <div class="toolbar">
       <div id="tpl"></div>
       <button id="btn-format" class="btn sm fmt-btn" title="Choose which columns go on the label"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg>Format<span class="warn-dot" hidden></span></button>
@@ -105,6 +106,7 @@
         <button data-v="first" title="Bold title (first line)" aria-label="Bold title"><svg viewBox="0 0 24 24"><path d="M4 6h16" stroke-width="4"/><path d="M4 11h12" stroke-width="1.6"/><path d="M4 16h16" stroke-width="1.6"/></svg></button>
         <button data-v="all" title="Bold all lines" aria-label="Bold all"><svg viewBox="0 0 24 24"><path d="M4 6h16" stroke-width="4"/><path d="M4 11h12" stroke-width="4"/><path d="M4 16h16" stroke-width="4"/></svg></button>
       </div>
+    </div>
     </div>
     <div class="preview" id="preview" aria-label="Preview"></div>
     <div class="status"><span id="pv-page"></span><span class="sep-dot">·</span><span id="totals"></span><span class="spacer"></span>
