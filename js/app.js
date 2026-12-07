@@ -1,9 +1,9 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
 import { COLS, TEMPLATES, FONTS, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow } from './model.js';
-import { state, save, saveNow, onSaveError, newTab, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { state, save, saveNow, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
-import { importFile } from './importer.js';
+import { importFile, looksLikeHeader, mapPasted } from './importer.js';
 import { showMenu, toast, openDialog } from './ui.js';
 
 const $ = (s) => document.querySelector(s);
@@ -14,7 +14,9 @@ onSaveError(() => toast('Could not save to this browser (storage full or blocked
 let syncGridZoom = () => {}, syncDocZoom = () => {}; // set up in the zoom section below
 
 // ---------- changes ----------
+let changeCount = 0;
 function mutate(fn, { key, rows, noTrim } = {}) {
+  changeCount++;
   const t = tab();
   record(t, key);
   fn(t);
@@ -39,6 +41,23 @@ const grid = createGrid($('#grid'), {
   tab,
   mutate,
   saved: save,
+  onPaste(m, r) {
+    if (!looksLikeHeader(m)) return false;
+    pasteMapped(m, r);
+    return true;
+  },
+  afterPaste(m, r) {
+    if (m.length < 1 || Math.max(...m.map((x) => x.length)) < 3) return;
+    const stamp = changeCount, tabId = tab().id;
+    toast(`Pasted ${m.length} row${m.length === 1 ? '' : 's'}`, {
+      action: 'Match columns…', ms: 10000,
+      run() {
+        if (tab().id !== tabId || changeCount !== stamp) { toast('The grid changed since that paste; paste again to match columns'); return; }
+        doUndo();
+        pasteMapped(m, r);
+      },
+    });
+  },
   onZoom(z) { state.gridZoom = z; save(); syncGridZoom(); },
   onSelect(set) {
     preview.highlight(set);
@@ -71,6 +90,19 @@ function updateInfo() {
   $('#btn-undo').disabled = !canUndo(t);
   $('#btn-redo').disabled = !canRedo(t);
   updateStatus();
+}
+
+// Paste through the column-matching dialog; mapped rows overwrite rows from r down.
+async function pasteMapped(m, r) {
+  const rows = await mapPasted(m);
+  if (!rows?.length) { grid.focus(); return; }
+  mutate((t) => {
+    while (t.rows.length < r) t.rows.push(blankRow());
+    t.rows.splice(r, rows.length, ...rows);
+  });
+  grid.selectRows(rows.map((_, i) => r + i));
+  grid.focus();
+  toast(`Pasted ${rows.length} address${rows.length === 1 ? '' : 'es'}`);
 }
 
 // ---------- tabs ----------

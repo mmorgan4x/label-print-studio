@@ -115,20 +115,39 @@ export async function importFile(file) {
   try { sheets = await readFile(file); } catch (e) { toast(`Couldn't read ${file.name}: ${e.message}`, { ms: 7000 }); return []; }
   sheets = sheets.filter((s) => s.matrix.length);
   if (!sheets.length) { toast(`${file.name} has no data`); return []; }
+  const base = file.name.replace(/\.[^.]+$/, '');
+  const lists = await mapDialog({ title: `Import ${file.name}`, verb: 'Import', sheets });
+  return lists.map((x) => ({ name: sheets.length > 1 ? x.name : base, rows: x.rows }));
+}
+
+// True if the first row of a pasted block looks like column headers.
+export const looksLikeHeader = (matrix) => matrix.length > 1 && guess(clean(matrix)).header;
+
+// Column-matching dialog for pasted cells. Resolves with the mapped rows (null if cancelled).
+export async function mapPasted(matrix) {
+  const m = clean(matrix);
+  if (!m.length) return null;
+  const lists = await mapDialog({ title: 'Match pasted columns', verb: 'Paste', sheets: [{ name: 'Pasted', matrix: m }], keepEmpty: true });
+  return lists ? lists[0]?.rows || [] : null;
+}
+
+// sheets: [{name, matrix}]. Resolves with [{name, rows}] (empty, or null with keepEmpty, if cancelled).
+function mapDialog({ title, verb, sheets, keepEmpty }) {
   for (const s of sheets) Object.assign(s, guess(s.matrix), { on: true });
   const multi = sheets.length > 1;
   let curI = 0;
 
   return new Promise((resolve) => {
     openDialog({
-      title: `Import ${file.name}`,
+      title,
       wide: true,
       body: `${multi ? '<div class="imp-sheets"></div><p class="muted small">Each checked worksheet becomes its own tab. Click a worksheet to check its columns.</p>' : ''}
         <label class="chk"><input type="checkbox" class="imp-hdr"> First row is column headers</label>
+        <p class="muted small">Columns you don’t match (email, phone…) are left out.</p>
         <div class="imp-map"></div>
         <h3 class="imp-h3">Preview</h3>
         <div class="imp-prev"></div>`,
-      buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Import', value: 'ok', primary: true }],
+      buttons: [{ label: 'Cancel', value: 'cancel' }, { label: verb, value: 'ok', primary: true }],
       onReady(dlg) {
         const $ = (s) => dlg.querySelector(s);
         const okBtn = dlg.querySelector('footer .primary');
@@ -154,7 +173,7 @@ export async function importFile(file) {
               </tbody></table><p class="muted small">${rows.length} address${rows.length === 1 ? '' : 'es'}${rows.length > show.length ? ` · showing first ${show.length}` : ''}</p>`
             : '<p class="muted">No addresses with these settings.</p>';
           const n = sheets.filter((x) => x.on).length;
-          okBtn.textContent = multi ? `Import ${n} list${n === 1 ? '' : 's'}` : `Import ${rows.length} address${rows.length === 1 ? '' : 'es'}`;
+          okBtn.textContent = multi ? `${verb} ${n} list${n === 1 ? '' : 's'}` : `${verb} ${rows.length} address${rows.length === 1 ? '' : 'es'}`;
           okBtn.disabled = multi ? n === 0 : rows.length === 0;
         }
         dlg.addEventListener('change', (e) => {
@@ -171,9 +190,8 @@ export async function importFile(file) {
         draw();
       },
       onClose(v) {
-        if (v !== 'ok') { resolve([]); return; }
-        const base = file.name.replace(/\.[^.]+$/, '');
-        resolve(sheets.filter((s) => s.on || !multi).map((s) => ({ name: multi ? s.name : base, rows: toRows(s) })).filter((x) => x.rows.length));
+        if (v !== 'ok') { resolve(keepEmpty ? null : []); return; }
+        resolve(sheets.filter((s) => s.on || !multi).map((s) => ({ name: s.name, rows: toRows(s) })).filter((x) => x.rows.length));
       },
     });
   });

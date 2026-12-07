@@ -407,6 +407,7 @@ export function createGrid(root, api) {
     const m = parseDelimited(txt.replace(/\r?\n$/, ''), '\t');
     if (!m.length) return;
     const { r1, r2, c1, c2 } = norm(last());
+    if (api.onPaste?.(m, r1)) return; // app took over (e.g. pasted rows with a header row)
     const ch = [];
     if (m.length === 1 && m[0].length === 1 && (r2 > r1 || c2 > c1)) {
       forEachSelCell((r, c) => ch.push({ r, c, v: m[0][0] }), false);
@@ -422,6 +423,7 @@ export function createGrid(root, api) {
     setCells(ch, { paste: true });
     sel = { ranges: [{ ar: r1, ac: c1, fr: clampR(r1 + m.length - 1), fc: maxC }] };
     drawSel();
+    api.afterPaste?.(m, r1);
   }
 
   // ---------- fill ----------
