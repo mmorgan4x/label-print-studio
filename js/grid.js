@@ -103,8 +103,12 @@ export function createGrid(root, api) {
     let h = '<div class="g-gut"><span class="cb all" title="Include all / none"></span></div><div class="g-corner" title="Select all"></div>';
     for (let c = 0; c < DC(); c++) {
       const col = cs[c];
+      const sorted = col && tab().sort?.id === col.id ? tab().sort.dir : 0;
+      const icon = sorted > 0 ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : sorted < 0 ? '<path d="M12 5v14M6 13l6 6 6-6"/>' : '<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>';
       h += col
-        ? `<div class="g-colh" data-c="${c}" title="${esc(col.name)} — double-click to rename">${esc(col.name) || `<span class="ph">Column ${colLetter(c)}</span>`}<span class="rz" data-c="${c}"></span></div>`
+        ? `<div class="g-colh${sorted ? ' sorted' : ''}" data-c="${c}" title="${esc(col.name)} — double-click to rename"><span class="g-hn">${esc(col.name) || `<span class="ph">Column ${colLetter(c)}</span>`}</span>` +
+          `<button type="button" class="g-sort" data-c="${c}" tabindex="-1" aria-label="Sort by ${esc(col.name)}" title="${sorted > 0 ? 'Sorted A → Z (click for Z → A)' : sorted < 0 ? 'Sorted Z → A (click for A → Z)' : 'Sort A → Z'}"><svg viewBox="0 0 24 24">${icon}</svg></button>` +
+          `<span class="rz" data-c="${c}"></span></div>`
         : `<div class="g-colh spare" data-c="${c}" title="Type in this column to add it"></div>`;
     }
     return h;
@@ -550,6 +554,7 @@ export function createGrid(root, api) {
     if (c >= NC()) return;
     const id = cols()[c].id;
     api.mutate((t) => {
+      t.sort = { id, dir };
       const full = t.rows.filter((r) => !isEmptyRow(r));
       const empty = t.rows.filter((r) => isEmptyRow(r));
       const v = (r) => String(r.cells[id] ?? '');
@@ -571,7 +576,7 @@ export function createGrid(root, api) {
   }
   function autofit(c, persist = true) {
     if (c >= NC()) return;
-    let w = measure(cols()[c].name) + 26;
+    let w = measure(cols()[c].name) + 46; // room for the sort button
     for (let r = 0; r < rows().length; r++) w = Math.max(w, measure(text(r, c)) + 18);
     tab().colWidths[cols()[c].id] = Math.round(Math.min(Math.max(w, 56), 480));
     if (persist) { setWidthVars(); drawSel(false); api.saved(); }
@@ -641,6 +646,13 @@ export function createGrid(root, api) {
     if (t.classList.contains('rz')) {
       const c = +t.dataset.c;
       drag = { kind: 'resize', c, x0: e.clientX, w0: width(c) };
+      return;
+    }
+    const sb = t.closest('.g-sort');
+    if (sb) {
+      const c = +sb.dataset.c;
+      const s = tab().sort;
+      sortBy(c, s && s.id === cols()[c].id && s.dir > 0 ? -1 : 1);
       return;
     }
     if (t.classList.contains('g-fill')) { drag = { kind: 'fill', src: norm(last()), to: norm(last()) }; return; }

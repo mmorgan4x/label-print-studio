@@ -320,16 +320,24 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .g-head .g-gut { z-index: 6; border-bottom-color: var(--border); }
 .g-corner { position: sticky; left: 28px; z-index: 6; width: 46px; flex: none; background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; }
 .g-colh {
-  position: relative; flex: none; height: 28px; padding: 0 var(--sp-8); line-height: 27px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--line); border-bottom: 1px solid var(--border); cursor: default;
+  position: relative; flex: none; display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8);
+  font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; border-right: 1px solid var(--line); border-bottom: 1px solid var(--border); cursor: default;
 }
+.g-hn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* built-in sort: arrows show on hover, and stay on the sorted column */
+.g-sort { display: grid; place-items: center; width: 18px; height: 18px; flex: none; padding: 0; border: none; border-radius: var(--r-xs); background: transparent; color: var(--muted); cursor: pointer; opacity: 0; }
+.g-sort svg { width: 12px; height: 12px; stroke-width: 2.25; }
+.g-colh:hover .g-sort { opacity: 1; }
+.g-sort:hover { background: var(--line); color: var(--text); }
+.g-colh.sorted .g-sort { opacity: 1; color: var(--accent); }
 .g-colh.spare { background: color-mix(in srgb, var(--head) 50%, var(--panel)); }
 .g-colh .ph { color: var(--muted); font-weight: 400; opacity: .7; }
 .g-editor.hdr { z-index: 7; font-weight: 600; }
 .g-colh.hl, .g-rh.hl { background: var(--head-sel); color: var(--text); }
 .g-colh.hlf, .g-rh.hlf { background: var(--head-hl); color: var(--text); }
-.rz { position: absolute; top: 0; right: -1px; width: 7px; height: 100%; cursor: col-resize; z-index: 1; }
-.rz:hover { background: var(--accent); opacity: .6; }
+.rz { position: absolute; top: 0; right: -4px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; } /* centered on the column border */
+.rz::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 3px; border-radius: var(--r-pill); background: var(--accent); opacity: 0; }
+.rz:hover::after { opacity: .8; }
 .g-row { display: flex; height: 26px; }
 .g-rh {
   position: sticky; left: 28px; z-index: 3; width: 46px; flex: none; text-align: center; line-height: 25px; font-size: var(--fs-xs); color: var(--muted);

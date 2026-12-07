@@ -85,7 +85,7 @@ const H = (tab) => {
   if (!hist.has(tab.id)) hist.set(tab.id, { undo: [], redo: [], key: null });
   return hist.get(tab.id);
 };
-const snap = (tab) => ({ rows: structuredClone(tab.rows), cols: structuredClone(tab.cols) });
+const snap = (tab) => ({ rows: structuredClone(tab.rows), cols: structuredClone(tab.cols), sort: tab.sort || null });
 
 // Call before changing a tab's rows. Calls with the same key in a row share one undo step.
 export function record(tab, key) {
@@ -104,6 +104,7 @@ function step(tab, from, to) {
   const s = h[from].pop();
   tab.rows = s.rows;
   tab.cols = s.cols;
+  tab.sort = s.sort;
   h.key = null;
   return true;
 }
