@@ -123,7 +123,7 @@ function updateInfo() {
   let noAddr = 0;
   for (const x of tabs) for (const r of x.rows) if (r.print !== false && !isEmptyRow(r) && !hasAddress(x, r)) noAddr++;
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
-    `${state.allTabs && state.tabs.length > 1 ? ` · all ${state.tabs.length} tabs` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
+    `${state.allTabs && state.tabs.length > 1 ? ` · ${state.tabs.length} worksheets combined` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
   $('#all-tabs').checked = state.allTabs;
   // Warning dot on Format when a tab in use lacks a field the template needs.
   const miss = missingFields(state.out.format, tabs);
