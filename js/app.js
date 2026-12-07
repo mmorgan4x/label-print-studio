@@ -435,6 +435,63 @@ syncDocZoom = zoomControl($('#dzoom'), {
   label: () => (state.docZoom === 'fit' ? `Fit · ${Math.round(preview.scale() * 100)}%` : `${Math.round(preview.scale() * 100)}%`),
 });
 
+// ---------- help ----------
+const REPO = 'https://github.com/mmorgan4x/label-print-studio';
+const SHORTCUTS = [
+  ['Move', 'Arrows · Tab / Shift+Tab · Enter / Shift+Enter'],
+  ['Jump to edge of data', 'Ctrl+Arrow'],
+  ['Row start / end · first / last cell', 'Home / End · Ctrl+Home / Ctrl+End'],
+  ['Page up / down', 'PgUp / PgDn'],
+  ['Extend selection', 'Shift+Arrow · Shift+click · drag'],
+  ['Add a separate range', 'Ctrl+click'],
+  ['Select all · row · column', 'Ctrl+A · Shift+Space · Ctrl+Space'],
+  ['Edit cell', 'F2 · double-click · just start typing'],
+  ['Cancel edit', 'Esc'],
+  ['Clear', 'Delete'],
+  ['Cut · copy · paste', 'Ctrl+X · Ctrl+C · Ctrl+V (works with Excel / Sheets)'],
+  ['Fill down · fill right', 'Ctrl+D · Ctrl+R · drag the fill handle'],
+  ['Insert row · delete rows', 'Ctrl+Shift++ · Ctrl+−'],
+  ['Print / skip rows', 'Checkbox left of the row number · right-click for several rows'],
+  ['Undo · redo', 'Ctrl+Z · Ctrl+Y'],
+  ['Find · replace', 'Ctrl+F · Ctrl+H'],
+  ['Fit a column', 'Double-click the header border'],
+  ['Zoom grid or sheet', 'Ctrl+mouse wheel · slider in the status bar'],
+  ['Preview: select · edit label', 'Click · double-click or Enter (arrows move)'],
+  ['Preview: start on a used sheet', 'Right-click a label spot → Start printing here'],
+  ['Import · print', 'Ctrl+O · Ctrl+P'],
+];
+function showShortcuts() {
+  openDialog({
+    title: 'Keyboard shortcuts',
+    body: `<table class="keys">${SHORTCUTS.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`,
+    buttons: [{ label: 'Close', value: 'ok', primary: true }],
+  });
+}
+function showPrintTips() {
+  openDialog({
+    title: 'Printing tips',
+    body: `<ol class="checklist">
+        <li>Paper size: <b>Letter</b></li>
+        <li>Scale: <b>100%</b> / <b>Actual size</b> (not “Fit to page”)</li>
+        <li>Margins: <b>None</b> or <b>Default</b></li>
+        <li>Headers and footers: <b>off</b></li>
+      </ol>
+      <p class="muted">Print a <b>test page</b> (Print ▾) on plain paper first and hold it against a label sheet to check alignment.</p>`,
+    buttons: [{ label: 'Close', value: 'ok', primary: true }],
+  });
+}
+const openLink = (url) => window.open(url, '_blank', 'noopener');
+$('#btn-help').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  showMenu(r.right - 230, r.bottom + 4, [
+    { label: 'Keyboard shortcuts', run: showShortcuts },
+    { label: 'Printing tips', run: showPrintTips },
+    '-',
+    { label: 'Send feedback or report a bug', run: () => openLink(`${REPO}/issues/new`) },
+    { label: 'View on GitHub', run: () => openLink(REPO) },
+  ]);
+});
+
 // ---------- global keys ----------
 document.addEventListener('keydown', (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
