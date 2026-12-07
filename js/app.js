@@ -11,6 +11,8 @@ const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[
 
 onSaveError(() => toast('Could not save to this browser (storage full or blocked). Export your lists as CSV.', { ms: 8000 }));
 
+let syncGridZoom = () => {}, syncDocZoom = () => {}; // set up in the zoom section below
+
 // ---------- changes ----------
 function mutate(fn, { key, rows, noTrim } = {}) {
   const t = tab();
@@ -37,6 +39,7 @@ const grid = createGrid($('#grid'), {
   tab,
   mutate,
   saved: save,
+  onZoom(z) { state.gridZoom = z; save(); syncGridZoom(); },
   onSelect(set) {
     preview.highlight(set);
     updateStatus();
@@ -47,6 +50,9 @@ const preview = createPreview($('#preview'), {
   onPick(r) { grid.selectRows([r]); },
   onEdit(r, el) { grid.selectRows([r]); openEditor(r, el); },
   setStart(pos) { mutate((t) => { t.start = pos; }); syncControls(); },
+  getZoom: () => state.docZoom,
+  setZoom(z) { state.docZoom = z; save(); },
+  onScale() { syncDocZoom(); },
 });
 
 function updateStatus() {
@@ -243,7 +249,7 @@ function syncControls() {
 function setStyle(k, v) { tab().style[k] = v; preview.render(); syncControls(); save(); }
 $('#font').addEventListener('change', (e) => setStyle('font', e.target.value));
 $('#size').addEventListener('change', (e) => {
-  const v = Math.min(24, Math.max(6, Math.round(parseFloat(e.target.value) * 2) / 2 || 11));
+  const v = Math.min(72, Math.max(6, Math.round(parseFloat(e.target.value) * 2) / 2 || 11));
   setStyle('size', v);
 });
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
@@ -346,7 +352,15 @@ function doPrint(test) {
   });
 }
 $('#btn-print').addEventListener('click', () => doPrint(false));
-$('#btn-test').addEventListener('click', () => doPrint(true));
+$('#btn-print-more').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  showMenu(r.right - 230, r.bottom + 4, [
+    { label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
+    { label: 'Print test page (outlines only)', run: () => doPrint(true) },
+    '-',
+    { label: state.printHintOff ? 'Show print tips again' : 'Hide print tips', run: () => { state.printHintOff = !state.printHintOff; save(); } },
+  ]);
+});
 
 // ---------- import ----------
 const fileInput = $('#file');
@@ -390,56 +404,38 @@ document.addEventListener('drop', (e) => {
   importFiles([...e.dataTransfer.files]);
 });
 
-// ---------- theme ----------
+// ---------- theme (follows the system) ----------
 const mq = matchMedia('(prefers-color-scheme: dark)');
-const THEME_ICONS = {
-  system: '<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
-  light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>',
-  dark: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>',
-};
-function applyTheme() {
-  const m = state.theme;
-  const dark = m === 'dark' || (m === 'system' && mq.matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const b = $('#btn-theme');
-  b.innerHTML = THEME_ICONS[m];
-  b.title = `Theme: ${m[0].toUpperCase() + m.slice(1)} (click to change)`;
-}
-$('#btn-theme').addEventListener('click', () => {
-  state.theme = { system: 'light', light: 'dark', dark: 'system' }[state.theme] || 'system';
-  applyTheme();
-  save();
-});
+const applyTheme = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; };
 mq.addEventListener('change', applyTheme);
 
-// ---------- help ----------
-const SHORTCUTS = [
-  ['Move', 'Arrows · Tab / Shift+Tab · Enter / Shift+Enter'],
-  ['Jump to edge of data', 'Ctrl+Arrow'],
-  ['Row start / end · first / last cell', 'Home / End · Ctrl+Home / Ctrl+End'],
-  ['Page up / down', 'PgUp / PgDn'],
-  ['Extend selection', 'Shift+Arrow · Shift+click · drag'],
-  ['Add a separate range', 'Ctrl+click'],
-  ['Select all · row · column', 'Ctrl+A · Shift+Space · Ctrl+Space'],
-  ['Edit cell', 'F2 · double-click · just start typing'],
-  ['Cancel edit', 'Esc'],
-  ['Clear', 'Delete'],
-  ['Cut · copy · paste', 'Ctrl+X · Ctrl+C · Ctrl+V (works with Excel / Sheets)'],
-  ['Fill down · fill right', 'Ctrl+D · Ctrl+R · drag the fill handle'],
-  ['Insert row · delete rows', 'Ctrl+Shift++ · Ctrl+−'],
-  ['Toggle print checkbox', 'Space (in the ✓ column)'],
-  ['Undo · redo', 'Ctrl+Z · Ctrl+Y'],
-  ['Find · replace', 'Ctrl+F · Ctrl+H'],
-  ['Fit a column', 'Double-click the header border'],
-  ['Preview: select · edit label', 'Click · double-click or Enter (arrows move)'],
-  ['Preview: start on a used sheet', 'Right-click a label spot → Start printing here'],
-  ['Import · print', 'Ctrl+O · Ctrl+P'],
-];
-$('#btn-help').addEventListener('click', () => openDialog({
-  title: 'Keyboard shortcuts',
-  body: `<table class="keys">${SHORTCUTS.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`,
-  buttons: [{ label: 'Close', value: 'ok', primary: true }],
-}));
+// ---------- zoom ----------
+function zoomControl(el, { min, max, step, get, set, reset, label }) {
+  const range = el.querySelector('input');
+  const sync = () => { const v = Math.round(get() * 100); range.value = v; el.querySelector('.zv').textContent = label ? label() : `${v}%`; };
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.classList.contains('zv')) reset();
+    else set(Math.min(max, Math.max(min, (Math.round(get() * 100 / step) + +b.dataset.d) * step)) / 100);
+    sync();
+  });
+  range.addEventListener('input', () => { set(+range.value / 100); sync(); });
+  return sync;
+}
+syncGridZoom = zoomControl($('#gzoom'), {
+  min: 50, max: 200, step: 10,
+  get: () => grid.zoom(),
+  set: (v) => grid.setZoom(v),
+  reset: () => grid.setZoom(1),
+});
+syncDocZoom = zoomControl($('#dzoom'), {
+  min: 25, max: 400, step: 10,
+  get: () => preview.scale(),
+  set: (v) => preview.zoomTo(v),
+  reset: () => { state.docZoom = 'fit'; preview.fit(); save(); },
+  label: () => (state.docZoom === 'fit' ? `Fit · ${Math.round(preview.scale() * 100)}%` : `${Math.round(preview.scale() * 100)}%`),
+});
 
 // ---------- global keys ----------
 document.addEventListener('keydown', (e) => {
@@ -471,7 +467,10 @@ $('#splitter').addEventListener('pointerdown', (e) => {
 // ---------- start ----------
 applyTheme();
 applySplit();
+grid.setZoom(state.gridZoom || 1);
 renderTabs();
 fullRender();
+syncGridZoom();
+syncDocZoom();
 grid.focus();
 window.addEventListener('pagehide', saveNow);

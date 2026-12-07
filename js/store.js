@@ -30,11 +30,11 @@ function load() {
     if (s && s.version === 1 && Array.isArray(s.tabs) && s.tabs.length) {
       s.tabs = s.tabs.map(normalizeTab);
       if (!s.tabs.some((t) => t.id === s.activeId)) s.activeId = s.tabs[0].id;
-      return { theme: 'system', printHintOff: false, split: 0.58, ...s };
+      return { printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 'fit', ...s };
     }
   } catch { /* fall through to a fresh state */ }
   const t = newTab('List 1');
-  return { version: 1, tabs: [t], activeId: t.id, theme: 'system', printHintOff: false, split: 0.58 };
+  return { version: 1, tabs: [t], activeId: t.id, printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 'fit' };
 }
 
 export const state = load();

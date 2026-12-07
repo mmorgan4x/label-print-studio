@@ -8,13 +8,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='4' fill='%231a73e8'/%3E%3Crect x='8' y='12' width='12' height='2.5' rx='1.2' fill='white'/%3E%3Crect x='8' y='17' width='16' height='2.5' rx='1.2' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/app.css">
 <script>
-  // Set the theme before first paint to avoid a flash.
-  try {
-    var s = JSON.parse(localStorage.getItem('label-print-studio:v1') || '{}');
-    var m = s.theme || 'system';
-    var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  } catch (e) {}
+  // Follow the system theme; set before first paint to avoid a flash.
+  document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 </script>
 <script type="module" src="js/app.js"></script>
 </head>
@@ -24,17 +19,13 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="var(--accent)"/><rect x="8" y="12" width="12" height="2.5" rx="1.2" fill="#fff"/><rect x="8" y="17" width="16" height="2.5" rx="1.2" fill="#fff"/></svg>
     <span>Label Print Studio</span>
   </div>
-  <label class="tpl"><span class="muted">Sheet</span> <select id="tpl" aria-label="Label sheet"></select></label>
   <div class="spacer"></div>
-  <button id="btn-import" class="btn" title="Import CSV or Excel (Ctrl+O)">
-    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Import</button>
-  <button id="btn-test" class="btn" title="Print label outlines on plain paper to check alignment">
-    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/></svg>Test page</button>
-  <button id="btn-print" class="btn primary" title="Print (Ctrl+P)">
-    <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button>
-  <button id="btn-help" class="icon-btn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
-    <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
-  <button id="btn-theme" class="icon-btn" aria-label="Theme"></button>
+  <div class="split-btn">
+    <button id="btn-print" class="btn primary" title="Print (Ctrl+P)">
+      <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button>
+    <button id="btn-print-more" class="btn primary caret" title="More print options" aria-label="More print options" aria-haspopup="menu">
+      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
   <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" multiple hidden>
 </header>
 
@@ -42,6 +33,8 @@
   <section class="pane left" aria-label="Address lists">
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="toolbar">
+      <button id="btn-import" class="tb" title="Import CSV or Excel (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Import</button>
+      <span class="tb-sep"></span>
       <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg></button>
       <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg></button>
       <span class="tb-sep"></span>
@@ -69,15 +62,21 @@
       <button id="f-x" class="tb" title="Close (Esc)" aria-label="Close find">✕</button>
     </div>
     <div class="grid-wrap" id="grid" role="grid" aria-label="Addresses"></div>
-    <div class="status" id="gstatus"></div>
+    <div class="status"><span id="gstatus"></span><span class="spacer"></span>
+      <div class="zoom" id="gzoom"><button class="zb" data-d="-1" title="Zoom out" aria-label="Zoom out">−</button><input type="range" min="50" max="200" step="10" aria-label="Grid zoom"><button class="zb" data-d="1" title="Zoom in" aria-label="Zoom in">+</button><button class="zv" title="Reset to 100%">100%</button></div>
+    </div>
   </section>
 
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
 
   <section class="pane right" aria-label="Sheet preview">
     <div class="toolbar">
+      <label class="tpl"><span class="muted">Sheet</span> <select id="tpl" aria-label="Label sheet"></select></label>
+      <label class="num" title="Skip labels already used on a partly used sheet">Start at label <input id="start" type="number" min="1" max="30" aria-label="Start at label"> <span id="start-of" class="muted"></span></label>
+    </div>
+    <div class="toolbar">
       <select id="font" aria-label="Font" title="Font"></select>
-      <label class="num" title="Font size (pt). Long lines shrink to fit automatically."><input id="size" type="number" min="6" max="24" step="0.5" aria-label="Font size">pt</label>
+      <label class="num" title="Font size (pt). Long lines shrink to fit automatically."><input id="size" type="number" min="6" max="72" step="0.5" aria-label="Font size">pt</label>
       <div class="seg" id="align" role="group" aria-label="Alignment">
         <button data-v="left" title="Align left" aria-label="Align left"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h12M3 14h18M3 18h12"/></svg></button>
         <button data-v="center" title="Center" aria-label="Center"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 10h12M3 14h18M6 18h12"/></svg></button>
@@ -85,12 +84,10 @@
       <label class="chk"><input type="checkbox" id="vcenter">Center vertically</label>
       <label class="chk"><input type="checkbox" id="bold">Bold name</label>
     </div>
-    <div class="subbar">
-      <label class="num" title="Skip labels already used on a partly used sheet">Start at label <input id="start" type="number" min="1" max="30" aria-label="Start at label"> <span id="start-of" class="muted"></span></label>
-      <span class="spacer"></span>
-      <span id="totals" class="muted"></span>
-    </div>
     <div class="preview" id="preview" aria-label="Preview"></div>
+    <div class="status"><span id="totals"></span><span class="spacer"></span>
+      <div class="zoom" id="dzoom"><button class="zb" data-d="-1" title="Zoom out" aria-label="Zoom out">−</button><input type="range" min="25" max="400" step="5" aria-label="Sheet zoom"><button class="zb" data-d="1" title="Zoom in" aria-label="Zoom in">+</button><button class="zv" title="Fit page width">Fit</button></div>
+    </div>
   </section>
 </main>
 

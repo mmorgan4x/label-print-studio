@@ -12,7 +12,7 @@ function sheetCells(tab, page, { preview, test }) {
     const li = pos - start;
     const { x, y } = cellPos(t, i);
     const st = `left:${x}in;top:${y}in`;
-    if (test) { h += `<div class="lbl test" style="${st}"><span class="tn">${i + 1}</span></div>`; continue; }
+    if (test) { h += `<div class="lbl test" style="${st}"></div>`; continue; }
     if (pos < start) { if (preview) h += `<div class="lbl used" data-p="${pos}" style="${st}"></div>`; continue; }
     if (li < labels.length) {
       const r = labels[li];
@@ -40,12 +40,32 @@ export function createPreview(root, api) {
   let selSet = new Set();
   let cur = -1; // focused label position
 
+  // Zoom: api.getZoom() is 'fit' (fit page width) or a scale where 1 = actual size.
+  let s = 1;
   function fitScale() {
     const { t } = layout(api.tab());
-    const s = Math.max(0.3, Math.min(1.25, (root.clientWidth - 40) / (t.page.w * 96)));
+    const z = api.getZoom();
+    s = z === 'fit' ? Math.max(0.1, Math.min(4, (root.clientWidth - 40) / (t.page.w * 96))) : z;
     root.style.setProperty('--s', s.toFixed(4));
+    api.onScale?.(s);
   }
   new ResizeObserver(fitScale).observe(root);
+  function zoomTo(v, mx = root.clientWidth / 2, my = root.clientHeight / 2) {
+    const ns = Math.round(Math.min(4, Math.max(0.25, v)) * 100) / 100;
+    const k = ns / s;
+    const cx = root.scrollLeft + mx, cy = root.scrollTop + my;
+    api.setZoom(ns);
+    fitScale();
+    root.scrollLeft = cx * k - mx;
+    root.scrollTop = cy * k - my;
+  }
+  root.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const rc = root.getBoundingClientRect();
+    const step = e.deltaY < 0 ? 0.1 : -0.1;
+    zoomTo(Math.round((s + step) * 10) / 10, e.clientX - rc.left, e.clientY - rc.top);
+  }, { passive: false });
 
   function render() {
     const tab = api.tab();
@@ -54,7 +74,7 @@ export function createPreview(root, api) {
     sig = `${labels.join(',')}|${start}|${t.id}`;
     root.style.setProperty('--pw', `${t.page.w}in`);
     root.style.setProperty('--ph', `${t.page.h}in`);
-    let h = labels.length ? '' : '<div class="pv-empty">Type addresses in the grid, paste from Excel, or <b>Import</b> a CSV / Excel file.</div>';
+    let h = '';
     for (let p = 0; p < sheets; p++) {
       h += `<div class="pv-page"><div class="pv-cap">Sheet ${p + 1} of ${sheets}</div>
         <div class="pv-sw"><div class="sheet" style="${sheetStyle(tab.style, t)}">${sheetCells(tab, p, { preview: true })}</div></div></div>`;
@@ -141,5 +161,5 @@ export function createPreview(root, api) {
     }
   });
 
-  return { render, refresh, highlight, labelAt: lblAt };
+  return { render, refresh, highlight, labelAt: lblAt, zoomTo, fit: fitScale, scale: () => s };
 }

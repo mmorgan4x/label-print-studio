@@ -1,18 +1,19 @@
 # Label Print Studio
 
-Print address labels on Avery 5160 sheets (30 per sheet) from your browser. No account, no install, no upload: everything stays in your browser.
+Print address labels on common Avery sheets (5160, 5161, 5162, 5163, 5164, 5167, 5195, 5168, 5126, 5165) from your browser. No account, no install, no upload: everything stays in your browser.
 
 **Live:** https://mmorgan4x.github.io/label-print-studio/
 
 ## Features
 
-- **Address grid** that works like Excel: range selection, keyboard navigation, copy/paste from Excel or Google Sheets, fill down/right and fill handle, insert/delete rows, sort, find & replace, undo/redo, resizable and auto-fit columns. Press the keyboard button in the top bar for all shortcuts.
+- **Address grid** that works like Excel: range selection, keyboard navigation, copy/paste from Excel or Google Sheets, fill down/right and fill handle, insert/delete rows, sort, find & replace, undo/redo, resizable and auto-fit columns.
 - **Tabs**: keep several address lists (e.g. "Holiday cards", "Return address"). Saved automatically in this browser.
 - **Import** CSV or Excel (`.xlsx`, `.xls`, `.ods`). Columns are matched automatically and can be adjusted. Each worksheet becomes its own tab. Leading zeros in ZIP codes are restored, and a combined "City, ST ZIP" column is split.
 - **Live preview** of the sheet, synced with the grid: click a label to select its row, double-click to edit it in place.
 - **Copies per address**, a **Print** checkbox per row, and **Start at label N** for partly used sheets (or right-click a spot in the preview).
 - Font, size, alignment and bold name. Long lines shrink to fit the label.
-- **Test page** prints label outlines on plain paper so you can check alignment.
+- **Test page** (Print ▾ menu) prints faint label outlines on plain paper so you can check alignment.
+- Separate zoom for the grid and the sheet preview (slider, or Ctrl + mouse wheel).
 - Light and dark theme (follows your system).
 
 ## Printing tips
