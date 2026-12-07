@@ -221,12 +221,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 
 .file-btn svg.caret { width: 14px; height: 14px; color: var(--muted); margin-left: -2px; }
 #file-name .dot { color: var(--accent); margin-left: var(--sp-4); }
-.help-btn {
-  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; margin-left: var(--sp-4);
-  border: none; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
-}
-.help-btn svg { width: 20px; height: 20px; stroke-width: 1.75; }
-.help-btn:hover, .help-btn[aria-expanded="true"] { background: var(--hover); color: var(--text); }
 
 /* ---------- layout ---------- */
 #main { display: grid; grid-template-columns: var(--split, 56%) 1px minmax(0, 1fr); min-height: 0; }

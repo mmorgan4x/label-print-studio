@@ -695,7 +695,7 @@ $('#btn-file').addEventListener('click', (e) => {
     ] },
     '-',
     { icon: 'help', label: 'Help', submenu: helpItems() },
-    { icon: 'about', label: 'About Label Print Studio', run: showAbout },
+    { icon: 'about', label: 'About', run: showAbout },
   ]);
 });
 
@@ -838,10 +838,6 @@ function showAbout() {
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
   });
 }
-$('#btn-help').addEventListener('click', (e) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  showMenu(r.right, r.bottom + 4, [...helpItems(), '-', { icon: 'about', label: 'About', run: showAbout }], { right: true });
-});
 
 // ---------- global keys ----------
 document.addEventListener('keydown', (e) => {
