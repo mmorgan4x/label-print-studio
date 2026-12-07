@@ -608,7 +608,23 @@ export function createGrid(root, api) {
   }
   function startRange(r, c, e, mode) {
     if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; if (mode === 'cell') { L.wr = false; L.wc = false; } }
-    else if (e.ctrlKey || e.metaKey) sel.ranges.push({ ar: r, ac: c, fr: r, fc: c });
+    else if (e.ctrlKey || e.metaKey) {
+      // Ctrl+click on a selected cell deselects it (instead of stacking the same cell again).
+      const i = sel.ranges.findIndex((g) => { const n = norm(g); return r >= n.r1 && r <= n.r2 && c >= n.c1 && c <= n.c2; });
+      if (i >= 0 && mode === 'cell') {
+        const n = norm(sel.ranges[i]);
+        if (n.r1 === n.r2 && n.c1 === n.c2) {
+          if (sel.ranges.length > 1) sel.ranges.splice(i, 1);
+        } else {
+          // Inside a bigger range: just make it the active cell of that range.
+          const g = sel.ranges.splice(i, 1)[0];
+          sel.ranges.push(g);
+        }
+        drawSel();
+        return 'noop';
+      }
+      sel.ranges.push({ ar: r, ac: c, fr: r, fc: c });
+    }
     else setSingle(r, c);
     const L = last();
     if (mode === 'row') { if (!e.shiftKey) L.ac = 0; L.fc = lastDataC(); L.wr = true; }
@@ -665,7 +681,7 @@ export function createGrid(root, api) {
     const rh = t.closest('.g-rh');
     if (rh) { const r = +rh.parentElement.dataset.r; startRange(r, 0, e, 'row'); drag = { kind: 'row' }; return; }
     const { r, c } = cellAt(e.clientX, e.clientY);
-    startRange(r, c, e, 'cell');
+    if (startRange(r, c, e, 'cell') === 'noop') return;
     drag = { kind: 'cell' };
   });
   document.addEventListener('mousemove', (e) => {
