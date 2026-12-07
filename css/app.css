@@ -197,12 +197,12 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 .lt { min-width: 0; }
 .ln { white-space: nowrap; overflow: hidden; line-height: 1.15; }
 .ln.b { font-weight: 700; }
-.sheet .lbl { box-shadow: inset 0 0 0 1px #d5d9de; }
-.sheet .lbl.empty { box-shadow: inset 0 0 0 1px #e4e7eb; }
+.sheet .lbl { outline: 1px solid #d5d9de; outline-offset: -0.5px; } /* centered on the edge, so touching labels share one line */
+.sheet .lbl.empty { outline-color: #e4e7eb; }
 .sheet .lbl.full { cursor: pointer; }
-.sheet .lbl.full:hover { box-shadow: inset 0 0 0 1px #8ab4f8; }
+.sheet .lbl.full:hover { outline-color: #8ab4f8; z-index: 1; }
 .sheet .lbl.used { background: repeating-linear-gradient(45deg, #eef0f3 0 6px, #f8f9fa 6px 12px); }
-.sheet .lbl.sel { background: rgba(26, 115, 232, .09); box-shadow: inset 0 0 0 2.5px #1a73e8; }
+.sheet .lbl.sel { background: rgba(26, 115, 232, .09); outline: 2.5px solid #1a73e8; outline-offset: -1.25px; z-index: 2; }
 
 /* ---------- label editor popover ---------- */
 .pop {
@@ -293,5 +293,5 @@ body.dropping .drop-hint { display: grid; }
   #print-root { display: block; }
   .pp { position: relative; overflow: hidden; color: #000; background: #fff; break-after: page; page-break-after: always; }
   .pp:last-child { break-after: auto; page-break-after: auto; }
-  .pp .lbl.test { border: 0.5pt solid #c4c4c4; }
+  .pp .lbl.test { outline: 0.5pt solid #c4c4c4; outline-offset: -0.25pt; }
 }
