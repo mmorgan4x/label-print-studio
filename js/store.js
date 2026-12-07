@@ -13,7 +13,7 @@ export function newTab(name, rows = []) {
 }
 // Output settings shared by all tabs.
 const defaults = () => ({
-  printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 'fit', view: 'labels',
+  printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 0.8, view: 'labels',
   out: { template: DEFAULT_TEMPLATE, start: 0, style: defaultStyle() },
   email: { sep: ';', names: false },
   phone: { sep: '\n', names: false },
@@ -42,6 +42,7 @@ function load() {
         const a = s.tabs.find((t) => t.id === s.activeId);
         s.out = { template: a.template || DEFAULT_TEMPLATE, start: a.start || 0, style: { ...defaultStyle(), ...(a.style || {}) } };
       }
+      if (s.docZoom === 'fit') s.docZoom = 0.8; // 80% is the default now
       return { ...d, ...s, email: { ...d.email, ...(s.email || {}) }, phone: { ...d.phone, ...(s.phone || {}) } };
     }
   } catch { /* fall through to a fresh state */ }
