@@ -343,8 +343,8 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
 .grid-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; outline: none; background: var(--panel); }
 .g-inner { position: relative; min-width: 100%; user-select: none; }
 .g-head { position: sticky; top: 0; z-index: 5; display: flex; height: 28px; background: var(--head); }
-.g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--head); border-bottom: 1px solid var(--line); cursor: default; }
-.g-head .g-gut { z-index: 6; border-bottom-color: var(--border); }
+.g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--head); border-bottom: 1px solid var(--line); cursor: default; box-shadow: inset -1px 0 0 var(--line); }
+.g-head .g-gut { z-index: 6; border-bottom-color: var(--border); box-shadow: inset -1px 0 0 var(--border); }
 .g-corner { position: sticky; left: 28px; z-index: 6; width: 46px; flex: none; background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; }
 .g-colh {
   position: relative; flex: none; display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8);
