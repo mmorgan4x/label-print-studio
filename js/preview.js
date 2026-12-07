@@ -25,10 +25,22 @@ function sheetCells(out, L, page, { preview, test }) {
   return h;
 }
 
+// Test page: label outlines as one SVG, so edges shared by touching labels print as a single line.
+function testSVG(t) {
+  const per = t.cols * t.rows;
+  let r = '';
+  for (let i = 0; i < per; i++) {
+    const { x, y } = cellPos(t, i);
+    r += `<rect x="${x}" y="${y}" width="${t.label.w}" height="${t.label.h}" rx="${t.label.r || 0}"/>`;
+  }
+  return `<svg class="test-svg" width="${t.page.w}in" height="${t.page.h}in" viewBox="0 0 ${t.page.w} ${t.page.h}"><g fill="none" stroke="#d4d4d4" stroke-width="0.007">${r}</g></svg>`;
+}
+
 export function printHTML(out, tabs, test) {
   const L = layout(out, tabs);
   const { t, sheets } = L;
-  const pages = test ? 1 : sheets;
+  if (test) return `<div class="pp" style="width:${t.page.w}in;height:${t.page.h}in">${testSVG(t)}</div>`;
+  const pages = sheets;
   let h = '';
   for (let p = 0; p < pages; p++) {
     h += `<div class="pp" style="width:${t.page.w}in;height:${t.page.h}in;${sheetStyle(out.style, t)}">${sheetCells(out, L, p, { test })}</div>`;

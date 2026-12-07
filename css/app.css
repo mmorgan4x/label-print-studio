@@ -407,5 +407,5 @@ body.dropping .drop-hint { display: grid; }
   #print-root { display: block; }
   .pp { position: relative; overflow: hidden; color: #000; background: #fff; break-after: page; page-break-after: always; }
   .pp:last-child { break-after: auto; page-break-after: auto; }
-  .pp .lbl.test { outline: 0.5pt solid #c4c4c4; outline-offset: -0.25pt; }
+  .pp .test-svg { display: block; width: 100%; height: 100%; }
 }
