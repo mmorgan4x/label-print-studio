@@ -5,6 +5,7 @@ import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
+import { openFormat, missingFields } from './format.js';
 import { state, save, saveNow, resetAll, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
@@ -100,6 +101,11 @@ function updateInfo() {
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
     `${state.allTabs && state.tabs.length > 1 ? ` · all ${state.tabs.length} tabs` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
   $('#all-tabs').checked = state.allTabs;
+  // Warning dot on Format when a tab in use lacks a field the template needs.
+  const miss = missingFields(state.out.format, tabs);
+  const dot = $('#btn-format .warn-dot');
+  dot.hidden = !miss.length;
+  $('#btn-format').title = miss.length ? `${miss.map((m) => `${m.tab.name}: no column for ${m.fields.map((f) => `{${f}}`).join(', ')}`).join('\n')}` : 'Choose which columns go on the label';
   $('#start').value = L.start + 1;
   $('#start').max = L.per;
   $('#start-of').textContent = `of ${L.per}`;
@@ -370,6 +376,13 @@ $('#size').addEventListener('change', (e) => {
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#vcenter').addEventListener('change', (e) => setStyle('vcenter', e.target.checked));
 $('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
+$('#btn-format').addEventListener('click', () => {
+  grid.commitEdit();
+  openFormat({
+    out: state.out, tabs: scopeTabs(), sheet: tmpl(state.out.template),
+    onSave({ format, copies }) { state.out.format = format; state.out.copies = copies; preview.render(); updateInfo(); save(); },
+  });
+});
 $('#all-tabs').addEventListener('change', (e) => { state.allTabs = e.target.checked; preview.render(); outputs.refresh(); updateInfo(); save(); });
 $('#start').addEventListener('change', (e) => {
   const per = perSheet(tmpl(state.out.template));
