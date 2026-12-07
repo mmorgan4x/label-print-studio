@@ -16,7 +16,8 @@ export function showMenu(x, y, items) {
     const b = document.createElement('button');
     b.className = 'menu-item';
     b.disabled = !!it.disabled;
-    b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ''}`;
+    const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
+    b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ext}`;
     b.addEventListener('click', () => { closeMenu(); it.run(); });
     m.appendChild(b);
   });

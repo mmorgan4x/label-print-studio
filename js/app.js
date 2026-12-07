@@ -406,7 +406,7 @@ function doPrint(test) {
 $('#btn-print').addEventListener('click', () => doPrint(false));
 $('#btn-print-more').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
-  showMenu(r.right - 230, r.bottom + 4, [
+  showMenu(r.right - 240, r.bottom + 4, [
     { label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
     { label: 'Print test page (outlines only)', run: () => doPrint(true) },
   ]);
@@ -539,8 +539,8 @@ $('#btn-help').addEventListener('click', (e) => {
     { label: 'Keyboard shortcuts', run: showShortcuts },
     { label: 'Printing tips', run: showPrintTips },
     '-',
-    { label: 'Send feedback or report a bug', run: () => openLink(`${REPO}/issues/new`) },
-    { label: 'View on GitHub', run: () => openLink(REPO) },
+    { label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },
+    { label: 'View on GitHub', ext: true, run: () => openLink(REPO) },
   ]);
 });
 

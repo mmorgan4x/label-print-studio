@@ -25,6 +25,8 @@ body {
 button, input, select { font: inherit; color: inherit; }
 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .muted { color: var(--muted); }
+svg.ext { width: 13px; height: 13px; opacity: .6; margin-left: 2px; }
+.menu-item svg.ext { margin-left: 24px; }
 .small { font-size: 12px; }
 .spacer { flex: 1; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -141,6 +143,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 
 /* ---------- output views ---------- */
 #out-tabs .tab { padding: 0 14px; min-width: 0; justify-content: center; }
+#out-tabs .out-print { margin-left: auto; align-self: center; }
+#out-tabs .out-print[hidden] { display: none; }
 .out-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .out-view[hidden] { display: none; }
 .seg.text button { width: auto; padding: 0 10px; font-size: 13px; color: var(--text); }
