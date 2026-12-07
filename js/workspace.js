@@ -1,12 +1,10 @@
-// Save / open the whole workspace as one .xlsx: one worksheet per tab, plus a hidden
-// settings sheet so the app can restore tabs and label settings exactly.
+// Save / open the whole workspace as one .xlsx: one worksheet per tab (its own columns), plus a
+// hidden settings sheet so the app can restore include checkboxes, label format and settings.
 import { loadXLSX } from './importer.js';
-import { blankRow, newTab } from './store.js';
+import { blankRow, newCol, newTab } from './store.js';
 import { isEmptyRow } from './model.js';
 
 const SETTINGS_SHEET = '_label_print_studio';
-const HEAD = ['Name', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'ZIP', 'Copies', 'Include'];
-const KEYS = ['name', 'email', 'phone', 'addr1', 'addr2', 'city', 'state', 'zip', 'copies'];
 
 function sheetName(name, used) {
   let base = String(name).replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31) || 'List';
@@ -22,27 +20,27 @@ export async function buildWorkbook(state) {
   const X = window.XLSX;
   const wb = X.utils.book_new();
   const used = new Set([SETTINGS_SHEET]);
-  const names = [];
+  const meta = [];
   for (const t of state.tabs) {
-    const rows = t.rows.filter((r) => !isEmptyRow(r)).map((r) => [...KEYS.map((k) => String(r[k] ?? '')), r.print === false ? 'FALSE' : 'TRUE']);
-    const ws = X.utils.aoa_to_sheet([HEAD, ...rows]);
-    ws['!cols'] = [24, 30, 16, 30, 16, 18, 7, 11, 8, 9].map((wch) => ({ wch }));
+    const rows = t.rows.filter((r) => !isEmptyRow(r));
+    const aoa = [t.cols.map((c) => c.name), ...rows.map((r) => t.cols.map((c) => String(r.cells[c.id] ?? '')))];
+    const ws = X.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = t.cols.map((c) => ({ wpx: t.colWidths[c.id] || 130 }));
     const n = sheetName(t.name, used);
-    names.push(n);
     X.utils.book_append_sheet(wb, ws, n);
+    meta.push({ sheet: n, name: t.name, widths: t.cols.map((c) => t.colWidths[c.id] || null), off: rows.map((r, i) => (r.print === false ? i : -1)).filter((i) => i >= 0) });
   }
   const settings = {
-    app: 'label-print-studio', version: 1,
-    tabs: state.tabs.map((t, i) => ({ sheet: names[i], name: t.name, colWidths: t.colWidths })),
+    app: 'label-print-studio', version: 2, tabs: meta,
     active: Math.max(0, state.tabs.findIndex((t) => t.id === state.activeId)),
-    out: state.out, email: state.email, phone: state.phone, customSheets: state.customSheets,
+    out: state.out, email: state.email, phone: state.phone, allTabs: state.allTabs, customSheets: state.customSheets,
   };
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Settings for Label Print Studio. Do not edit.'], [JSON.stringify(settings)]]), SETTINGS_SHEET);
   wb.Workbook = { Sheets: wb.SheetNames.map((n) => ({ Hidden: n === SETTINGS_SHEET ? 1 : 0 })) };
   return new Uint8Array(X.write(wb, { type: 'array', bookType: 'xlsx' }));
 }
 
-// Returns {settings, tabs} if the file is a saved workspace, otherwise null.
+// Returns {settings, tabs} if the file was saved by this app, otherwise null.
 export async function readWorkspace(file) {
   if (!/\.xlsx$/i.test(file.name)) return null;
   await loadXLSX();
@@ -52,23 +50,22 @@ export async function readWorkspace(file) {
   if (!meta) return null;
   let settings;
   try { settings = JSON.parse(meta.A2?.v || ''); } catch { return null; }
-  if (settings?.app !== 'label-print-studio') return null;
+  if (settings?.app !== 'label-print-studio' || settings.version !== 2) return null;
   const tabs = [];
   for (const info of settings.tabs || []) {
     const ws = wb.Sheets[info.sheet];
     if (!ws) continue;
     const m = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
-    const head = (m[0] || []).map((h) => String(h).trim());
-    const col = (title) => head.indexOf(title);
-    const rows = m.slice(1).map((line) => {
+    const cols = (m[0] || []).map((h) => newCol(String(h)));
+    const off = new Set(info.off || []);
+    const rows = m.slice(1).map((line, i) => {
       const r = blankRow();
-      HEAD.slice(0, KEYS.length).forEach((title, i) => { const c = col(title); if (c >= 0) r[KEYS[i]] = String(line[c] ?? ''); });
-      const inc = col('Include');
-      if (inc >= 0) r.print = !/^(false|no|0)$/i.test(String(line[inc]).trim());
+      cols.forEach((c, j) => { const v = String(line[j] ?? ''); if (v) r.cells[c.id] = v; });
+      if (off.has(i)) r.print = false;
       return r;
     }).filter((r) => !isEmptyRow(r));
-    const t = newTab(info.name || info.sheet, rows);
-    t.colWidths = { ...(info.colWidths || {}) };
+    const t = newTab(info.name || info.sheet, rows, cols);
+    (info.widths || []).forEach((w, j) => { if (w && cols[j]) t.colWidths[cols[j].id] = w; });
     tabs.push(t);
   }
   return { settings, tabs };

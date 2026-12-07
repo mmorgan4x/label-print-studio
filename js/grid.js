@@ -1,15 +1,16 @@
-// Spreadsheet-style address grid: selection, editing, clipboard, fill, resize, find.
-import { COLS, esc, coerce, parseDelimited, toTSV, isEmptyRow } from './model.js';
+// Spreadsheet-style grid with free-form columns: selection, editing, clipboard, fill, resize, find,
+// editable headers, and spare rows/columns that become real ones when you type in them.
+import { esc, parseDelimited, toTSV, isEmptyRow, normalizeZip } from './model.js';
+import { roleOf } from './fields.js';
 import { showMenu, toast } from './ui.js';
-import { blankRow } from './store.js';
+import { blankRow, newCol } from './store.js';
 
-// Grid columns are the text fields; the print checkbox lives in a plain gutter left of the row numbers.
-const GC = COLS.filter((c) => c.type !== 'bool');
-const ROW_H = 26, HEAD_H = 28, GUT_W = 28, RN_W = 46, RH_W = GUT_W + RN_W, SPARE = 40, MIN_ROWS = 60;
-const NC = GC.length;
-const LAST_C = NC - 1;
+// The include checkbox lives in a plain gutter left of the row numbers.
+const ROW_H = 26, HEAD_H = 28, GUT_W = 28, RN_W = 46, RH_W = GUT_W + RN_W;
+const SPARE = 40, MIN_ROWS = 60, SPARE_COLS = 3, COL_W = 130, SPARE_W = 100;
 const GRID_FONT = '13px "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+export const colLetter = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 
 export function createGrid(root, api) {
   root.innerHTML = `<div class="g-inner">
@@ -24,12 +25,14 @@ export function createGrid(root, api) {
   const body = root.querySelector('.g-body');
   const ovl = root.querySelector('.g-ovl');
   const ed = root.querySelector('.g-editor');
+  const widthStyle = document.createElement('style');
+  document.head.appendChild(widthStyle);
   wrap.tabIndex = 0;
 
   let sel = { ranges: [{ ar: 0, ac: 0, fr: 0, fc: 0 }] };
   let editing = null; // {r, c, mode: 'enter'|'edit'}
   let tabStartCol = null;
-  let shownRows = 0;
+  let shownRows = 0, shownCols = 0;
   let drag = null;
   let z = 1; // zoom
 
@@ -55,67 +58,68 @@ export function createGrid(root, api) {
 
   const tab = () => api.tab();
   const rows = () => tab().rows;
+  const cols = () => tab().cols;
+  const NC = () => cols().length;
+  const DC = () => NC() + SPARE_COLS; // displayed columns, including spare ones
+  const lastC = () => DC() - 1;
   const nDisplay = () => Math.max(MIN_ROWS, rows().length + SPARE);
-  const width = (c) => tab().colWidths[GC[c].key] || GC[c].w;
+  const width = (c) => (c < NC() ? tab().colWidths[cols()[c].id] || COL_W : SPARE_W);
   const colX = (c) => { let x = RH_W; for (let i = 0; i < c; i++) x += width(i); return x; };
-  const totalW = () => colX(NC);
+  const totalW = () => colX(DC());
   const clampR = (r) => Math.max(0, Math.min(nDisplay() - 1, r));
-  const clampC = (c) => Math.max(0, Math.min(LAST_C, c));
+  const clampC = (c) => Math.max(0, Math.min(lastC(), c));
   const last = () => sel.ranges[sel.ranges.length - 1];
   const norm = (g) => ({ r1: Math.min(g.ar, g.fr), r2: Math.max(g.ar, g.fr), c1: Math.min(g.ac, g.fc), c2: Math.max(g.ac, g.fc) });
 
-  function value(r, c) {
-    const row = rows()[r], col = GC[c];
-    if (!row) return col.type === 'bool' ? true : '';
-    return row[col.key];
-  }
   function text(r, c) {
-    const v = value(r, c);
-    if (GC[c].type === 'bool') return v === false ? 'FALSE' : 'TRUE';
+    const row = rows()[r], col = cols()[c];
+    if (!row || !col) return '';
+    const v = row.cells[col.id];
     return v == null ? '' : String(v);
   }
-  function isBlank(r, c) {
-    if (GC[c].type === 'bool') return !rows()[r] || isEmptyRow(rows()[r]);
-    return text(r, c).trim() === '';
-  }
+  const isBlank = (r, c) => text(r, c).trim() === '';
 
   // ---------- rendering ----------
   function setWidthVars() {
-    for (let c = 0; c < NC; c++) wrap.style.setProperty(`--w${c}`, `${width(c)}px`);
+    let css = '';
+    for (let c = 0; c < DC(); c++) css += `#grid .g-c[data-c="${c}"],#grid .g-colh[data-c="${c}"]{width:${width(c)}px}`;
+    widthStyle.textContent = css;
     inner.style.width = `${totalW()}px`;
-  }
-  function cellHTML(r, c, row) {
-    const col = GC[c];
-    if (col.type === 'bool') {
-      if (!row || isEmptyRow(row)) return `<div class="g-c cbx" data-c="${c}"></div>`;
-      return `<div class="g-c cbx" data-c="${c}"><span class="cb${row.print !== false ? ' on' : ''}"></span></div>`;
-    }
-    const v = row ? row[col.key] : '';
-    if (col.type === 'int') {
-      const ph = row && !isEmptyRow(row) && !v ? '<span class="ph">1</span>' : esc(v);
-      return `<div class="g-c num" data-c="${c}">${ph}</div>`;
-    }
-    return `<div class="g-c" data-c="${c}">${esc(v)}</div>`;
   }
   function rowHTML(r) {
     const row = rows()[r];
     const off = row && row.print === false && !isEmptyRow(row);
-    const gut = row && !isEmptyRow(row) ? `<span class="cb${row.print !== false ? ' on' : ''}" title="Print this row"></span>` : '';
+    const gut = row && !isEmptyRow(row) ? `<span class="cb${row.print !== false ? ' on' : ''}" title="Include this contact"></span>` : '';
     let h = `<div class="g-row${off ? ' off' : ''}" data-r="${r}"><div class="g-gut">${gut}</div><div class="g-rh">${r + 1}</div>`;
-    for (let c = 0; c < NC; c++) h += cellHTML(r, c, row);
+    const cs = cols();
+    for (let c = 0; c < DC(); c++) {
+      const v = row && cs[c] ? row.cells[cs[c].id] : '';
+      h += `<div class="g-c" data-c="${c}">${v ? esc(v) : ''}</div>`;
+    }
     return h + '</div>';
+  }
+  function headHTML() {
+    const cs = cols();
+    let h = '<div class="g-gut"><span class="cb all" title="Include all / none"></span></div><div class="g-corner" title="Select all"></div>';
+    for (let c = 0; c < DC(); c++) {
+      const col = cs[c];
+      h += col
+        ? `<div class="g-colh" data-c="${c}" title="${esc(col.name)} — double-click to rename">${esc(col.name) || `<span class="ph">Column ${colLetter(c)}</span>`}<span class="rz" data-c="${c}"></span></div>`
+        : `<div class="g-colh spare" data-c="${c}" title="Type in this column to add it"></div>`;
+    }
+    return h;
   }
   function render() {
     setWidthVars();
-    head.innerHTML = `<div class="g-gut"><span class="cb all" title="Include all / none"></span></div><div class="g-corner" title="Select all"></div>` + GC.map((col, c) =>
-      `<div class="g-colh${col.type ? ' center' : ''}" data-c="${c}" title="${esc(col.tip || col.title)}">${esc(col.title)}<span class="rz" data-c="${c}"></span></div>`).join('');
+    head.innerHTML = headHTML();
     const n = nDisplay();
     let h = '';
     for (let r = 0; r < n; r++) h += rowHTML(r);
     body.innerHTML = h;
     shownRows = n;
+    shownCols = DC();
     inner.style.height = `${HEAD_H + n * ROW_H}px`;
-    for (const g of sel.ranges) { g.ar = clampR(g.ar); g.fr = clampR(g.fr); }
+    for (const g of sel.ranges) { g.ar = clampR(g.ar); g.fr = clampR(g.fr); g.ac = clampC(g.ac); g.fc = clampC(g.fc); }
     syncAllBox();
     drawSel();
   }
@@ -130,7 +134,7 @@ export function createGrid(root, api) {
     box.style.visibility = rs.length ? 'visible' : 'hidden';
   }
   function refresh(changed) {
-    if (!changed || nDisplay() !== shownRows) { render(); return; }
+    if (!changed || nDisplay() !== shownRows || DC() !== shownCols) { render(); return; }
     for (const r of changed) {
       const el = body.children[r];
       if (el) el.outerHTML = rowHTML(r);
@@ -150,7 +154,7 @@ export function createGrid(root, api) {
   }
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || wrap.contains(e.target)) return;
-    if (e.target.closest('.menu, dialog, .pop, #findbar, .pane.left .toolbar, .lbl[data-r]')) return;
+    if (e.target.closest('.menu, dialog, .pop, #findbar, .pane.left .toolbar, .lbl[data-k]')) return;
     deselect();
   });
 
@@ -166,10 +170,9 @@ export function createGrid(root, api) {
       d.className = `g-rng${i === sel.ranges.length - 1 ? ' main' : ''}`;
       Object.assign(d.style, { left: `${colX(c1)}px`, top: `${HEAD_H + r1 * ROW_H}px`, width: `${colX(c2 + 1) - colX(c1)}px`, height: `${(r2 - r1 + 1) * ROW_H}px` });
       ovl.appendChild(d);
-      const wholeCols = !!g.wc, wholeRows = !!g.wr;
-      for (let c = c1; c <= c2; c++) { const el = head.children[c + 2]; prevHl.push(el); if (wholeCols) full.add(el); }
+      for (let c = c1; c <= c2; c++) { const el = head.children[c + 2]; prevHl.push(el); if (g.wc) full.add(el); }
       const rEnd = Math.min(r2, r1 + 2000);
-      for (let r = r1; r <= rEnd; r++) if (body.children[r]) { const el = body.children[r].children[1]; prevHl.push(el); if (wholeRows) full.add(el); }
+      for (let r = r1; r <= rEnd; r++) if (body.children[r]) { const el = body.children[r].children[1]; prevHl.push(el); if (g.wr) full.add(el); }
     });
     const L = last();
     // Active-cell box only for a single-cell selection; ranges just show their shading and border.
@@ -179,11 +182,10 @@ export function createGrid(root, api) {
     a.className = `g-act${single ? '' : ' multi'}`;
     Object.assign(a.style, { left: `${colX(L.ac)}px`, top: `${HEAD_H + L.ar * ROW_H}px`, width: `${width(L.ac)}px`, height: `${ROW_H}px` });
     ovl.appendChild(a);
-    const { r2, c2 } = norm(L);
     const f = document.createElement('div');
     f.className = 'g-fill';
     f.title = 'Drag to fill';
-    Object.assign(f.style, { left: `${colX(c2 + 1) - 4}px`, top: `${HEAD_H + (r2 + 1) * ROW_H - 4}px` });
+    Object.assign(f.style, { left: `${colX(nL.c2 + 1) - 4}px`, top: `${HEAD_H + (nL.r2 + 1) * ROW_H - 4}px` });
     ovl.appendChild(f);
     for (const el of prevHl) el?.classList.add(full.has(el) ? 'hlf' : 'hl');
     prevHl = prevHl.filter(Boolean);
@@ -213,26 +215,26 @@ export function createGrid(root, api) {
   }
 
   // ---------- writing ----------
-  // changes: [{r, c, v}] ; values are coerced per column.
+  // changes: [{r, c, v}]. Writing into a spare row/column creates it.
   function setCells(changes, { paste = false, key } = {}) {
-    const n0 = rows().length;
+    const n0 = rows().length, nc0 = NC();
     const ok = [];
-    let bad = 0;
     for (const ch of changes) {
-      const col = GC[ch.c];
-      const v = coerce(col, ch.v, paste);
-      if (v === null) { bad++; continue; }
-      if (ch.r >= n0 && (v === '' || v === true)) continue; // nothing to write on a blank spare row
-      ok.push({ r: ch.r, key: col.key, v });
+      let v = String(ch.v ?? '').replace(/[\t\r\n]+/g, ' ');
+      if ((ch.r >= n0 || ch.c >= nc0) && v.trim() === '') continue; // nothing to write in a spare cell
+      if (paste && ch.c < nc0 && roleOf(cols()[ch.c].name) === 'zip') v = normalizeZip(v);
+      ok.push({ r: ch.r, c: ch.c, v });
     }
-    if (bad) toast('Copies must be a whole number');
     if (!ok.length) return;
     const touched = new Set(ok.map((x) => x.r));
+    const grew = ok.some((x) => x.c >= nc0);
     api.mutate((t) => {
+      const maxC = Math.max(...ok.map((x) => x.c));
+      while (t.cols.length <= maxC) t.cols.push(newCol(`Column ${colLetter(t.cols.length)}`));
       const maxR = Math.max(...touched);
       while (t.rows.length <= maxR) t.rows.push(blankRow());
-      for (const x of ok) t.rows[x.r][x.key] = x.v;
-    }, { key, rows: touched });
+      for (const x of ok) t.rows[x.r].cells[t.cols[x.c].id] = x.v;
+    }, { key, rows: grew ? null : touched });
   }
 
   function forEachSelCell(fn, dataOnly = true) {
@@ -245,11 +247,11 @@ export function createGrid(root, api) {
 
   function clearSel() {
     const ch = [];
-    forEachSelCell((r, c) => ch.push({ r, c, v: GC[c].type === 'bool' ? true : '' }));
-    setCells(ch);
+    forEachSelCell((r, c) => { if (c < NC()) ch.push({ r, c, v: '' }); });
+    api.mutate((t) => { for (const x of ch) if (t.rows[x.r]) delete t.rows[x.r].cells[t.cols[x.c].id]; }, { rows: new Set(ch.map((x) => x.r)) });
   }
 
-  // Toggle one row's print checkbox (bulk changes go through the context menu).
+  // Toggle one row's include checkbox (bulk changes go through the context menu).
   function togglePrint(r) {
     setPrint([r], rows()[r]?.print === false);
   }
@@ -259,7 +261,7 @@ export function createGrid(root, api) {
     api.mutate((t) => { for (const r of rs) t.rows[r].print = on; }, { rows: rs });
   }
 
-  // ---------- editing ----------
+  // ---------- editing cells ----------
   function startEdit(mode, initial) {
     const L = last();
     const r = L.ar, c = L.ac;
@@ -278,10 +280,14 @@ export function createGrid(root, api) {
   }
   function endEdit(commit, refocus = true) {
     if (!editing) return;
-    const { r, c } = editing;
+    const { r, c, header } = editing;
     editing = null;
     ed.style.display = 'none';
-    if (commit && ed.value !== text(r, c)) setCells([{ r, c, v: ed.value }]);
+    ed.classList.remove('hdr');
+    if (commit) {
+      if (header) renameCol(c, ed.value);
+      else if (ed.value !== text(r, c)) setCells([{ r, c, v: ed.value }]);
+    }
     if (refocus) wrap.focus({ preventScroll: true });
   }
   ed.addEventListener('input', sizeEditor);
@@ -290,6 +296,17 @@ export function createGrid(root, api) {
     if (!editing) return;
     e.stopPropagation();
     const k = e.key;
+    if (editing.header) {
+      if (k === 'Enter') { e.preventDefault(); endEdit(true); }
+      else if (k === 'Escape') { e.preventDefault(); endEdit(false); }
+      else if (k === 'Tab') {
+        e.preventDefault();
+        const c = editing.c + (e.shiftKey ? -1 : 1);
+        endEdit(true);
+        if (c >= 0 && c <= NC()) editHeader(c);
+      }
+      return;
+    }
     if (k === 'Enter') { e.preventDefault(); endEdit(true); enterMove(e.shiftKey ? -1 : 1); }
     else if (k === 'Tab') { e.preventDefault(); endEdit(true); tabMove(e.shiftKey ? -1 : 1); }
     else if (k === 'Escape') { e.preventDefault(); endEdit(false); }
@@ -300,8 +317,52 @@ export function createGrid(root, api) {
     } else if (k === 'F2') { e.preventDefault(); editing.mode = editing.mode === 'enter' ? 'edit' : 'enter'; }
   });
 
+  // ---------- columns ----------
+  // Inline rename in the header cell; editing a spare header creates the column.
+  function editHeader(c) {
+    if (c > NC()) c = NC();
+    scrollTo(0, c);
+    editing = { r: -1, c, header: true };
+    ed.classList.add('hdr');
+    ed.value = cols()[c]?.name ?? '';
+    Object.assign(ed.style, { display: 'block', left: `${colX(c)}px`, top: `${wrap.scrollTop / z}px`, minWidth: `${width(c)}px`, height: `${HEAD_H}px` });
+    sizeEditor();
+    ed.focus({ preventScroll: true });
+    ed.select();
+  }
+  function renameCol(c, name) {
+    name = String(name).replace(/[\t\r\n]+/g, ' ').trim();
+    if (c < NC()) {
+      if (name === cols()[c].name) return;
+      api.mutate((t) => { t.cols[c].name = name; });
+    } else if (name) {
+      api.mutate((t) => { while (t.cols.length < c) t.cols.push(newCol(`Column ${colLetter(t.cols.length)}`)); t.cols.push(newCol(name)); });
+    }
+  }
+  function insertCol(at) {
+    at = Math.min(at, NC());
+    api.mutate((t) => { t.cols.splice(at, 0, newCol(`Column ${colLetter(t.cols.length)}`)); });
+    setSingle(last().ar, at);
+    drawSel();
+    editHeader(at);
+  }
+  function deleteCols() {
+    const { c1, c2 } = norm(last());
+    const end = Math.min(c2, NC() - 1);
+    if (c1 > end) return;
+    const names = cols().slice(c1, end + 1).map((x) => x.name || 'column').join(', ');
+    api.mutate((t) => {
+      const gone = t.cols.splice(c1, end - c1 + 1);
+      for (const row of t.rows) for (const g of gone) delete row.cells[g.id];
+      for (const g of gone) delete t.colWidths[g.id];
+    });
+    setSingle(last().ar, clampC(c1));
+    drawSel();
+    toast(`Deleted ${names}`, { action: 'Undo', run: () => api.undo() });
+  }
+
   // ---------- navigation ----------
-  const inB = (r, c) => r >= 0 && c >= 0 && c <= LAST_C && r <= Math.min(nDisplay() - 1, rows().length);
+  const inB = (r, c) => r >= 0 && c >= 0 && c <= lastC() && r <= Math.min(nDisplay() - 1, rows().length);
   function jumpFrom(r, c, dr, dc) {
     let nr = r + dr, nc = c + dc;
     if (!inB(nr, nc)) return [r, c];
@@ -317,9 +378,6 @@ export function createGrid(root, api) {
   }
   function move(dr, dc, extend, jump) {
     tabStartCol = null;
-    goTo(dr, dc, extend, jump);
-  }
-  function goTo(dr, dc, extend, jump) {
     const L = last();
     let r = extend ? L.fr : L.ar, c = extend ? L.fc : L.ac;
     if (jump) [r, c] = jumpFrom(r, c, dr, dc); else { r += dr; c += dc; }
@@ -339,8 +397,9 @@ export function createGrid(root, api) {
   function tabMove(d) {
     const L = last();
     if (tabStartCol == null) tabStartCol = L.ac;
+    const end = Math.max(0, NC() - 1);
     let r = L.ar, c = L.ac + d;
-    if (c > LAST_C) { c = 0; r++; } else if (c < 0) { c = LAST_C; r = Math.max(0, r - 1); }
+    if (c > end && d > 0) { c = 0; r++; } else if (c < 0) { c = end; r = Math.max(0, r - 1); }
     setSingle(clampR(r), c);
     scrollTo(last().ar, c);
     drawSel();
@@ -354,14 +413,15 @@ export function createGrid(root, api) {
     drawSel();
   }
   const pageRows = () => Math.max(1, Math.floor((wrap.clientHeight / z - HEAD_H) / ROW_H) - 1);
+  const lastDataC = () => Math.max(0, NC() - 1);
 
   function selectAll() {
-    sel = { ranges: [{ ar: 0, ac: 0, fr: Math.max(0, rows().length - 1), fc: LAST_C, wr: true, wc: true }] };
+    sel = { ranges: [{ ar: 0, ac: 0, fr: Math.max(0, rows().length - 1), fc: lastDataC(), wr: true, wc: true }] };
     drawSel();
   }
   function selectRowsOfSel() {
     const { r1, r2 } = norm(last());
-    sel = { ranges: [{ ar: r1, ac: 0, fr: r2, fc: LAST_C, wr: true }] };
+    sel = { ranges: [{ ar: r1, ac: 0, fr: r2, fc: lastDataC(), wr: true }] };
     drawSel();
   }
   function selectColsOfSel() {
@@ -379,17 +439,17 @@ export function createGrid(root, api) {
     else if (k === 'Tab') tabMove(sh ? -1 : 1);
     else if (k === 'Enter') enterMove(sh ? -1 : 1);
     else if (k === 'Home') moveTo(ctrl ? 0 : last()[sh ? 'fr' : 'ar'], 0, sh);
-    else if (k === 'End') moveTo(ctrl ? Math.max(0, rows().length - 1) : last()[sh ? 'fr' : 'ar'], LAST_C, sh);
+    else if (k === 'End') moveTo(ctrl ? Math.max(0, rows().length - 1) : last()[sh ? 'fr' : 'ar'], lastDataC(), sh);
     else if (k === 'PageDown') move(pageRows(), 0, sh, false);
     else if (k === 'PageUp') move(-pageRows(), 0, sh, false);
-    else if (k === 'F2') startEdit('edit');
+    else if (k === 'F2') { if (last().wc && !last().wr) editHeader(last().ac); else startEdit('edit'); }
     else if (k === 'Delete') clearSel();
     else if (k === 'Backspace') startEdit('enter', '');
     else if (ctrl && !sh && k.toLowerCase() === 'a') selectAll();
     else if (ctrl && k.toLowerCase() === 'd') fillDir('down');
     else if (ctrl && k.toLowerCase() === 'r') fillDir('right');
-    else if (ctrl && (k === '+' || (k === '=' && sh))) insertRows(true);
-    else if (ctrl && (k === '-' || k === '_')) deleteRows();
+    else if (ctrl && (k === '+' || (k === '=' && sh))) { if (last().wc && !last().wr) insertCol(norm(last()).c1); else insertRows(true); }
+    else if (ctrl && (k === '-' || k === '_')) { if (last().wc && !last().wr) deleteCols(); else deleteRows(); }
     else if (ctrl && k === ' ') selectColsOfSel();
     else if (sh && k === ' ') selectRowsOfSel();
     else if (k.length === 1 && !ctrl && !e.altKey) startEdit('enter', k);
@@ -402,8 +462,10 @@ export function createGrid(root, api) {
   function selectionMatrix() {
     const { r1, r2, c1, c2 } = norm(last());
     const end = Math.max(r1, Math.min(r2, rows().length - 1));
+    const cEnd = Math.max(c1, Math.min(c2, NC() - 1));
     const m = [];
-    for (let r = r1; r <= end; r++) { const row = []; for (let c = c1; c <= c2; c++) row.push(text(r, c)); m.push(row); }
+    if (last().wc) m.push(cols().slice(c1, cEnd + 1).map((x) => x.name)); // whole columns: include headers
+    for (let r = r1; r <= end; r++) { const row = []; for (let c = c1; c <= cEnd; c++) row.push(text(r, c)); m.push(row); }
     return m;
   }
   function copy(e) {
@@ -422,7 +484,7 @@ export function createGrid(root, api) {
     const m = parseDelimited(txt.replace(/\r?\n$/, ''), '\t');
     if (!m.length) return;
     const { r1, r2, c1, c2 } = norm(last());
-    if (api.onPaste?.(m, r1)) return; // app took over (e.g. pasted rows with a header row)
+    if (api.onPaste?.(m, r1, c1)) return; // app took over (pasting a sheet with headers into an empty tab)
     const ch = [];
     if (m.length === 1 && m[0].length === 1 && (r2 > r1 || c2 > c1)) {
       forEachSelCell((r, c) => ch.push({ r, c, v: m[0][0] }), false);
@@ -431,14 +493,12 @@ export function createGrid(root, api) {
     }
     let maxC = c1;
     m.forEach((row, i) => row.forEach((v, j) => {
-      if (c1 + j > LAST_C) return;
       ch.push({ r: r1 + i, c: c1 + j, v });
       maxC = Math.max(maxC, c1 + j);
     }));
     setCells(ch, { paste: true });
-    sel = { ranges: [{ ar: r1, ac: c1, fr: clampR(r1 + m.length - 1), fc: maxC }] };
+    sel = { ranges: [{ ar: r1, ac: c1, fr: clampR(r1 + m.length - 1), fc: clampC(maxC) }] };
     drawSel();
-    api.afterPaste?.(m, r1);
   }
 
   // ---------- fill ----------
@@ -448,14 +508,11 @@ export function createGrid(root, api) {
     if (dir === 'down') {
       const src = r1 === r2 ? r1 - 1 : r1;
       if (src < 0) return;
-      for (let r = src + 1; r <= Math.max(r2, src + 1); r++) for (let c = c1; c <= c2; c++) ch.push({ r, c, v: value(src, c) });
+      for (let r = src + 1; r <= Math.max(r2, src + 1); r++) for (let c = c1; c <= c2; c++) ch.push({ r, c, v: text(src, c) });
     } else {
       const src = c1 === c2 ? c1 - 1 : c1;
       if (src < 0) return;
-      for (let r = r1; r <= r2; r++) for (let c = src + 1; c <= Math.max(c2, src + 1); c++) {
-        if (GC[c].type !== GC[src].type) continue;
-        ch.push({ r, c, v: value(r, src) });
-      }
+      for (let r = r1; r <= r2; r++) for (let c = src + 1; c <= Math.max(c2, src + 1); c++) ch.push({ r, c, v: text(r, src) });
     }
     setCells(ch);
   }
@@ -463,12 +520,9 @@ export function createGrid(root, api) {
     const ch = [];
     const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
     if (to.r2 > src.r2) {
-      for (let r = src.r2 + 1; r <= to.r2; r++) for (let c = src.c1; c <= src.c2; c++) ch.push({ r, c, v: value(src.r1 + ((r - src.r1) % h), c) });
+      for (let r = src.r2 + 1; r <= to.r2; r++) for (let c = src.c1; c <= src.c2; c++) ch.push({ r, c, v: text(src.r1 + ((r - src.r1) % h), c) });
     } else if (to.c2 > src.c2) {
-      for (let r = src.r1; r <= src.r2; r++) for (let c = src.c2 + 1; c <= to.c2; c++) {
-        const sc = src.c1 + ((c - src.c1) % w);
-        if (GC[c].type === GC[sc].type) ch.push({ r, c, v: value(r, sc) });
-      }
+      for (let r = src.r1; r <= src.r2; r++) for (let c = src.c2 + 1; c <= to.c2; c++) ch.push({ r, c, v: text(r, src.c1 + ((c - src.c1) % w)) });
     }
     setCells(ch);
     sel = { ranges: [{ ar: src.r1, ac: src.c1, fr: to.r2, fc: to.c2 }] };
@@ -482,7 +536,7 @@ export function createGrid(root, api) {
     const at = above ? r1 : r2 + 1;
     if (at >= rows().length) return;
     api.mutate((t) => { t.rows.splice(at, 0, ...Array.from({ length: count }, blankRow)); });
-    sel = { ranges: [{ ar: at, ac: 0, fr: at + count - 1, fc: LAST_C }] };
+    sel = { ranges: [{ ar: at, ac: 0, fr: at + count - 1, fc: lastDataC(), wr: true }] };
     drawSel();
   }
   function deleteRows() {
@@ -493,11 +547,12 @@ export function createGrid(root, api) {
     drawSel();
   }
   function sortBy(c, dir) {
-    const key = GC[c].key;
+    if (c >= NC()) return;
+    const id = cols()[c].id;
     api.mutate((t) => {
       const full = t.rows.filter((r) => !isEmptyRow(r));
       const empty = t.rows.filter((r) => isEmptyRow(r));
-      const v = (r) => (GC[c].type === 'bool' ? (r.print === false ? '0' : '1') : String(r[key] ?? ''));
+      const v = (r) => String(r.cells[id] ?? '');
       full.sort((a, b) => {
         const x = v(a), y = v(b);
         if (!x !== !y) return x ? -1 : 1; // blanks last either way
@@ -515,14 +570,14 @@ export function createGrid(root, api) {
     return mctx.measureText(s).width;
   }
   function autofit(c, persist = true) {
-    if (GC[c].type === 'bool') return;
-    let w = measure(GC[c].title) + 22;
+    if (c >= NC()) return;
+    let w = measure(cols()[c].name) + 26;
     for (let r = 0; r < rows().length; r++) w = Math.max(w, measure(text(r, c)) + 18);
-    tab().colWidths[GC[c].key] = Math.round(Math.min(Math.max(w, 56), 480));
+    tab().colWidths[cols()[c].id] = Math.round(Math.min(Math.max(w, 56), 480));
     if (persist) { setWidthVars(); drawSel(false); api.saved(); }
   }
   function fitAll() {
-    for (let c = 0; c < NC; c++) autofit(c, false);
+    for (let c = 0; c < NC(); c++) autofit(c, false);
     setWidthVars(); drawSel(false); api.saved();
   }
 
@@ -533,7 +588,7 @@ export function createGrid(root, api) {
     let r = Math.floor((py - HEAD_H) / ROW_H);
     if (clampHead) r = clampR(r);
     let c = 0;
-    while (c < LAST_C && px >= colX(c + 1)) c++;
+    while (c < lastC() && px >= colX(c + 1)) c++;
     return { r, c };
   }
   function autoScroll(e) {
@@ -548,7 +603,7 @@ export function createGrid(root, api) {
     else if (e.ctrlKey || e.metaKey) sel.ranges.push({ ar: r, ac: c, fr: r, fc: c });
     else setSingle(r, c);
     const L = last();
-    if (mode === 'row') { if (!e.shiftKey) L.ac = 0; L.fc = LAST_C; L.wr = true; }
+    if (mode === 'row') { if (!e.shiftKey) L.ac = 0; L.fc = lastDataC(); L.wr = true; }
     if (mode === 'col') { if (!e.shiftKey) L.ar = 0; L.fr = Math.max(0, rows().length - 1); L.wc = true; }
     drawSel();
   }
@@ -562,6 +617,12 @@ export function createGrid(root, api) {
         const inSel = sel.ranges.some((g) => { const n = norm(g); return r >= n.r1 && r <= n.r2 && c >= n.c1 && c <= n.c2; });
         const t = e.target.closest('.g-colh,.g-rh');
         if (!inSel && !t) { setSingle(r, c); drawSel(); }
+        const colh = e.target.closest('.g-colh');
+        if (colh) {
+          const cc = +colh.dataset.c;
+          const n = norm(last());
+          if (!(last().wc && cc >= n.c1 && cc <= n.c2)) { sel = { ranges: [{ ar: 0, ac: cc, fr: Math.max(0, rows().length - 1), fc: cc, wc: true }] }; drawSel(); }
+        }
       }
       return;
     }
@@ -569,7 +630,7 @@ export function createGrid(root, api) {
     wrap.focus({ preventScroll: true });
     tabStartCol = null;
     const t = e.target;
-    if (!t.closest('.g-head') && (e.clientX - inner.getBoundingClientRect().left) / z > colX(NC)) { deselect(); return; }
+    if (!t.closest('.g-head') && (e.clientX - inner.getBoundingClientRect().left) / z > colX(DC())) { deselect(); return; }
     if (t.closest('.g-gut')) {
       if (t.classList.contains('all')) {
         const rs = rows().map((r, i) => i).filter((i) => !isEmptyRow(rows()[i]));
@@ -595,8 +656,9 @@ export function createGrid(root, api) {
   document.addEventListener('mousemove', (e) => {
     if (!drag) return;
     if (drag.kind === 'resize') {
+      if (drag.c >= NC()) return;
       const w = Math.max(30, Math.min(600, drag.w0 + (e.clientX - drag.x0) / z));
-      tab().colWidths[GC[drag.c].key] = w;
+      tab().colWidths[cols()[drag.c].id] = w;
       setWidthVars();
       drawSel(false);
       return;
@@ -630,8 +692,9 @@ export function createGrid(root, api) {
   }
   inner.addEventListener('dblclick', (e) => {
     if (e.target.classList.contains('rz')) { autofit(+e.target.dataset.c); return; }
-    if (e.target.closest('.g-head,.g-rh') || e.target === ed) return;
-    if (e.target.classList.contains('cb')) return;
+    const colh = e.target.closest('.g-colh');
+    if (colh) { editHeader(+colh.dataset.c); return; }
+    if (e.target.closest('.g-head,.g-rh,.g-gut') || e.target === ed) return;
     startEdit('edit');
   });
 
@@ -644,6 +707,8 @@ export function createGrid(root, api) {
     const { c } = colh ? { c: +colh.dataset.c } : cellAt(e.clientX, e.clientY);
     const rowsSel = selectedRows().size;
     const rowWord = rowsSel > 1 ? `${rowsSel} rows` : 'row';
+    const isCol = c < NC();
+    const colName = isCol ? (cols()[c].name || `Column ${colLetter(c)}`) : '';
     const items = [];
     if (!colh) {
       items.push(
@@ -656,18 +721,28 @@ export function createGrid(root, api) {
         { label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
         { label: 'Clear contents', kbd: 'Del', run: clearSel },
         '-',
-        { label: rowsSel > 1 ? 'Print these rows' : 'Print this row', run: () => setPrint([...selectedRows()], true), disabled: !rowsSel },
-        { label: rowsSel > 1 ? 'Don’t print these rows' : 'Don’t print this row', run: () => setPrint([...selectedRows()], false), disabled: !rowsSel },
+        { label: rowsSel > 1 ? 'Include these contacts' : 'Include this contact', run: () => setPrint([...selectedRows()], true), disabled: !rowsSel },
+        { label: rowsSel > 1 ? 'Leave out these contacts' : 'Leave out this contact', run: () => setPrint([...selectedRows()], false), disabled: !rowsSel },
+        '-',
+      );
+    } else {
+      items.push(
+        { label: isCol ? 'Rename column' : 'Add column', kbd: 'F2', run: () => editHeader(c) },
+        { label: 'Insert column left', run: () => insertCol(c), disabled: !isCol },
+        { label: 'Insert column right', run: () => insertCol(c + 1), disabled: !isCol },
+        { label: 'Delete column', kbd: 'Ctrl+−', run: deleteCols, disabled: !isCol },
         '-',
       );
     }
-    items.push(
-      { label: `Sort A → Z by ${GC[c].title}`, run: () => sortBy(c, 1) },
-      { label: `Sort Z → A by ${GC[c].title}`, run: () => sortBy(c, -1) },
-      '-',
-      { label: 'Fit column width', run: () => autofit(c), disabled: GC[c].type === 'bool' },
-      { label: 'Fit all columns', run: fitAll },
-    );
+    if (isCol) {
+      items.push(
+        { label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) },
+        { label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) },
+        '-',
+        { label: 'Fit column width', run: () => autofit(c) },
+      );
+    }
+    items.push({ label: 'Fit all columns', run: fitAll });
     showMenu(e.clientX, e.clientY, items);
   });
 
@@ -676,9 +751,9 @@ export function createGrid(root, api) {
     const out = [];
     if (!q) return out;
     const needle = mc ? q : q.toLowerCase();
-    rows().forEach((row, r) => GC.forEach((col, c) => {
-      if (col.type) return;
-      const s = String(row[col.key] ?? '');
+    const cs = cols();
+    rows().forEach((row, r) => cs.forEach((col, c) => {
+      const s = String(row.cells[col.id] ?? '');
       if ((mc ? s : s.toLowerCase()).includes(needle)) out.push([r, c]);
     }));
     return out;
@@ -686,11 +761,12 @@ export function createGrid(root, api) {
   function findNext(q, mc, dir = 1, includeCurrent = false) {
     const m = matches(q, mc);
     if (!m.length) return { n: 0, i: 0 };
+    const W = DC();
     const L = last();
-    const cur = L.ar * NC + L.ac;
+    const cur = L.ar * W + L.ac;
     let i;
-    if (dir > 0) { i = m.findIndex(([r, c]) => (includeCurrent ? r * NC + c >= cur : r * NC + c > cur)); if (i < 0) i = 0; }
-    else { i = -1; for (let k = m.length - 1; k >= 0; k--) if (m[k][0] * NC + m[k][1] < cur) { i = k; break; } if (i < 0) i = m.length - 1; }
+    if (dir > 0) { i = m.findIndex(([r, c]) => (includeCurrent ? r * W + c >= cur : r * W + c > cur)); if (i < 0) i = 0; }
+    else { i = -1; for (let k = m.length - 1; k >= 0; k--) if (m[k][0] * W + m[k][1] < cur) { i = k; break; } if (i < 0) i = m.length - 1; }
     const [r, c] = m[i];
     setSingle(r, c); scrollTo(r, c); drawSel();
     return { n: m.length, i: i + 1 };
@@ -699,17 +775,14 @@ export function createGrid(root, api) {
   function replaceOne(q, rep, mc) {
     if (!q) return { n: 0, i: 0 };
     const L = last();
-    const col = GC[L.ac];
-    const s = String(value(L.ar, L.ac) ?? '');
-    if (!col.type && rows()[L.ar] && reFor(q, mc).test(s)) {
-      setCells([{ r: L.ar, c: L.ac, v: s.replace(reFor(q, mc), () => rep) }]);
-    }
+    const s = text(L.ar, L.ac);
+    if (L.ac < NC() && rows()[L.ar] && reFor(q, mc).test(s)) setCells([{ r: L.ar, c: L.ac, v: s.replace(reFor(q, mc), () => rep) }]);
     return findNext(q, mc, 1);
   }
   function replaceAll(q, rep, mc) {
     const m = matches(q, mc);
     if (!m.length) return 0;
-    setCells(m.map(([r, c]) => ({ r, c, v: String(value(r, c)).replace(reFor(q, mc, true), () => rep) })));
+    setCells(m.map(([r, c]) => ({ r, c, v: text(r, c).replace(reFor(q, mc, true), () => rep) })));
     return m.length;
   }
 
@@ -724,7 +797,7 @@ export function createGrid(root, api) {
       if (editing) endEdit(true, false);
       const rs = [...list].sort((a, b) => a - b);
       if (!rs.length) return;
-      sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: LAST_C, wr: true })) };
+      sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: lastDataC(), wr: true })) };
       scrollTo(rs[0], 0);
       drawSel();
     },

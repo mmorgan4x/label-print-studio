@@ -1,19 +1,5 @@
-// Data model: columns, sheet templates, label layout, text parsing helpers.
-
-export const COLS = [
-  { key: 'print', title: '✓', tip: 'Print this row', type: 'bool', w: 34 },
-  { key: 'name', title: 'Name', w: 170 },
-  { key: 'email', title: 'Email', w: 200 },
-  { key: 'phone', title: 'Phone', w: 120 },
-  { key: 'addr1', title: 'Address 1', w: 180 },
-  { key: 'addr2', title: 'Address 2', w: 110 },
-  { key: 'city', title: 'City', w: 120 },
-  { key: 'state', title: 'State', w: 52 },
-  { key: 'zip', title: 'ZIP', w: 92 },
-  { key: 'copies', title: 'Copies', tip: 'Labels to print for this row (blank = 1)', type: 'int', w: 64 },
-];
-export const TEXT_KEYS = ['name', 'email', 'phone', 'addr1', 'addr2', 'city', 'state', 'zip'];
-export const ADDR_KEYS = ['addr1', 'addr2', 'city', 'state', 'zip'];
+// Data model: sheet templates, label layout, text parsing helpers.
+import { renderLines, hasAddress, copiesOf } from './fields.js';
 
 // Sheet templates. All sizes in inches. Labels fill left to right, then down.
 // Add new sheets (or other printer kinds later) here; the UI lists whatever is in this map.
@@ -72,41 +58,29 @@ export const FONTS = {
 export const fontStack = (f) => FONTS[f] || (f ? `"${String(f).replace(/["\\]/g, '')}", Arial, sans-serif` : FONTS.Arial);
 
 const str = (v) => (v == null ? '' : String(v));
-export const isEmptyRow = (r) => TEXT_KEYS.every((k) => !str(r[k]).trim());
-export const hasAddress = (r) => ADDR_KEYS.some((k) => str(r[k]).trim());
+// A row with no text in any cell.
+export const isEmptyRow = (r) => !Object.values(r.cells || {}).some((v) => str(v).trim());
 
-export function copiesOf(r) {
-  const s = str(r.copies).trim();
-  if (s === '') return 1;
-  const n = parseInt(s, 10);
-  return Number.isFinite(n) && n > 0 ? Math.min(n, 9999) : 0;
-}
-
-export function labelLines(r) {
-  const t = (k) => str(r[k]).trim();
-  const sz = [t('state'), t('zip')].filter(Boolean).join(' ');
-  const last = t('city') && sz ? `${t('city')}, ${sz}` : t('city') || sz;
-  return [t('name'), t('addr1'), t('addr2'), last].filter(Boolean);
-}
-
-// One entry per printed label, across all tabs in order: {tab, r, key}. Contacts without an address are skipped.
-export function buildLabels(tabs) {
-  const out = [];
+// One entry per printed label, in tab order: {tab, r, key, lines}. Contacts without an address are skipped.
+// out: label settings {template (sheet id), format (text template), copies, start, style}.
+export function buildLabels(out, tabs) {
+  const res = [];
   for (const tab of tabs) {
-    tab.rows.forEach((r, i) => {
-      if (r.print === false || !hasAddress(r)) return;
-      const n = copiesOf(r);
-      for (let k = 0; k < n; k++) out.push({ tab, r: i, key: `${tab.id}:${i}` });
+    tab.rows.forEach((row, i) => {
+      if (row.print === false || isEmptyRow(row) || !hasAddress(tab, row)) return;
+      const lines = renderLines(tab, row, out.format);
+      if (!lines.length) return;
+      const n = copiesOf(tab, row, out.copies);
+      for (let k = 0; k < n; k++) res.push({ tab, r: i, key: `${tab.id}:${i}`, lines });
     });
   }
-  return out;
+  return res;
 }
 
-// out: label settings {template, start, style}; tabs: all contact lists.
 export function layout(out, tabs) {
   const t = tmpl(out.template);
   const per = perSheet(t);
-  const labels = buildLabels(tabs);
+  const labels = buildLabels(out, tabs);
   const start = Math.min(Math.max(0, out.start | 0), per - 1);
   const sheets = Math.max(1, Math.ceil((start + labels.length) / per));
   return { t, per, labels, start, sheets };
@@ -137,8 +111,7 @@ export function fitSize(lines, style, t) {
 export const esc = (s) => str(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Inner HTML of one label.
-export function labelHTML(row, style, t) {
-  const lines = labelLines(row);
+export function labelHTML(lines, style, t) {
   if (!lines.length) return '';
   const size = fitSize(lines, style, t);
   const inner = lines.map((l, i) => `<div class="ln${style.boldFirst && i === 0 ? ' b' : ''}">${esc(l)}</div>`).join('');
@@ -194,16 +167,3 @@ export function parseBool(v) {
   return !['false', 'no', 'n', '0', 'off'].includes(s);
 }
 
-// Value as stored for a column, or null if invalid.
-export function coerce(col, v, fromPaste) {
-  if (col.type === 'bool') return typeof v === 'boolean' ? v : parseBool(v);
-  const s = str(v).replace(/[\t\r\n]+/g, ' ').trim();
-  if (col.type === 'int') {
-    if (s === '') return '';
-    if (!/^\d+$/.test(s)) return null;
-    return String(Math.min(parseInt(s, 10), 9999));
-  }
-  if (col.key === 'zip' && fromPaste) return normalizeZip(s);
-  if (col.key === 'state' && /^[a-z]{2}$/i.test(s)) return s.toUpperCase();
-  return str(v).replace(/[\t\r\n]+/g, ' ');
-}

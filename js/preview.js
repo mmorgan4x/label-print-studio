@@ -17,8 +17,8 @@ function sheetCells(out, L, page, { preview, test }) {
     if (test) { h += `<div class="lbl test" style="${st}"></div>`; continue; }
     if (pos < start) { if (preview) h += `<div class="lbl used" data-p="${pos}" style="${st}"></div>`; continue; }
     if (li < labels.length) {
-      const { tab, r, key } = labels[li];
-      if (!cache.has(key)) cache.set(key, labelHTML(tab.rows[r], out.style, t));
+      const { key, lines } = labels[li];
+      if (!cache.has(key)) cache.set(key, labelHTML(lines, out.style, t));
       h += `<div class="lbl full" data-p="${pos}" data-k="${key}" style="${st}">${cache.get(key)}</div>`;
     } else if (preview) h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`;
   }
@@ -136,11 +136,12 @@ export function createPreview(root, api) {
     const lay = L();
     if (!changed || sigOf(lay) !== sig) { render(); return; }
     const tabId = api.activeId();
-    const tab = api.tabs().find((x) => x.id === tabId);
+    const linesOf = new Map(lay.labels.map((x) => [x.key, x.lines]));
     for (const r of changed) {
-      const els = byKey.get(`${tabId}:${r}`);
-      if (!els) continue;
-      const html = labelHTML(tab.rows[r], api.out().style, lay.t);
+      const k = `${tabId}:${r}`;
+      const els = byKey.get(k);
+      if (!els || !linesOf.has(k)) continue;
+      const html = labelHTML(linesOf.get(k), api.out().style, lay.t);
       for (const el of els) el.innerHTML = html;
     }
   }

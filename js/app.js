@@ -1,5 +1,6 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { COLS, TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
+import { TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow } from './model.js';
+import { hasAddress } from './fields.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
@@ -7,11 +8,13 @@ import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { state, save, saveNow, resetAll, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
-import { importFile, looksLikeHeader, mapPasted } from './importer.js';
+import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
 import { showMenu, toast, openDialog, createPicker, enhanceNumbers } from './ui.js';
 
 const $ = (s) => document.querySelector(s);
 const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[0];
+// Tabs the outputs use: all of them, or just the active one.
+const scopeTabs = () => (state.allTabs ? state.tabs : [tab()]);
 
 onSaveError(() => toast('Could not save to this browser (storage full or blocked). Export your lists as CSV.', { ms: 8000 }));
 
@@ -43,27 +46,20 @@ function fullRender() {
 }
 
 // ---------- grid + preview ----------
-const outputs = createOutputs({ state, save, toast });
+const outputs = createOutputs({ state, save, toast, tabs: scopeTabs });
 const grid = createGrid($('#grid'), {
   tab,
   mutate,
   saved: save,
-  onPaste(m, r) {
-    if (!looksLikeHeader(m)) return false;
-    pasteMapped(m, r);
+  undo: () => doUndo(),
+  onPaste(m, r, c) {
+    const t = tab();
+    if (r !== 0 || c !== 0 || t.rows.some((x) => !isEmptyRow(x)) || m.length < 2 || !hasHeaderRow(m)) return false;
+    const { cols, rows } = matrixToTable(m);
+    mutate((tt) => { tt.cols = cols; tt.rows = rows; tt.colWidths = {}; });
+    grid.fitAll();
+    toast(`Pasted ${rows.length} contact${rows.length === 1 ? '' : 's'} with ${cols.length} columns`);
     return true;
-  },
-  afterPaste(m, r) {
-    if (m.length < 1 || Math.max(...m.map((x) => x.length)) < 3) return;
-    const stamp = changeCount, tabId = tab().id;
-    toast(`Pasted ${m.length} row${m.length === 1 ? '' : 's'}`, {
-      action: 'Match columns…', ms: 10000,
-      run() {
-        if (tab().id !== tabId || changeCount !== stamp) { toast('The grid changed since that paste; paste again to match columns'); return; }
-        doUndo();
-        pasteMapped(m, r);
-      },
-    });
   },
   onZoom(z) { state.gridZoom = z; save(); syncGridZoom(); },
   onSelect(set) {
@@ -73,7 +69,7 @@ const grid = createGrid($('#grid'), {
 });
 const preview = createPreview($('#preview'), {
   out: () => state.out,
-  tabs: () => state.tabs,
+  tabs: scopeTabs,
   activeId: () => tab().id,
   onPick(id, r) { if (id !== tab().id) switchTab(id); grid.selectRows([r]); },
   onEdit(id, r, pos) {
@@ -97,30 +93,19 @@ function updateStatus() {
 }
 function updateInfo() {
   const t = tab();
-  const L = layout(state.out, state.tabs);
-  const all = state.tabs.flatMap((x) => x.rows).filter((r) => !isEmptyRow(r));
-  const noAddr = all.filter((r) => r.print !== false && !hasAddress(r)).length;
+  const tabs = scopeTabs();
+  const L = layout(state.out, tabs);
+  let noAddr = 0;
+  for (const x of tabs) for (const r of x.rows) if (r.print !== false && !isEmptyRow(r) && !hasAddress(x, r)) noAddr++;
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
-    `${state.tabs.length > 1 ? ` · all ${state.tabs.length} lists` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
+    `${state.allTabs && state.tabs.length > 1 ? ` · all ${state.tabs.length} tabs` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
+  $('#all-tabs').checked = state.allTabs;
   $('#start').value = L.start + 1;
   $('#start').max = L.per;
   $('#start-of').textContent = `of ${L.per}`;
   $('#btn-undo').disabled = !canUndo(t);
   $('#btn-redo').disabled = !canRedo(t);
   updateStatus();
-}
-
-// Paste through the column-matching dialog; mapped rows overwrite rows from r down.
-async function pasteMapped(m, r) {
-  const rows = await mapPasted(m);
-  if (!rows?.length) { grid.focus(); return; }
-  mutate((t) => {
-    while (t.rows.length < r) t.rows.push(blankRow());
-    t.rows.splice(r, rows.length, ...rows);
-  });
-  grid.selectRows(rows.map((_, i) => r + i));
-  grid.focus();
-  toast(`Pasted ${rows.length} contact${rows.length === 1 ? '' : 's'}`);
 }
 
 // ---------- tabs ----------
@@ -151,8 +136,8 @@ function switchTab(id) {
   fullRender();
   save();
 }
-function addTab(name, rows = []) {
-  const t = newTab(uniqueName(name), rows);
+function addTab(name, rows = [], cols) {
+  const t = cols ? newTab(uniqueName(name), rows, cols) : newTab(uniqueName(name), rows);
   state.tabs.push(t);
   return t;
 }
@@ -202,8 +187,8 @@ function renameTab(id) {
   inp.addEventListener('blur', () => finish(true));
 }
 function exportCSV(t) {
-  const m = [['Name', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'ZIP', 'Copies', 'Include']];
-  for (const r of t.rows) if (!isEmptyRow(r)) m.push([r.name, r.email, r.phone, r.addr1, r.addr2, r.city, r.state, r.zip, r.copies, r.print === false ? 'FALSE' : 'TRUE']);
+  const m = [t.cols.map((c) => c.name)];
+  for (const r of t.rows) if (!isEmptyRow(r)) m.push(t.cols.map((c) => r.cells[c.id] ?? ''));
   const blob = new Blob(['﻿' + toCSV(m) + '\r\n'], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -385,6 +370,7 @@ $('#size').addEventListener('change', (e) => {
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#vcenter').addEventListener('change', (e) => setStyle('vcenter', e.target.checked));
 $('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
+$('#all-tabs').addEventListener('change', (e) => { state.allTabs = e.target.checked; preview.render(); outputs.refresh(); updateInfo(); save(); });
 $('#start').addEventListener('change', (e) => {
   const per = perSheet(tmpl(state.out.template));
   state.out.start = Math.min(per, Math.max(1, parseInt(e.target.value, 10) || 1)) - 1;
@@ -403,11 +389,8 @@ function openEditor(r, anchor) {
   el.className = 'pop';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Edit contact');
-  const f = (k, label, cls = '', extra = '') => `<label class="${cls}"><span>${label}</span><input data-k="${k}" value="${esc(row[k])}" ${extra} spellcheck="false" autocomplete="off"></label>`;
-  el.innerHTML = `<div class="pop-grid">
-      ${f('name', 'Name', 'full')}${f('email', 'Email', 'full', 'type="email"')}${f('phone', 'Phone', 'full', 'type="tel"')}${f('addr1', 'Address 1', 'full')}${f('addr2', 'Address 2', 'full')}
-      ${f('city', 'City', 'c-city')}${f('state', 'State', 'c-st', 'maxlength="20"')}${f('zip', 'ZIP', 'c-zip')}${f('copies', 'Copies', 'c-cp', 'inputmode="numeric" placeholder="1"')}
-    </div>
+  const fields = t.cols.map((c) => `<label class="full"><span>${esc(c.name || 'Column')}</span><input data-id="${c.id}" value="${esc(row.cells[c.id] ?? '')}" spellcheck="false" autocomplete="off"></label>`).join('');
+  el.innerHTML = `<div class="pop-grid">${fields}</div>
     <div class="pop-foot"><span class="muted small">Changes apply as you type</span><button class="btn primary sm">Done</button></div>`;
   document.body.appendChild(el);
   const a = anchor.getBoundingClientRect();
@@ -417,15 +400,11 @@ function openEditor(r, anchor) {
   const y = Math.max(8, Math.min(a.top - 12, innerHeight - h - 8));
   Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
   el.addEventListener('input', (e) => {
-    const k = e.target.dataset.k;
-    const col = COLS.find((c) => c.key === k);
-    const v = coerce(col, e.target.value, false);
-    e.target.classList.toggle('bad', v === null);
-    if (v === null) return;
-    if (k === 'state' && v !== e.target.value) e.target.value = v;
+    const cid = e.target.dataset.id;
+    const v = e.target.value.replace(/[\t\r\n]+/g, ' ');
     const idx = tab().rows.findIndex((x) => x.id === id);
-    if (idx < 0) return;
-    mutate((tt) => { tt.rows[idx][k] = v; }, { key: `pop:${id}`, rows: [idx], noTrim: true });
+    if (idx < 0 || !cid) return;
+    mutate((tt) => { if (v) tt.rows[idx].cells[cid] = v; else delete tt.rows[idx].cells[cid]; }, { key: `pop:${id}`, rows: [idx], noTrim: true });
   });
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); closeEditor(true); }
@@ -455,7 +434,7 @@ function preparePrint(test) {
   let st = document.getElementById('page-size');
   if (!st) { st = document.createElement('style'); st.id = 'page-size'; document.head.appendChild(st); }
   st.textContent = `@media print { @page { size: ${pg.w}in ${pg.h}in; margin: 0; } }`;
-  printRoot.innerHTML = printHTML(state.out, state.tabs, test);
+  printRoot.innerHTML = printHTML(state.out, scopeTabs(), test);
   printing = true;
 }
 window.addEventListener('beforeprint', () => { grid.commitEdit(); if (!printing) preparePrint(false); });
@@ -468,7 +447,7 @@ function paperName() {
 function doPrint(test) {
   grid.commitEdit();
   closeEditor(false);
-  if (!test && !layout(state.out, state.tabs).labels.length) { toast('Nothing to print yet. Add contacts with an address first.'); return; }
+  if (!test && !layout(state.out, scopeTabs()).labels.length) { toast('Nothing to print yet. Add contacts with an address first.'); return; }
   const go = () => { preparePrint(test); window.print(); };
   if (state.printHintOff) { go(); return; }
   openDialog({
@@ -578,6 +557,7 @@ async function openWorkspace(file, handle) {
       if (ws.settings.out) state.out = { ...state.out, ...ws.settings.out, style: { ...state.out.style, ...(ws.settings.out.style || {}) } };
       if (ws.settings.email) state.email = { ...state.email, ...ws.settings.email };
       if (ws.settings.phone) state.phone = { ...state.phone, ...ws.settings.phone };
+      if (typeof ws.settings.allTabs === 'boolean') state.allTabs = ws.settings.allTabs;
       fileHandle = handle || null;
       switchTab(state.activeId);
       markSaved(file.name);
@@ -651,15 +631,17 @@ async function importFiles(files) {
   for (const f of files) {
     if (await openWorkspace(f, null)) continue; // a file saved by this app
     const res = await importFile(f);
-    for (const { name, rows } of res) {
+    for (const { name, cols, rows } of res) {
       const cur = tab();
       let t;
-      if (!first && !cur.rows.some((r) => !isEmptyRow(r)) && /^List \d+$/.test(cur.name)) {
-        t = cur; // reuse an empty, unnamed list
+      if (!first && !cur.rows.some((r) => !isEmptyRow(r))) {
+        t = cur; // fill the current tab when it's empty
         record(t);
-        t.name = uniqueName(name);
+        if (/^List \d+$/.test(cur.name)) t.name = uniqueName(name);
+        t.cols = cols;
         t.rows = rows;
-      } else t = addTab(name, rows);
+        t.colWidths = {};
+      } else t = addTab(name, rows, cols);
       first ||= t;
       total += rows.length;
       lists++;
