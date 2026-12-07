@@ -31,7 +31,7 @@
 </header>
 
 <main id="main">
-  <section class="pane left" aria-label="Address lists">
+  <section class="pane left" aria-label="Contacts">
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="toolbar">
       <button id="btn-import" class="tb" title="Import CSV or Excel (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Import</button>
@@ -62,7 +62,7 @@
       <button id="f-all" class="tb">All</button>
       <button id="f-x" class="tb" title="Close (Esc)" aria-label="Close find">✕</button>
     </div>
-    <div class="grid-wrap" id="grid" role="grid" aria-label="Addresses"></div>
+    <div class="grid-wrap" id="grid" role="grid" aria-label="Contacts"></div>
     <div class="status"><span id="gstatus"></span><span class="spacer"></span>
       <div class="zoom" id="gzoom"><button class="zb" data-d="-1" title="Zoom out" aria-label="Zoom out">−</button><input type="range" min="50" max="200" step="10" aria-label="Grid zoom"><button class="zb" data-d="1" title="Zoom in" aria-label="Zoom in">+</button><button class="zv" title="Reset to 100%">100%</button></div>
     </div>
@@ -70,7 +70,13 @@
 
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
 
-  <section class="pane right" aria-label="Sheet preview">
+  <section class="pane right" aria-label="Outputs">
+    <div class="tabs" id="out-tabs" role="tablist">
+      <div class="tab" role="tab" data-view="labels"><span class="tab-name">Mailing labels</span></div>
+      <div class="tab" role="tab" data-view="email"><span class="tab-name">Email list</span></div>
+      <div class="tab" role="tab" data-view="phone"><span class="tab-name">Phone list</span></div>
+    </div>
+    <div class="out-view" data-view="labels">
     <div class="toolbar">
       <label class="tpl"><span class="muted">Sheet</span> <select id="tpl" aria-label="Label sheet"></select></label>
       <label class="num" title="Skip labels already used on a partly used sheet">Start at label <input id="start" type="number" min="1" max="30" aria-label="Start at label"> <span id="start-of" class="muted"></span></label>
@@ -88,6 +94,38 @@
     <div class="preview" id="preview" aria-label="Preview"></div>
     <div class="status"><span id="totals"></span><span class="spacer"></span>
       <div class="zoom" id="dzoom"><button class="zb" data-d="-1" title="Zoom out" aria-label="Zoom out">−</button><input type="range" min="25" max="400" step="5" aria-label="Sheet zoom"><button class="zb" data-d="1" title="Zoom in" aria-label="Zoom in">+</button><button class="zv" title="Fit page width">Fit</button></div>
+    </div>
+    </div>
+
+    <div class="out-view" data-view="email" hidden>
+      <div class="toolbar">
+        <span class="muted">Separator</span>
+        <div class="seg text" id="em-sep" role="group" aria-label="Separator">
+          <button data-v=";" title="Semicolon (Outlook)">;</button><button data-v="," title="Comma (Gmail, Apple Mail)">,</button><button data-v="&#10;">New line</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="em-names">Include names</label>
+        <span class="spacer"></span>
+        <button class="btn sm" id="em-mail"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>Open in mail app</button>
+        <button class="btn sm" id="em-csv"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>CSV</button>
+        <button class="btn sm primary" id="em-copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+      </div>
+      <textarea id="em-text" class="out-text" readonly aria-label="Email list" placeholder="Emails of the checked contacts in all lists show here."></textarea>
+      <div class="status"><span id="em-count"></span></div>
+    </div>
+
+    <div class="out-view" data-view="phone" hidden>
+      <div class="toolbar">
+        <span class="muted">Separator</span>
+        <div class="seg text" id="ph-sep" role="group" aria-label="Separator">
+          <button data-v="&#10;">New line</button><button data-v=",">,</button><button data-v=";">;</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="ph-names">Include names</label>
+        <span class="spacer"></span>
+        <button class="btn sm" id="ph-csv"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>CSV</button>
+        <button class="btn sm primary" id="ph-copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
+      </div>
+      <textarea id="ph-text" class="out-text" readonly aria-label="Phone list" placeholder="Phone numbers of the checked contacts in all lists show here."></textarea>
+      <div class="status"><span id="ph-count"></span></div>
     </div>
   </section>
 </main>

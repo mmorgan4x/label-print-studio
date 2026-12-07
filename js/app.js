@@ -1,5 +1,6 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { COLS, TEMPLATES, FONTS, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow } from './model.js';
+import { COLS, TEMPLATES, FONTS, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
+import { createOutputs } from './outputs.js';
 import { state, save, saveNow, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
@@ -26,17 +27,20 @@ function mutate(fn, { key, rows, noTrim } = {}) {
 function afterChange(changed) {
   grid.refresh(changed);
   preview.refresh(changed);
+  outputs.refresh();
   updateInfo();
   save();
 }
 function fullRender() {
   grid.render();
   preview.render();
+  outputs.refresh();
   syncControls();
   updateInfo();
 }
 
 // ---------- grid + preview ----------
+const outputs = createOutputs({ state, save, toast });
 const grid = createGrid($('#grid'), {
   tab,
   mutate,
@@ -65,10 +69,17 @@ const grid = createGrid($('#grid'), {
   },
 });
 const preview = createPreview($('#preview'), {
-  tab,
-  onPick(r) { grid.selectRows([r]); },
-  onEdit(r, el) { grid.selectRows([r]); openEditor(r, el); },
-  setStart(pos) { mutate((t) => { t.start = pos; }); syncControls(); },
+  out: () => state.out,
+  tabs: () => state.tabs,
+  activeId: () => tab().id,
+  onPick(id, r) { if (id !== tab().id) switchTab(id); grid.selectRows([r]); },
+  onEdit(id, r, pos) {
+    if (id !== tab().id) switchTab(id);
+    grid.selectRows([r]);
+    const el = preview.labelAt(pos);
+    if (el) openEditor(r, el);
+  },
+  setStart(pos) { state.out.start = pos; preview.render(); updateInfo(); save(); },
   getZoom: () => state.docZoom,
   setZoom(z) { state.docZoom = z; save(); },
   onScale() { syncDocZoom(); },
@@ -77,13 +88,16 @@ const preview = createPreview($('#preview'), {
 function updateStatus() {
   const n = tab().rows.filter((r) => !isEmptyRow(r)).length;
   const { cells } = grid.info();
-  $('#gstatus').textContent = `${n} address${n === 1 ? '' : 'es'}${cells > 1 ? ` · ${cells} cells selected` : ''}`;
+  $('#gstatus').textContent = `${n} contact${n === 1 ? '' : 's'}${cells > 1 ? ` · ${cells} cells selected` : ''}`;
 }
 function updateInfo() {
   const t = tab();
-  const L = layout(t);
-  const off = t.rows.filter((r) => r.print === false && !isEmptyRow(r)).length;
-  $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'} · ${L.sheets} sheet${L.sheets === 1 ? '' : 's'}${off ? ` · ${off} unchecked` : ''}`;
+  const L = layout(state.out, state.tabs);
+  const all = state.tabs.flatMap((x) => x.rows).filter((r) => !isEmptyRow(r));
+  const off = all.filter((r) => r.print === false).length;
+  const noAddr = all.filter((r) => r.print !== false && !hasAddress(r)).length;
+  $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'} · ${L.sheets} sheet${L.sheets === 1 ? '' : 's'}` +
+    `${state.tabs.length > 1 ? ` · all ${state.tabs.length} lists` : ''}${noAddr ? ` · ${noAddr} without address` : ''}${off ? ` · ${off} unchecked` : ''}`;
   $('#start').value = L.start + 1;
   $('#start').max = L.per;
   $('#start-of').textContent = `of ${L.per}`;
@@ -102,7 +116,7 @@ async function pasteMapped(m, r) {
   });
   grid.selectRows(rows.map((_, i) => r + i));
   grid.focus();
-  toast(`Pasted ${rows.length} address${rows.length === 1 ? '' : 'es'}`);
+  toast(`Pasted ${rows.length} contact${rows.length === 1 ? '' : 's'}`);
 }
 
 // ---------- tabs ----------
@@ -184,8 +198,8 @@ function renameTab(id) {
   inp.addEventListener('blur', () => finish(true));
 }
 function exportCSV(t) {
-  const m = [['Name', 'Address 1', 'Address 2', 'City', 'State', 'ZIP', 'Copies', 'Print']];
-  for (const r of t.rows) if (!isEmptyRow(r)) m.push([r.name, r.addr1, r.addr2, r.city, r.state, r.zip, r.copies, r.print === false ? 'FALSE' : 'TRUE']);
+  const m = [['Name', 'Email', 'Phone', 'Address 1', 'Address 2', 'City', 'State', 'ZIP', 'Copies', 'Include']];
+  for (const r of t.rows) if (!isEmptyRow(r)) m.push([r.name, r.email, r.phone, r.addr1, r.addr2, r.city, r.state, r.zip, r.copies, r.print === false ? 'FALSE' : 'TRUE']);
   const blob = new Blob(['﻿' + toCSV(m) + '\r\n'], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -231,6 +245,7 @@ $('#btn-redo').addEventListener('click', doRedo);
 $('#btn-row-add').addEventListener('click', () => { grid.insertRows(true); grid.focus(); });
 $('#btn-row-del').addEventListener('click', () => { grid.deleteRows(); grid.focus(); });
 $('#btn-sort-az').addEventListener('click', () => { grid.sortBy(1); grid.focus(); });
+// (the output pane re-renders through afterChange)
 $('#btn-sort-za').addEventListener('click', () => { grid.sortBy(-1); grid.focus(); });
 $('#btn-fit').addEventListener('click', () => { grid.fitAll(); grid.focus(); });
 $('#btn-find').addEventListener('click', () => openFind(false));
@@ -270,15 +285,15 @@ $('#findbar').addEventListener('keydown', (e) => {
 $('#tpl').innerHTML = Object.values(TEMPLATES).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
 $('#font').innerHTML = Object.keys(FONTS).map((f) => `<option style="font-family:${esc(FONTS[f])}">${esc(f)}</option>`).join('');
 function syncControls() {
-  const t = tab(), s = t.style;
-  $('#tpl').value = tmpl(t.template).id;
+  const o = state.out, s = o.style;
+  $('#tpl').value = tmpl(o.template).id;
   $('#font').value = s.font;
   $('#size').value = s.size;
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
   $('#vcenter').checked = s.vcenter;
   $('#bold').checked = s.boldFirst;
 }
-function setStyle(k, v) { tab().style[k] = v; preview.render(); syncControls(); save(); }
+function setStyle(k, v) { state.out.style[k] = v; preview.render(); syncControls(); save(); }
 $('#font').addEventListener('change', (e) => setStyle('font', e.target.value));
 $('#size').addEventListener('change', (e) => {
   const v = Math.min(72, Math.max(6, Math.round(parseFloat(e.target.value) * 2) / 2 || 11));
@@ -287,11 +302,16 @@ $('#size').addEventListener('change', (e) => {
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#vcenter').addEventListener('change', (e) => setStyle('vcenter', e.target.checked));
 $('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
-$('#tpl').addEventListener('change', (e) => { tab().template = e.target.value; tab().start = Math.min(tab().start, perSheet(tmpl(e.target.value)) - 1); preview.render(); updateInfo(); save(); });
+$('#tpl').addEventListener('change', (e) => {
+  const o = state.out;
+  o.template = e.target.value;
+  o.start = Math.min(o.start, perSheet(tmpl(o.template)) - 1);
+  preview.render(); updateInfo(); save();
+});
 $('#start').addEventListener('change', (e) => {
-  const per = perSheet(tmpl(tab().template));
-  const v = Math.min(per, Math.max(1, parseInt(e.target.value, 10) || 1)) - 1;
-  if (v !== tab().start) mutate((t) => { t.start = v; }); else updateInfo();
+  const per = perSheet(tmpl(state.out.template));
+  state.out.start = Math.min(per, Math.max(1, parseInt(e.target.value, 10) || 1)) - 1;
+  preview.render(); updateInfo(); save();
 });
 
 // ---------- label editor popover ----------
@@ -305,10 +325,10 @@ function openEditor(r, anchor) {
   const el = document.createElement('div');
   el.className = 'pop';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Edit label');
+  el.setAttribute('aria-label', 'Edit contact');
   const f = (k, label, cls = '', extra = '') => `<label class="${cls}"><span>${label}</span><input data-k="${k}" value="${esc(row[k])}" ${extra} spellcheck="false" autocomplete="off"></label>`;
   el.innerHTML = `<div class="pop-grid">
-      ${f('name', 'Name', 'full')}${f('addr1', 'Address 1', 'full')}${f('addr2', 'Address 2', 'full')}
+      ${f('name', 'Name', 'full')}${f('email', 'Email', 'full', 'type="email"')}${f('phone', 'Phone', 'full', 'type="tel"')}${f('addr1', 'Address 1', 'full')}${f('addr2', 'Address 2', 'full')}
       ${f('city', 'City', 'c-city')}${f('state', 'State', 'c-st', 'maxlength="20"')}${f('zip', 'ZIP', 'c-zip')}${f('copies', 'Copies', 'c-cp', 'inputmode="numeric" placeholder="1"')}
     </div>
     <div class="pop-foot"><span class="muted small">Changes apply as you type</span><button class="btn primary sm">Done</button></div>`;
@@ -345,7 +365,7 @@ function closeEditor(refocus) {
   breakCoalesce(t);
   const n = t.rows.length;
   trimRows(t);
-  if (t.rows.length !== n) { grid.render(); preview.render(); updateInfo(); save(); }
+  if (t.rows.length !== n) { grid.render(); preview.render(); outputs.refresh(); updateInfo(); save(); }
   if (refocus) $('#preview').focus({ preventScroll: true });
 }
 document.addEventListener('mousedown', (e) => { if (pop && !pop.el.contains(e.target)) closeEditor(false); });
@@ -354,7 +374,7 @@ document.addEventListener('mousedown', (e) => { if (pop && !pop.el.contains(e.ta
 const printRoot = $('#print-root');
 let printing = false;
 function preparePrint(test) {
-  printRoot.innerHTML = printHTML(tab(), test);
+  printRoot.innerHTML = printHTML(state.out, state.tabs, test);
   printing = true;
 }
 window.addEventListener('beforeprint', () => { grid.commitEdit(); if (!printing) preparePrint(false); });
@@ -362,7 +382,7 @@ window.addEventListener('afterprint', () => { printing = false; printRoot.innerH
 function doPrint(test) {
   grid.commitEdit();
   closeEditor(false);
-  if (!test && !layout(tab()).labels.length) { toast('Nothing to print yet. Add some addresses first.'); return; }
+  if (!test && !layout(state.out, state.tabs).labels.length) { toast('Nothing to print yet. Add contacts with an address first.'); return; }
   const go = () => { preparePrint(test); window.print(); };
   if (state.printHintOff) { go(); return; }
   openDialog({

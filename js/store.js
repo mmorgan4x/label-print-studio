@@ -5,16 +5,23 @@ const KEY = 'label-print-studio:v1';
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
-export const blankRow = () => ({ id: uid(), print: true, name: '', addr1: '', addr2: '', city: '', state: '', zip: '', copies: '' });
+export const blankRow = () => ({ id: uid(), print: true, name: '', email: '', phone: '', addr1: '', addr2: '', city: '', state: '', zip: '', copies: '' });
 export const defaultStyle = () => ({ font: 'Arial', size: 11, align: 'left', vcenter: true, boldFirst: false });
 
 export function newTab(name, rows = []) {
-  return { id: uid(), name, rows, colWidths: {}, style: defaultStyle(), template: DEFAULT_TEMPLATE, start: 0 };
+  return { id: uid(), name, rows, colWidths: {} };
 }
+// Output settings shared by all tabs.
+const defaults = () => ({
+  printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 'fit', view: 'labels',
+  out: { template: DEFAULT_TEMPLATE, start: 0, style: defaultStyle() },
+  email: { sep: ';', names: false },
+  phone: { sep: '\n', names: false },
+});
 
 function normalizeTab(t) {
   const base = newTab(t.name || 'List');
-  const out = { ...base, ...t, style: { ...defaultStyle(), ...(t.style || {}) }, colWidths: { ...(t.colWidths || {}) } };
+  const out = { ...base, ...t, colWidths: { ...(t.colWidths || {}) } };
   out.rows = (Array.isArray(t.rows) ? t.rows : []).map((r) => {
     const row = { ...blankRow(), ...r };
     for (const c of COLS) if (c.type !== 'bool' && typeof row[c.key] !== 'string') row[c.key] = row[c.key] == null ? '' : String(row[c.key]);
@@ -30,11 +37,16 @@ function load() {
     if (s && s.version === 1 && Array.isArray(s.tabs) && s.tabs.length) {
       s.tabs = s.tabs.map(normalizeTab);
       if (!s.tabs.some((t) => t.id === s.activeId)) s.activeId = s.tabs[0].id;
-      return { printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 'fit', ...s };
+      const d = defaults();
+      if (!s.out) { // older saves kept label settings per tab
+        const a = s.tabs.find((t) => t.id === s.activeId);
+        s.out = { template: a.template || DEFAULT_TEMPLATE, start: a.start || 0, style: { ...defaultStyle(), ...(a.style || {}) } };
+      }
+      return { ...d, ...s, email: { ...d.email, ...(s.email || {}) }, phone: { ...d.phone, ...(s.phone || {}) } };
     }
   } catch { /* fall through to a fresh state */ }
   const t = newTab('List 1');
-  return { version: 1, tabs: [t], activeId: t.id, printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 'fit' };
+  return { version: 1, tabs: [t], activeId: t.id, ...defaults() };
 }
 
 export const state = load();
@@ -65,7 +77,7 @@ const H = (tab) => {
   if (!hist.has(tab.id)) hist.set(tab.id, { undo: [], redo: [], key: null });
   return hist.get(tab.id);
 };
-const snap = (tab) => ({ rows: structuredClone(tab.rows), start: tab.start });
+const snap = (tab) => ({ rows: structuredClone(tab.rows) });
 
 // Call before changing a tab's rows. Calls with the same key in a row share one undo step.
 export function record(tab, key) {
@@ -83,7 +95,6 @@ function step(tab, from, to) {
   h[to].push(snap(tab));
   const s = h[from].pop();
   tab.rows = s.rows;
-  tab.start = s.start;
   h.key = null;
   return true;
 }

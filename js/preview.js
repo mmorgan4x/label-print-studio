@@ -1,9 +1,11 @@
 // Live sheet preview (screen) and the printable pages built from the same layout.
+// Labels come from every tab; each label is keyed "tabId:rowIndex".
 import { layout, cellPos, labelHTML, sheetStyle } from './model.js';
 import { showMenu } from './ui.js';
 
-function sheetCells(tab, page, { preview, test }) {
-  const L = layout(tab);
+const sigOf = (L) => `${L.labels.map((x) => x.key).join(',')}|${L.start}|${L.t.id}`;
+
+function sheetCells(out, L, page, { preview, test }) {
   const { t, per, labels, start } = L;
   const cache = new Map();
   let h = '';
@@ -15,35 +17,39 @@ function sheetCells(tab, page, { preview, test }) {
     if (test) { h += `<div class="lbl test" style="${st}"></div>`; continue; }
     if (pos < start) { if (preview) h += `<div class="lbl used" data-p="${pos}" style="${st}"></div>`; continue; }
     if (li < labels.length) {
-      const r = labels[li];
-      if (!cache.has(r)) cache.set(r, labelHTML(tab.rows[r], tab.style, t));
-      h += `<div class="lbl full" data-p="${pos}" data-r="${r}" style="${st}">${cache.get(r)}</div>`;
+      const { tab, r, key } = labels[li];
+      if (!cache.has(key)) cache.set(key, labelHTML(tab.rows[r], out.style, t));
+      h += `<div class="lbl full" data-p="${pos}" data-k="${key}" style="${st}">${cache.get(key)}</div>`;
     } else if (preview) h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`;
   }
   return h;
 }
 
-export function printHTML(tab, test) {
-  const { t, sheets } = layout(tab);
+export function printHTML(out, tabs, test) {
+  const L = layout(out, tabs);
+  const { t, sheets } = L;
   const pages = test ? 1 : sheets;
   let h = '';
   for (let p = 0; p < pages; p++) {
-    h += `<div class="pp" style="width:${t.page.w}in;height:${t.page.h}in;${sheetStyle(tab.style, t)}">${sheetCells(tab, p, { test })}</div>`;
+    h += `<div class="pp" style="width:${t.page.w}in;height:${t.page.h}in;${sheetStyle(out.style, t)}">${sheetCells(out, L, p, { test })}</div>`;
   }
   return h;
 }
 
+const splitKey = (k) => { const i = k.lastIndexOf(':'); return [k.slice(0, i), +k.slice(i + 1)]; };
+
 export function createPreview(root, api) {
   root.tabIndex = 0;
   let sig = '';
-  let byRow = new Map();
-  let selSet = new Set();
+  let byKey = new Map();
+  let selKeys = new Set();
   let cur = -1; // focused label position
+  const L = () => layout(api.out(), api.tabs());
 
   // Zoom: api.getZoom() is 'fit' (fit page width) or a scale where 1 = actual size.
   let s = 1;
   function fitScale() {
-    const { t } = layout(api.tab());
+    const { t } = L();
     const z = api.getZoom();
     s = z === 'fit' ? Math.max(0.1, Math.min(4, (root.clientWidth - 40) / (t.page.w * 96))) : z;
     root.style.setProperty('--s', s.toFixed(4));
@@ -68,47 +74,49 @@ export function createPreview(root, api) {
   }, { passive: false });
 
   function render() {
-    const tab = api.tab();
-    const L = layout(tab);
-    const { t, sheets, labels, start } = L;
-    sig = `${labels.join(',')}|${start}|${t.id}`;
+    const out = api.out();
+    const lay = L();
+    const { t, sheets } = lay;
+    sig = sigOf(lay);
     root.style.setProperty('--pw', `${t.page.w}in`);
     root.style.setProperty('--ph', `${t.page.h}in`);
     let h = '';
     for (let p = 0; p < sheets; p++) {
       h += `<div class="pv-page"><div class="pv-cap">Sheet ${p + 1} of ${sheets}</div>
-        <div class="pv-sw"><div class="sheet" style="${sheetStyle(tab.style, t)}">${sheetCells(tab, p, { preview: true })}</div></div></div>`;
+        <div class="pv-sw"><div class="sheet" style="${sheetStyle(out.style, t)}">${sheetCells(out, lay, p, { preview: true })}</div></div></div>`;
     }
     const top = root.scrollTop;
     root.innerHTML = h;
     root.scrollTop = top;
-    byRow = new Map();
-    root.querySelectorAll('.lbl[data-r]').forEach((el) => {
-      const r = +el.dataset.r;
-      if (!byRow.has(r)) byRow.set(r, []);
-      byRow.get(r).push(el);
+    byKey = new Map();
+    root.querySelectorAll('.lbl[data-k]').forEach((el) => {
+      const k = el.dataset.k;
+      if (!byKey.has(k)) byKey.set(k, []);
+      byKey.get(k).push(el);
     });
     fitScale();
-    highlight(selSet, false);
+    highlightKeys(selKeys, false);
   }
 
+  // changed: row indexes of the active tab.
   function refresh(changed) {
-    const tab = api.tab();
-    const L = layout(tab);
-    if (!changed || `${L.labels.join(',')}|${L.start}|${L.t.id}` !== sig) { render(); return; }
+    const lay = L();
+    if (!changed || sigOf(lay) !== sig) { render(); return; }
+    const tabId = api.activeId();
+    const tab = api.tabs().find((x) => x.id === tabId);
     for (const r of changed) {
-      const els = byRow.get(r);
+      const els = byKey.get(`${tabId}:${r}`);
       if (!els) continue;
-      const html = labelHTML(tab.rows[r], tab.style, L.t);
+      const html = labelHTML(tab.rows[r], api.out().style, lay.t);
       for (const el of els) el.innerHTML = html;
     }
   }
 
-  function highlight(set, scroll = true) {
+  function highlightKeys(keys, scroll = true) {
     root.querySelectorAll('.lbl.sel').forEach((el) => el.classList.remove('sel'));
-    selSet = set;
+    selKeys = keys;
     let first = null;
-    for (const r of set) for (const el of byRow.get(r) || []) {
+    for (const k of keys) for (const el of byKey.get(k) || []) {
       el.classList.add('sel');
       if (!first || +el.dataset.p < +first.dataset.p) first = el;
     }
@@ -118,46 +126,49 @@ export function createPreview(root, api) {
       if (b.top < a.top || b.bottom > a.bottom) first.scrollIntoView({ block: 'center' });
     }
   }
+  // rows: selected row indexes of the active tab.
+  const highlight = (rows, scroll = true) => highlightKeys(new Set([...rows].map((r) => `${api.activeId()}:${r}`)), scroll);
 
   const lblAt = (pos) => root.querySelector(`.lbl[data-p="${pos}"]`);
+  const pick = (el) => { const [id, r] = splitKey(el.dataset.k); api.onPick(id, r); };
+  const edit = (el) => { const [id, r] = splitKey(el.dataset.k); api.onEdit(id, r, +el.dataset.p); };
 
   root.addEventListener('click', (e) => {
     const el = e.target.closest('.lbl');
     if (!el) return;
     root.focus({ preventScroll: true });
     cur = +el.dataset.p;
-    if (el.dataset.r != null) api.onPick(+el.dataset.r);
+    if (el.dataset.k) pick(el);
   });
   root.addEventListener('dblclick', (e) => {
-    const el = e.target.closest('.lbl[data-r]');
-    if (el) api.onEdit(+el.dataset.r, el);
+    const el = e.target.closest('.lbl[data-k]');
+    if (el) edit(el);
   });
   root.addEventListener('contextmenu', (e) => {
     const el = e.target.closest('.lbl');
     if (!el) return;
     e.preventDefault();
     const pos = +el.dataset.p;
-    const { per, start } = layout(api.tab());
+    const { per, start } = L();
     const items = [];
-    if (el.dataset.r != null) {
-      const r = +el.dataset.r;
-      api.onPick(r);
-      items.push({ label: 'Edit label…', kbd: 'Enter', run: () => api.onEdit(r, el) }, '-');
+    if (el.dataset.k) {
+      pick(el);
+      items.push({ label: 'Edit label…', kbd: 'Enter', run: () => { const e2 = lblAt(pos); if (e2) edit(e2); } }, '-');
     }
     items.push({ label: 'Start printing here', run: () => api.setStart(pos), disabled: pos >= per });
     if (start > 0) items.push({ label: 'Start at first label', run: () => api.setStart(0) });
     showMenu(e.clientX, e.clientY, items);
   });
   root.addEventListener('keydown', (e) => {
-    const { t } = layout(api.tab());
+    const { t } = L();
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -t.cols, ArrowDown: t.cols }[e.key];
     if (step) {
       e.preventDefault();
       const el = lblAt(cur + step);
-      if (el?.dataset.r != null) { cur += step; api.onPick(+el.dataset.r); }
+      if (el?.dataset.k) { cur += step; pick(el); }
     } else if (e.key === 'Enter' || e.key === 'F2') {
       const el = lblAt(cur);
-      if (el?.dataset.r != null) { e.preventDefault(); api.onEdit(+el.dataset.r, el); }
+      if (el?.dataset.k) { e.preventDefault(); edit(el); }
     }
   });
 

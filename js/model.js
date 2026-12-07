@@ -3,6 +3,8 @@
 export const COLS = [
   { key: 'print', title: '✓', tip: 'Print this row', type: 'bool', w: 34 },
   { key: 'name', title: 'Name', w: 170 },
+  { key: 'email', title: 'Email', w: 200 },
+  { key: 'phone', title: 'Phone', w: 120 },
   { key: 'addr1', title: 'Address 1', w: 180 },
   { key: 'addr2', title: 'Address 2', w: 110 },
   { key: 'city', title: 'City', w: 120 },
@@ -10,7 +12,8 @@ export const COLS = [
   { key: 'zip', title: 'ZIP', w: 92 },
   { key: 'copies', title: 'Copies', tip: 'Labels to print for this row (blank = 1)', type: 'int', w: 64 },
 ];
-export const TEXT_KEYS = ['name', 'addr1', 'addr2', 'city', 'state', 'zip'];
+export const TEXT_KEYS = ['name', 'email', 'phone', 'addr1', 'addr2', 'city', 'state', 'zip'];
+export const ADDR_KEYS = ['addr1', 'addr2', 'city', 'state', 'zip'];
 
 // Sheet templates. All sizes in inches. Labels fill left to right, then down.
 // Add new sheets (or other printer kinds later) here; the UI lists whatever is in this map.
@@ -56,6 +59,7 @@ export const fontStack = (f) => FONTS[f] || FONTS.Arial;
 
 const str = (v) => (v == null ? '' : String(v));
 export const isEmptyRow = (r) => TEXT_KEYS.every((k) => !str(r[k]).trim());
+export const hasAddress = (r) => ADDR_KEYS.some((k) => str(r[k]).trim());
 
 export function copiesOf(r) {
   const s = str(r.copies).trim();
@@ -71,22 +75,25 @@ export function labelLines(r) {
   return [t('name'), t('addr1'), t('addr2'), last].filter(Boolean);
 }
 
-// Row index for each printed label, in order.
-export function buildLabels(tab) {
+// One entry per printed label, across all tabs in order: {tab, r, key}. Contacts without an address are skipped.
+export function buildLabels(tabs) {
   const out = [];
-  tab.rows.forEach((r, i) => {
-    if (r.print === false || isEmptyRow(r)) return;
-    const n = copiesOf(r);
-    for (let k = 0; k < n; k++) out.push(i);
-  });
+  for (const tab of tabs) {
+    tab.rows.forEach((r, i) => {
+      if (r.print === false || !hasAddress(r)) return;
+      const n = copiesOf(r);
+      for (let k = 0; k < n; k++) out.push({ tab, r: i, key: `${tab.id}:${i}` });
+    });
+  }
   return out;
 }
 
-export function layout(tab) {
-  const t = tmpl(tab.template);
+// out: label settings {template, start, style}; tabs: all contact lists.
+export function layout(out, tabs) {
+  const t = tmpl(out.template);
   const per = perSheet(t);
-  const labels = buildLabels(tab);
-  const start = Math.min(Math.max(0, tab.start | 0), per - 1);
+  const labels = buildLabels(tabs);
+  const start = Math.min(Math.max(0, out.start | 0), per - 1);
   const sheets = Math.max(1, Math.ceil((start + labels.length) / per));
   return { t, per, labels, start, sheets };
 }

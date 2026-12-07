@@ -107,7 +107,7 @@ export function createGrid(root, api) {
   }
   function render() {
     setWidthVars();
-    head.innerHTML = `<div class="g-gut"></div><div class="g-corner" title="Select all"></div>` + GC.map((col, c) =>
+    head.innerHTML = `<div class="g-gut"><span class="cb all" title="Include all / none"></span></div><div class="g-corner" title="Select all"></div>` + GC.map((col, c) =>
       `<div class="g-colh${col.type ? ' center' : ''}" data-c="${c}" title="${esc(col.tip || col.title)}">${esc(col.title)}<span class="rz" data-c="${c}"></span></div>`).join('');
     const n = nDisplay();
     let h = '';
@@ -116,7 +116,18 @@ export function createGrid(root, api) {
     shownRows = n;
     inner.style.height = `${HEAD_H + n * ROW_H}px`;
     for (const g of sel.ranges) { g.ar = clampR(g.ar); g.fr = clampR(g.fr); }
+    syncAllBox();
     drawSel();
+  }
+  // Header checkbox: checked if every contact is included, dash if some are.
+  function syncAllBox() {
+    const box = head.querySelector('.cb.all');
+    if (!box) return;
+    const rs = rows().filter((r) => !isEmptyRow(r));
+    const on = rs.filter((r) => r.print !== false).length;
+    box.classList.toggle('on', rs.length > 0 && on === rs.length);
+    box.classList.toggle('mixed', on > 0 && on < rs.length);
+    box.style.visibility = rs.length ? 'visible' : 'hidden';
   }
   function refresh(changed) {
     if (!changed || nDisplay() !== shownRows) { render(); return; }
@@ -124,6 +135,7 @@ export function createGrid(root, api) {
       const el = body.children[r];
       if (el) el.outerHTML = rowHTML(r);
     }
+    syncAllBox();
     drawSel(false);
   }
 
@@ -556,7 +568,10 @@ export function createGrid(root, api) {
     const t = e.target;
     if (!t.closest('.g-head') && (e.clientX - inner.getBoundingClientRect().left) / z > colX(NC)) { deselect(); return; }
     if (t.closest('.g-gut')) {
-      if (t.classList.contains('cb')) togglePrint(+t.closest('.g-row').dataset.r);
+      if (t.classList.contains('all')) {
+        const rs = rows().map((r, i) => i).filter((i) => !isEmptyRow(rows()[i]));
+        setPrint(rs, !rs.every((i) => rows()[i].print !== false));
+      } else if (t.classList.contains('cb')) togglePrint(+t.closest('.g-row').dataset.r);
       return;
     }
     if (t.classList.contains('rz')) {

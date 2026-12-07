@@ -6,6 +6,8 @@ import { openDialog, toast } from './ui.js';
 const TARGETS = [
   { key: 'name', label: 'Name' },
   { key: 'name2', label: '+ Name part 2', hint: 'e.g. Last name, joined with a space' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'Phone' },
   { key: 'addr1', label: 'Address 1' },
   { key: 'addr2', label: 'Address 2' },
   { key: 'city', label: 'City', hint: 'A "City, ST ZIP" column is split automatically' },
@@ -23,6 +25,8 @@ const PATTERNS = {
   state: /^(state|st|province|region)$/,
   zip: /^(zip|zip ?code|zipcode|postal|postal ?code|postcode)$/,
   copies: /^(copies|copy|qty|quantity|count|labels)$/,
+  email: /^(e ?mail|e ?mail ?address|email ?1|primary ?email|mail)$/,
+  phone: /^(phone|phone ?number|phone ?1|tel|telephone|mobile|mobile ?phone|cell|cell ?phone|primary ?phone)$/,
 };
 const normH = (s) => String(s).toLowerCase().replace(/[^a-z0-9/ ]/g, ' ').replace(/\s+/g, ' ').trim();
 const colName = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
@@ -70,7 +74,7 @@ function guess(matrix) {
   const hdr = (matrix[0] || []).map(normH);
   let hits = 0;
   const find = (re) => hdr.findIndex((h) => re.test(h));
-  for (const k of ['name', 'addr1', 'addr2', 'city', 'state', 'zip', 'copies']) {
+  for (const k of ['name', 'email', 'phone', 'addr1', 'addr2', 'city', 'state', 'zip', 'copies']) {
     const i = find(PATTERNS[k]);
     if (i >= 0) { map[k] = i; hits++; }
   }
@@ -92,6 +96,8 @@ function toRows(sheet) {
   for (const r of matrix.slice(header ? 1 : 0)) {
     const row = blankRow();
     row.name = [get(r, 'name'), get(r, 'name2')].filter(Boolean).join(' ');
+    row.email = get(r, 'email');
+    row.phone = get(r, 'phone');
     row.addr1 = get(r, 'addr1');
     row.addr2 = get(r, 'addr2');
     row.city = get(r, 'city');
@@ -143,7 +149,7 @@ function mapDialog({ title, verb, sheets, keepEmpty }) {
       wide: true,
       body: `${multi ? '<div class="imp-sheets"></div><p class="muted small">Each checked worksheet becomes its own tab. Click a worksheet to check its columns.</p>' : ''}
         <label class="chk"><input type="checkbox" class="imp-hdr"> First row is column headers</label>
-        <p class="muted small">Columns you don’t match (email, phone…) are left out.</p>
+        <p class="muted small">Columns you don’t match are left out.</p>
         <div class="imp-map"></div>
         <h3 class="imp-h3">Preview</h3>
         <div class="imp-prev"></div>`,
@@ -168,12 +174,12 @@ function mapDialog({ title, verb, sheets, keepEmpty }) {
           const rows = toRows(s);
           const show = rows.slice(0, 6);
           $('.imp-prev').innerHTML = rows.length
-            ? `<table class="imp-table"><thead><tr><th>Name</th><th>Address 1</th><th>Address 2</th><th>City</th><th>State</th><th>ZIP</th><th>Copies</th></tr></thead><tbody>
-              ${show.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.addr1)}</td><td>${esc(r.addr2)}</td><td>${esc(r.city)}</td><td>${esc(r.state)}</td><td>${esc(r.zip)}</td><td>${esc(r.copies)}</td></tr>`).join('')}
-              </tbody></table><p class="muted small">${rows.length} address${rows.length === 1 ? '' : 'es'}${rows.length > show.length ? ` · showing first ${show.length}` : ''}</p>`
-            : '<p class="muted">No addresses with these settings.</p>';
+            ? `<table class="imp-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address 1</th><th>Address 2</th><th>City</th><th>State</th><th>ZIP</th><th>Copies</th></tr></thead><tbody>
+              ${show.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.phone)}</td><td>${esc(r.addr1)}</td><td>${esc(r.addr2)}</td><td>${esc(r.city)}</td><td>${esc(r.state)}</td><td>${esc(r.zip)}</td><td>${esc(r.copies)}</td></tr>`).join('')}
+              </tbody></table><p class="muted small">${rows.length} contact${rows.length === 1 ? '' : 's'}${rows.length > show.length ? ` · showing first ${show.length}` : ''}</p>`
+            : '<p class="muted">No contacts with these settings.</p>';
           const n = sheets.filter((x) => x.on).length;
-          okBtn.textContent = multi ? `${verb} ${n} list${n === 1 ? '' : 's'}` : `${verb} ${rows.length} address${rows.length === 1 ? '' : 'es'}`;
+          okBtn.textContent = multi ? `${verb} ${n} list${n === 1 ? '' : 's'}` : `${verb} ${rows.length} contact${rows.length === 1 ? '' : 's'}`;
           okBtn.disabled = multi ? n === 0 : rows.length === 0;
         }
         dlg.addEventListener('change', (e) => {
