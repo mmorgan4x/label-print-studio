@@ -51,10 +51,10 @@ svg.ext { width: 13px; height: 13px; opacity: .6; margin-left: var(--sp-2); }
 .spacer { flex: 1; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-input:not([type="checkbox"]), select {
+input:not([type="checkbox"]):not([type="range"]), select {
   height: 28px; padding: 0 var(--sp-8); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--input-bg);
 }
-input:not([type="checkbox"]):focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+input:not([type="checkbox"]):not([type="range"]):focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* One checkbox look everywhere (form checkboxes and the grid's include boxes). */
 input[type="checkbox"], .cb {
   appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; margin: 0; width: 15px; height: 15px;
@@ -210,7 +210,17 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .zoom .zb { width: 22px; font-size: var(--fs-lg); line-height: 1; }
 .zoom .zv { min-width: 44px; padding: 0 var(--sp-6); font-size: var(--fs-sm); text-align: right; }
 .zoom button:hover { background: var(--hover); color: var(--text); }
-.zoom input[type="range"] { width: 100px; height: 4px; accent-color: var(--accent); margin: 0 var(--sp-2); }
+/* slider: thin track, round thumb; focus ring only on the thumb when using the keyboard */
+.zoom input[type="range"] { -webkit-appearance: none; appearance: none; width: 100px; height: 16px; margin: 0 var(--sp-2); background: transparent; cursor: pointer; }
+.zoom input[type="range"]:focus { outline: none; }
+.zoom input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r-pill); background: var(--border); }
+.zoom input[type="range"]::-moz-range-track { height: 4px; border-radius: var(--r-pill); background: var(--border); }
+.zoom input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--panel); border: 1.5px solid var(--muted); box-shadow: var(--shadow-sm); }
+.zoom input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--panel); border: 1.5px solid var(--muted); box-shadow: var(--shadow-sm); }
+.zoom input[type="range"]:hover::-webkit-slider-thumb { border-color: var(--accent); }
+.zoom input[type="range"]:hover::-moz-range-thumb { border-color: var(--accent); }
+.zoom input[type="range"]:focus-visible::-webkit-slider-thumb { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+.zoom input[type="range"]:focus-visible::-moz-range-thumb { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
 .tb {
   display: inline-flex; align-items: center; gap: var(--sp-4); height: 28px; padding: 0 var(--sp-8);
   border: none; border-radius: var(--r-xs); background: transparent; cursor: pointer; white-space: nowrap;
