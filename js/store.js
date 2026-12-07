@@ -63,9 +63,17 @@ export function save() {
   clearTimeout(timer);
   timer = setTimeout(saveNow, 250);
 }
+let wiped = false;
+// Deletes everything saved in this browser; the caller reloads the page.
+export function resetAll() {
+  wiped = true;
+  clearTimeout(timer);
+  localStorage.removeItem(KEY);
+}
 export function saveNow() {
   clearTimeout(timer);
   timer = null;
+  if (wiped) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { onError(e); }
 }
 window.addEventListener('pagehide', () => { if (timer) saveNow(); });

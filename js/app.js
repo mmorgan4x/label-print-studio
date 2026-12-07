@@ -4,7 +4,7 @@ import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
-import { state, save, saveNow, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { state, save, saveNow, resetAll, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, looksLikeHeader, mapPasted } from './importer.js';
@@ -609,6 +609,20 @@ async function openWorkspace(file, handle) {
   return true;
 }
 
+function confirmReset() {
+  const n = state.tabs.reduce((a, t) => a + t.rows.filter((r) => !isEmptyRow(r)).length, 0);
+  openDialog({
+    title: 'Reset all data and settings?',
+    body: `<p>This permanently deletes ${state.tabs.length > 1 ? `all ${state.tabs.length} lists` : 'your list'} (${n} contact${n === 1 ? '' : 's'}), custom label sheets, fonts and other settings saved in this browser. It can’t be undone.</p>
+      <p class="muted">To keep a copy, cancel and use <b>File › Save</b> first.</p>`,
+    buttons: [{ label: 'Cancel', value: 'cancel', primary: true }, { label: 'Reset everything', value: 'reset', danger: true }],
+    onClose(v) {
+      if (v !== 'reset') return;
+      resetAll();
+      location.reload();
+    },
+  });
+}
 $('#btn-file').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showMenu(r.left, r.bottom + 4, [
@@ -621,6 +635,8 @@ $('#btn-file').addEventListener('click', (e) => {
     { label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
     { label: 'Export email list as CSV', run: outputs.exportEmails },
     { label: 'Export phone list as CSV', run: outputs.exportPhones },
+    '-',
+    { label: 'Reset all data and settings…', danger: true, run: confirmReset },
   ]);
 });
 

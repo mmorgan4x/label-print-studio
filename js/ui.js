@@ -15,7 +15,7 @@ export function showMenu(x, y, items, opts = {}) {
   items.forEach((it) => {
     if (it === '-') { m.insertAdjacentHTML('beforeend', '<div class="menu-sep"></div>'); return; }
     const b = document.createElement('button');
-    b.className = 'menu-item';
+    b.className = `menu-item${it.danger ? ' danger' : ''}`;
     b.disabled = !!it.disabled;
     const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
     b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ext}`;
@@ -59,7 +59,7 @@ export function openDialog({ title, body, buttons = [], wide = false, onReady, o
   dlg.innerHTML = `<form method="dialog">
     <header><h2>${esc(title)}</h2><button type="button" class="icon-btn dlg-x" aria-label="Close">✕</button></header>
     <div class="dlg-body">${body}</div>
-    <footer>${buttons.map((b) => `<button class="btn${b.primary ? ' primary' : ''}" value="${esc(b.value)}"${b.primary ? ' autofocus' : ''}>${esc(b.label)}</button>`).join('')}</footer>
+    <footer>${buttons.map((b) => `<button class="btn${b.primary ? ' primary' : ''}${b.danger ? ' danger' : ''}" value="${esc(b.value)}"${b.primary ? ' autofocus' : ''}>${esc(b.label)}</button>`).join('')}</footer>
   </form>`;
   document.body.appendChild(dlg);
   dlg.querySelector('.dlg-x').addEventListener('click', () => dlg.close('cancel'));
