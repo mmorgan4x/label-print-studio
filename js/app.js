@@ -1,12 +1,12 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
 import { TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow } from './model.js';
-import { hasAddress } from './fields.js';
+import { hasAddress, resolveToken } from './fields.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { openFormat, missingFields } from './format.js';
-import { state, save, saveNow, resetAll, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { state, save, saveNow, resetAll, onChange, onSaveError, newTab, newCol, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
@@ -53,13 +53,37 @@ const grid = createGrid($('#grid'), {
   mutate,
   saved: save,
   undo: () => doUndo(),
+  // Pasting rows that start with a header row:
+  // - into an empty tab at the first cell: the headers become the tab's columns;
+  // - into the first column of a tab with contacts: columns are matched by name (or meaning,
+  //   e.g. Postal Code = ZIP) and unknown headers become new columns.
   onPaste(m, r, c) {
     const t = tab();
-    if (r !== 0 || c !== 0 || t.rows.some((x) => !isEmptyRow(x)) || m.length < 2 || !hasHeaderRow(m)) return false;
+    if (m.length < 2 || !hasHeaderRow(m)) return false;
+    const empty = !t.rows.some((x) => !isEmptyRow(x));
     const { cols, rows } = matrixToTable(m);
-    mutate((tt) => { tt.cols = cols; tt.rows = rows; tt.colWidths = {}; });
-    grid.fitAll();
-    toast(`Pasted ${rows.length} contact${rows.length === 1 ? '' : 's'} with ${cols.length} columns`);
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    if (empty && r === 0 && c === 0) {
+      mutate((tt) => { tt.cols = cols; tt.rows = rows; tt.colWidths = {}; });
+      grid.fitAll();
+      toast(`Pasted ${plural(rows.length, 'contact')} with ${plural(cols.length, 'column')}`);
+      return true;
+    }
+    if (empty || c !== 0) return false;
+    const target = cols.map((pc) => resolveToken(t, pc.name).col || null);
+    const matched = target.filter(Boolean).length;
+    if (!matched) return false; // nothing lines up: paste as plain cells
+    const added = target.length - matched;
+    mutate((tt) => {
+      cols.forEach((pc, j) => { if (!target[j]) { const nc = newCol(pc.name); tt.cols.push(nc); target[j] = nc.id; } });
+      rows.forEach((src, i) => {
+        while (tt.rows.length <= r + i) tt.rows.push(blankRow());
+        const dst = tt.rows[r + i];
+        cols.forEach((pc, j) => { const v = src.cells[pc.id]; if (v) dst.cells[target[j]] = v; else delete dst.cells[target[j]]; });
+      });
+    });
+    grid.selectRows(rows.map((_, i) => r + i));
+    toast(`Pasted ${plural(rows.length, 'contact')} · matched ${plural(matched, 'column')}${added ? `, added ${added}` : ''}`);
     return true;
   },
   onZoom(z) { state.gridZoom = z; save(); syncGridZoom(); },
