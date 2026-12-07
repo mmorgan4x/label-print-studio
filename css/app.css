@@ -346,6 +346,9 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
 .g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--head); border-bottom: 1px solid var(--line); cursor: default; box-shadow: inset -1px 0 0 var(--line); }
 .g-head .g-gut { z-index: 6; border-bottom-color: var(--border); box-shadow: inset -1px 0 0 var(--border); }
 .g-corner { position: sticky; left: 28px; z-index: 6; width: 46px; flex: none; background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; }
+/* Excel-style select-all triangle in the corner's bottom-right */
+.g-corner::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 0; height: 0; border-style: solid; border-width: 0 0 11px 11px; border-color: transparent transparent var(--muted) transparent; opacity: .55; }
+.g-corner:hover::after { border-bottom-color: var(--accent); opacity: 1; }
 .g-colh {
   position: relative; flex: none; display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8);
   font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; border-right: 1px solid var(--line); border-bottom: 1px solid var(--border); cursor: default;
@@ -397,7 +400,7 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
 .g-fill { position: absolute; width: 8px; height: 8px; background: var(--accent); border: 1.5px solid var(--panel); cursor: crosshair; pointer-events: auto; }
 .g-fillprev { position: absolute; border: 1.5px dashed var(--accent); }
 .g-editor {
-  display: none; position: absolute; z-index: 4; padding: 0 var(--sp-4) !important; border: 2px solid var(--accent) !important; border-radius: 0 !important;
+  display: none; position: absolute; z-index: 4; padding: 0 var(--sp-4) 1px !important; border: 2px solid var(--accent) !important; border-radius: 0 !important;
   background: var(--panel) !important; box-shadow: var(--shadow-sm) !important; font: inherit; line-height: 22px;
 }
 .status { display: flex; align-items: center; height: 26px; padding: 0 var(--sp-10); font-size: var(--fs-sm); color: var(--muted); border-top: 1px solid var(--border); flex: none; }
