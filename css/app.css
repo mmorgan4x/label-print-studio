@@ -363,7 +363,7 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
 .g-colh.sorted { box-shadow: inset 0 -2px 0 var(--accent); color: var(--text); }
 .g-colh.spare { background: color-mix(in srgb, var(--head) 50%, var(--panel)); }
 .g-colh .ph { color: var(--muted); font-weight: 400; opacity: .7; }
-.g-editor.hdr { z-index: 7; font-weight: 600; }
+.g-editor.hdr { z-index: 7; font-weight: 600; line-height: 25px; }
 .g-colh.hl, .g-rh.hl { background: var(--head-sel); color: var(--text); }
 .g-colh.hlf, .g-rh.hlf { background: var(--head-hl); color: var(--text); }
 .rz { position: absolute; top: 0; right: -4px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; } /* centered on the column border */
@@ -401,7 +401,8 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
 .g-fillprev { position: absolute; border: 1.5px dashed var(--accent); }
 .g-editor {
   display: none; position: absolute; z-index: 4; padding: 0 5px 1px !important; border: 1px solid var(--accent) !important; border-radius: 0 !important;
-  background: var(--panel) !important; box-shadow: var(--shadow-sm) !important; font: inherit; line-height: 22px;
+  background: var(--panel) !important; box-shadow: var(--shadow-sm) !important; font: inherit; line-height: 23px;
+  margin: 0; resize: none; overflow: hidden; white-space: pre; color: var(--text); outline: none;
 }
 .status { display: flex; align-items: center; height: 26px; padding: 0 var(--sp-10); font-size: var(--fs-sm); color: var(--muted); border-top: 1px solid var(--border); flex: none; }
 

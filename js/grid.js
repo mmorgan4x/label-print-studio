@@ -17,7 +17,7 @@ export function createGrid(root, api) {
       <div class="g-head"></div>
       <div class="g-body"></div>
       <div class="g-ovl"></div>
-      <input class="g-editor" spellcheck="false" autocomplete="off">
+      <textarea class="g-editor" rows="1" wrap="off" spellcheck="false" autocomplete="off"></textarea>
     </div>`;
   const wrap = root;
   const inner = root.querySelector('.g-inner');
@@ -369,7 +369,7 @@ export function createGrid(root, api) {
     }
     if (refocus) wrap.focus({ preventScroll: true });
   }
-  ed.addEventListener('input', sizeEditor);
+  ed.addEventListener('input', () => { if (/[\r\n]/.test(ed.value)) ed.value = ed.value.replace(/[\r\n]+/g, ' '); sizeEditor(); });
   ed.addEventListener('blur', () => { if (editing) endEdit(true, false); });
   ed.addEventListener('keydown', (e) => {
     if (!editing) return;
