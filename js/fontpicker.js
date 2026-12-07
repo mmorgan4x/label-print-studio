@@ -134,7 +134,7 @@ export function createFontPicker(root, opts) {
     const installed = opts.installed();
     if (!installed.length) {
       subItems = [];
-      sub.innerHTML = `<div class="p-group">Installed fonts</div>
+      sub.innerHTML = `
         <div class="fp-item fp-act" data-a="load" role="menuitem">Show installed fonts…</div>
         <div class="fp-item fp-act" data-a="type" role="menuitem">Type a font name…</div>`;
       placeSub();
