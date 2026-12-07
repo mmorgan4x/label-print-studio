@@ -156,7 +156,18 @@ function renderTabs() {
       <span class="tab-name">${esc(t.name)}</span><button class="tab-x" title="Close list" aria-label="Close ${esc(t.name)}">✕</button></div>`).join('') +
     '<button class="tab-add" title="New list" aria-label="New list">+</button>';
   $('#tabs .tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  syncTabNav();
 }
+// Sheet-tab scroll arrows (left of the tabs, like Excel): disabled when there is nothing more that way.
+function syncTabNav() {
+  const t = $('#tabs');
+  const [l, r] = document.querySelectorAll('.sb-nav');
+  l.disabled = t.scrollLeft <= 0;
+  r.disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 1;
+}
+document.querySelectorAll('.sb-nav').forEach((b) => b.addEventListener('click', () => $('#tabs').scrollBy({ left: +b.dataset.d * 160, behavior: 'smooth' })));
+$('#tabs').addEventListener('scroll', syncTabNav);
+window.addEventListener('resize', syncTabNav);
 function switchTab(id) {
   grid.commitEdit();
   closeEditor();
@@ -694,6 +705,7 @@ $('#btn-file').addEventListener('click', (e) => {
       { label: 'All data and settings…', danger: true, run: () => confirmReset('all') },
     ] },
     '-',
+    { icon: 'settings', label: 'Settings…', run: showSettings },
     { icon: 'help', label: 'Help', submenu: helpItems() },
     { icon: 'about', label: 'About', run: showAbout },
   ]);
@@ -744,9 +756,9 @@ document.addEventListener('drop', (e) => {
   importFiles([...e.dataTransfer.files]);
 });
 
-// ---------- theme (follows the system) ----------
+// ---------- theme (system, light or dark; see Settings) ----------
 const mq = matchMedia('(prefers-color-scheme: dark)');
-const applyTheme = () => { document.documentElement.dataset.theme = mq.matches ? 'dark' : 'light'; };
+const applyTheme = () => { document.documentElement.dataset.theme = state.theme === 'light' || state.theme === 'dark' ? state.theme : mq.matches ? 'dark' : 'light'; };
 mq.addEventListener('change', applyTheme);
 
 // ---------- zoom ----------
@@ -828,6 +840,36 @@ const helpItems = () => [
     '-',
     { icon: 'feedback', label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },
   ];
+// Changes apply right away; Close just closes.
+function showSettings() {
+  const themes = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
+  openDialog({
+    title: 'Settings',
+    body: `<div class="set-row"><span>Theme</span><div class="seg text" data-k="theme">${themes.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div></div>
+      <label class="chk set-row"><input type="checkbox" data-k="hint"${state.printHintOff ? '' : ' checked'}>Show the printing checklist before printing</label>
+      <div class="set-row"><span>Pane sizes and zoom</span><button type="button" class="btn sm" data-k="layout">Reset</button></div>`,
+    buttons: [{ label: 'Close', value: 'ok', primary: true }],
+    onReady(dlg) {
+      dlg.querySelector('[data-k="theme"]').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        state.theme = b.dataset.v;
+        dlg.querySelectorAll('[data-k="theme"] button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        applyTheme();
+        save();
+      });
+      dlg.querySelector('[data-k="hint"]').addEventListener('change', (e) => { state.printHintOff = !e.target.checked; save(); });
+      dlg.querySelector('[data-k="layout"]').addEventListener('click', () => {
+        state.split = null;
+        applySplit();
+        grid.setZoom(1);
+        preview.zoomTo(0.8);
+        save();
+        toast('Pane sizes and zoom reset');
+      });
+    },
+  });
+}
 function showAbout() {
   openDialog({
     title: 'About Label Print Studio',
