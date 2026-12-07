@@ -54,6 +54,7 @@ export function createPreview(root, api) {
     s = z === 'fit' ? Math.max(0.1, Math.min(4, (root.clientWidth - 40) / (t.page.w * 96))) : z;
     root.style.setProperty('--s', s.toFixed(4));
     api.onScale?.(s);
+    updatePage?.();
   }
   new ResizeObserver(fitScale).observe(root);
   function zoomTo(v, mx = root.clientWidth / 2, my = root.clientHeight / 2) {
@@ -82,7 +83,7 @@ export function createPreview(root, api) {
     root.style.setProperty('--ph', `${t.page.h}in`);
     let h = '';
     for (let p = 0; p < sheets; p++) {
-      h += `<div class="pv-page"><div class="pv-cap">Sheet ${p + 1} of ${sheets}</div>
+      h += `<div class="pv-page">
         <div class="pv-sw"><div class="sheet" style="${sheetStyle(out.style, t)}">${sheetCells(out, lay, p, { preview: true })}</div></div></div>`;
     }
     const top = root.scrollTop;
@@ -96,7 +97,27 @@ export function createPreview(root, api) {
     });
     fitScale();
     highlightKeys(selKeys, false);
+    updatePage();
   }
+
+  // "Sheet N of M" for the sheet nearest the middle of the view.
+  let pageRaf = 0;
+  function updatePage() {
+    cancelAnimationFrame(pageRaf);
+    pageRaf = requestAnimationFrame(() => {
+      const pages = root.querySelectorAll('.pv-page');
+      if (!pages.length) return;
+      const mid = root.getBoundingClientRect().top + root.clientHeight / 2;
+      let cur = 0, best = Infinity;
+      pages.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const d = mid < r.top ? r.top - mid : mid > r.bottom ? mid - r.bottom : 0;
+        if (d < best) { best = d; cur = i; }
+      });
+      api.onPage?.(cur + 1, pages.length);
+    });
+  }
+  root.addEventListener('scroll', updatePage, { passive: true });
 
   // changed: row indexes of the active tab.
   function refresh(changed) {

@@ -253,7 +253,7 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 /* ---------- preview ---------- */
 .preview { flex: 1; min-height: 0; overflow: auto; padding: 14px 20px 24px; background: var(--canvas); outline: none; --s: .6; }
 .pv-page { width: calc(var(--pw) * var(--s)); margin: 0 auto 18px; }
-.pv-cap { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.sep-dot { margin: 0 6px; color: var(--muted); }
 .pv-sw { position: relative; width: calc(var(--pw) * var(--s)); height: calc(var(--ph) * var(--s)); background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2), 0 4px 14px rgba(0, 0, 0, .08); overflow: hidden; }
 .sheet { position: absolute; left: 0; top: 0; width: var(--pw); height: var(--ph); transform: scale(var(--s)); transform-origin: 0 0; background: #fff; color: #000; }
 
