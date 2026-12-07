@@ -855,7 +855,12 @@ document.addEventListener('keydown', (e) => {
 
 // ---------- splitter ----------
 const main = $('#main');
-const applySplit = () => main.style.setProperty('--split', `${(state.split * 100).toFixed(2)}%`);
+// Auto (split null): the preview gets the width of one Letter sheet at the default 80% zoom, the grid the rest
+// (at least half). Dragging the splitter sets a fixed share; double-click goes back to auto.
+if (state.split === 0.58) state.split = null; // the old fixed default
+const SHEET_PANE = 720;
+const applySplit = () => main.style.setProperty('--split', state.split ? `${(state.split * 100).toFixed(2)}%` : `max(50%, 100% - ${SHEET_PANE}px)`);
+$('#splitter').addEventListener('dblclick', () => { state.split = null; applySplit(); save(); });
 $('#splitter').addEventListener('pointerdown', (e) => {
   const sp = e.currentTarget;
   sp.setPointerCapture(e.pointerId);
