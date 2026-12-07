@@ -118,11 +118,13 @@ export function labelHTML(lines, style, t) {
   return `<div class="lt" style="font-size:${size}pt">${inner}</div>`;
 }
 
+// Vertical alignment; older saved styles had a vcenter boolean instead.
+export const valignOf = (style) => style.valign || (style.vcenter === false ? 'top' : 'middle');
 // Style applied to a sheet container (font, alignment).
 export function sheetStyle(style, t) {
-  return `font-family:${esc(fontStack(style.font))};text-align:${style.align === 'center' ? 'center' : 'left'};` +
+  return `font-family:${esc(fontStack(style.font))};text-align:${['center', 'right'].includes(style.align) ? style.align : 'left'};` +
     `--lw:${t.label.w}in;--lh:${t.label.h}in;--px:${t.pad.x}in;--py:${t.pad.y}in;--lr:${t.label.r}in;` +
-    `--jc:${style.vcenter ? 'center' : 'flex-start'};color:${/^#[0-9a-f]{6}$/i.test(style.color || '') ? style.color : '#000000'}`;
+    `--jc:${{ top: 'flex-start', bottom: 'flex-end' }[valignOf(style)] || 'center'};color:${/^#[0-9a-f]{6}$/i.test(style.color || '') ? style.color : '#000000'}`;
 }
 
 // Delimited text (CSV / TSV) -> rows of fields. Handles quotes and embedded newlines.
