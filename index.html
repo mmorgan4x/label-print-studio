@@ -101,7 +101,11 @@
         <button data-v="bottom" title="Align bottom" aria-label="Align bottom"><svg viewBox="0 0 24 24"><path d="M4 20h16M9 4h6v12H9z"/></svg></button>
       </div>
       <label class="color-pick" title="Text color"><span class="cp-a">A</span><span class="cp-bar" id="color-bar"></span><input type="color" id="color" aria-label="Text color"></label>
-      <label class="chk"><input type="checkbox" id="bold">Bold name</label>
+      <div class="seg" id="bold" role="group" aria-label="Bold">
+        <button data-v="none" title="No bold" aria-label="No bold"><svg viewBox="0 0 24 24"><path d="M4 6h16" stroke-width="1.6"/><path d="M4 11h12" stroke-width="1.6"/><path d="M4 16h16" stroke-width="1.6"/></svg></button>
+        <button data-v="first" title="Bold title (first line)" aria-label="Bold title"><svg viewBox="0 0 24 24"><path d="M4 6h16" stroke-width="4"/><path d="M4 11h12" stroke-width="1.6"/><path d="M4 16h16" stroke-width="1.6"/></svg></button>
+        <button data-v="all" title="Bold all lines" aria-label="Bold all"><svg viewBox="0 0 24 24"><path d="M4 6h16" stroke-width="4"/><path d="M4 11h12" stroke-width="4"/><path d="M4 16h16" stroke-width="4"/></svg></button>
+      </div>
     </div>
     <div class="preview" id="preview" aria-label="Preview"></div>
     <div class="status"><span id="pv-page"></span><span class="sep-dot">·</span><span id="totals"></span><span class="spacer"></span>

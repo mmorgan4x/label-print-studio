@@ -100,7 +100,7 @@ export function fitSize(lines, style, t) {
     if (lines.length * px * LH > maxH) continue;
     let ok = true;
     for (let i = 0; i < lines.length && ok; i++) {
-      ctx.font = `${style.boldFirst && i === 0 ? 'bold ' : ''}${px}px ${stack}`;
+      ctx.font = `${isBold(style, i) ? 'bold ' : ''}${px}px ${stack}`;
       ok = ctx.measureText(lines[i]).width <= maxW;
     }
     if (ok) break;
@@ -114,10 +114,13 @@ export const esc = (s) => str(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<'
 export function labelHTML(lines, style, t) {
   if (!lines.length) return '';
   const size = fitSize(lines, style, t);
-  const inner = lines.map((l, i) => `<div class="ln${style.boldFirst && i === 0 ? ' b' : ''}">${esc(l)}</div>`).join('');
+  const inner = lines.map((l, i) => `<div class="ln${isBold(style, i) ? ' b' : ''}">${esc(l)}</div>`).join('');
   return `<div class="lt" style="font-size:${size}pt">${inner}</div>`;
 }
 
+// Bold: 'none' | 'first' (title line) | 'all'; older saved styles had a boldFirst boolean.
+export const boldOf = (style) => style.bold || (style.boldFirst ? 'first' : 'none');
+const isBold = (style, i) => { const b = boldOf(style); return b === 'all' || (b === 'first' && i === 0); };
 // Vertical alignment; older saved styles had a vcenter boolean instead.
 export const valignOf = (style) => style.valign || (style.vcenter === false ? 'top' : 'middle');
 // Style applied to a sheet container (font, alignment).

@@ -1,5 +1,5 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf } from './model.js';
+import { TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf, boldOf } from './model.js';
 import { hasAddress, resolveToken } from './fields.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
@@ -391,7 +391,7 @@ function syncControls() {
   $('#size').value = s.size;
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
   document.querySelectorAll('#valign button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === valignOf(s))));
-  $('#bold').checked = s.boldFirst;
+  document.querySelectorAll('#bold button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === boldOf(s))));
   $('#color').value = s.color || '#000000';
   $('#color-bar').style.background = s.color || '#000000';
 }
@@ -402,7 +402,7 @@ $('#size').addEventListener('change', (e) => {
 });
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#valign').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('valign', b.dataset.v); });
-$('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
+$('#bold').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('bold', b.dataset.v); });
 $('#color').addEventListener('input', (e) => { $('#color-bar').style.background = e.target.value; });
 $('#color').addEventListener('change', (e) => setStyle('color', e.target.value));
 $('#btn-format').addEventListener('click', () => {
