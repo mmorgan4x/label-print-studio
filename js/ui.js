@@ -1,5 +1,6 @@
 // Small UI helpers: context menu, toasts, dialogs.
 import { esc } from './model.js';
+import { icon } from './icons.js';
 
 let menuEl = null, subEl = null;
 function closeSub() { if (subEl) { subEl.remove(); subEl = null; } }
@@ -23,13 +24,14 @@ function buildMenu(items, isSub) {
   const m = document.createElement('div');
   m.className = 'menu';
   m.setAttribute('role', 'menu');
+  const icons = items.some((it) => it.icon);
   items.forEach((it) => {
     if (it === '-') { m.insertAdjacentHTML('beforeend', '<div class="menu-sep"></div>'); return; }
     const b = document.createElement('button');
     b.className = `menu-item${it.danger ? ' danger' : ''}`;
     b.disabled = !!it.disabled;
     const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
-    b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu ? '<span class="menu-chev">›</span>' : ext}`;
+    b.innerHTML = `${icons ? `<span class="mi-ico">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu ? '<span class="menu-chev">›</span>' : ext}`;
     if (it.submenu) {
       b.setAttribute('aria-haspopup', 'menu');
       const openSub = () => {

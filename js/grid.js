@@ -871,29 +871,29 @@ export function createGrid(root, api) {
     const items = [];
     if (!colh) {
       items.push(
-        { label: 'Cut', kbd: 'Ctrl+X', run: () => document.execCommand('cut') },
-        { label: 'Copy', kbd: 'Ctrl+C', run: () => document.execCommand('copy') },
-        { label: 'Paste', kbd: 'Ctrl+V', run: () => navigator.clipboard.readText().then(pasteText, () => toast('Press Ctrl+V to paste')) },
+        { icon: 'cut', label: 'Cut', kbd: 'Ctrl+X', run: () => document.execCommand('cut') },
+        { icon: 'copy', label: 'Copy', kbd: 'Ctrl+C', run: () => document.execCommand('copy') },
+        { icon: 'paste', label: 'Paste', kbd: 'Ctrl+V', run: () => navigator.clipboard.readText().then(pasteText, () => toast('Press Ctrl+V to paste')) },
         '-',
-        { label: 'Insert row above', kbd: 'Ctrl+Shift++', run: () => insertRows(true) },
-        { label: 'Insert row below', run: () => insertRows(false) },
-        { label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
-        { label: 'Clear contents', kbd: 'Del', run: clearSel },
+        { icon: 'rowAbove', label: 'Insert row above', kbd: 'Ctrl+Shift++', run: () => insertRows(true) },
+        { icon: 'rowBelow', label: 'Insert row below', run: () => insertRows(false) },
+        { icon: 'trash', label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
+        { icon: 'clear', label: 'Clear contents', kbd: 'Del', run: clearSel },
         '-',
       );
     } else {
       items.push(
-        { label: isCol ? 'Rename column' : 'Add column', kbd: 'F2', run: () => editHeader(c) },
-        { label: 'Insert column left', run: () => insertCol(c), disabled: !isCol },
-        { label: 'Insert column right', run: () => insertCol(c + 1), disabled: !isCol },
-        { label: 'Delete column', kbd: 'Ctrl+−', run: deleteCols, disabled: !isCol },
+        { icon: 'rename', label: isCol ? 'Rename column' : 'Add column', kbd: 'F2', run: () => editHeader(c) },
+        { icon: 'colLeft', label: 'Insert column left', run: () => insertCol(c), disabled: !isCol },
+        { icon: 'colRight', label: 'Insert column right', run: () => insertCol(c + 1), disabled: !isCol },
+        { icon: 'trash', label: 'Delete column', kbd: 'Ctrl+−', run: deleteCols, disabled: !isCol },
         '-',
       );
     }
     // Sorting and fitting live on the column header menu only, not on cell menus.
     if (colh) {
-      if (isCol) items.push({ label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) }, { label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) }, '-', { label: 'Fit column width', run: () => autofit(c) });
-      items.push({ label: 'Fit all columns', run: fitAll });
+      if (isCol) items.push({ icon: 'sortAsc', label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) }, { icon: 'sortDesc', label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) }, '-', { icon: 'fit', label: 'Fit column width', run: () => autofit(c) });
+      items.push({ icon: 'fitAll', label: 'Fit all columns', run: fitAll });
     }
     while (items.at(-1) === '-') items.pop();
     showMenu(e.clientX, e.clientY, items);

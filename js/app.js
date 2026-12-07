@@ -248,12 +248,12 @@ $('#tabs').addEventListener('contextmenu', (e) => {
   e.preventDefault();
   const t = state.tabs.find((x) => x.id === tb.dataset.id);
   showMenu(e.clientX, e.clientY, [
-    { label: 'Rename', run: () => renameTab(t.id) },
-    { label: 'Duplicate', run: () => { const c = structuredClone(t); c.id = uid(); c.name = uniqueName(`${t.name} copy`); c.rows.forEach((r) => { r.id = uid(); }); state.tabs.splice(state.tabs.indexOf(t) + 1, 0, c); switchTab(c.id); } },
-    { label: 'Export CSV', run: () => exportCSV(t) },
+    { icon: 'rename', label: 'Rename', run: () => renameTab(t.id) },
+    { icon: 'duplicate', label: 'Duplicate', run: () => { const c = structuredClone(t); c.id = uid(); c.name = uniqueName(`${t.name} copy`); c.rows.forEach((r) => { r.id = uid(); }); state.tabs.splice(state.tabs.indexOf(t) + 1, 0, c); switchTab(c.id); } },
+    { icon: 'export', label: 'Export CSV', run: () => exportCSV(t) },
     '-',
-    { label: 'Clear data…', run: () => confirmClearTab(t) },
-    { label: 'Close', run: () => closeTab(t.id) },
+    { icon: 'clear', label: 'Clear data…', run: () => confirmClearTab(t) },
+    { icon: 'close', label: 'Close', run: () => closeTab(t.id) },
   ]);
 });
 
@@ -514,8 +514,8 @@ $('#btn-print').addEventListener('click', () => doPrint(false));
 $('#btn-print-more').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showMenu(r.right, r.bottom + 4, [
-    { label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
-    { label: 'Print test page', run: () => doPrint(true) },
+    { icon: 'print', label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
+    { icon: 'test', label: 'Print test page', run: () => doPrint(true) },
   ], { right: true });
 });
 
@@ -679,20 +679,23 @@ function confirmReset(kind) {
 $('#btn-file').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showMenu(r.left, r.bottom + 4, [
-    { label: 'Open…', kbd: 'Ctrl+O', run: openFile },
-    { label: 'Save', kbd: 'Ctrl+S', run: () => saveFile(false) },
-    { label: 'Save as…', kbd: 'Ctrl+Shift+S', run: () => saveFile(true) },
+    { icon: 'open', label: 'Open…', kbd: 'Ctrl+O', run: openFile },
+    { icon: 'save', label: 'Save', kbd: 'Ctrl+S', run: () => saveFile(false) },
+    { icon: 'saveAs', label: 'Save as…', kbd: 'Ctrl+Shift+S', run: () => saveFile(true) },
     '-',
-    { label: 'Import CSV or Excel…', run: () => fileInput.click() },
+    { icon: 'import', label: 'Import CSV or Excel…', run: () => fileInput.click() },
     '-',
-    { label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
+    { icon: 'export', label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
     '-',
-    { label: `Clear “${tab().name}”…`, run: () => confirmClearTab(tab()) },
-    { label: 'Reset', danger: true, submenu: [
+    { icon: 'clear', label: `Clear “${tab().name}”…`, run: () => confirmClearTab(tab()) },
+    { icon: 'reset', label: 'Reset', danger: true, submenu: [
       { label: 'All data…', danger: true, run: () => confirmReset('data') },
       { label: 'All settings…', danger: true, run: () => confirmReset('settings') },
       { label: 'All data and settings…', danger: true, run: () => confirmReset('all') },
     ] },
+    '-',
+    { icon: 'help', label: 'Help', submenu: helpItems() },
+    { icon: 'about', label: 'About Label Print Studio', run: showAbout },
   ]);
 });
 
@@ -819,15 +822,25 @@ function showPrintTips() {
   });
 }
 const openLink = (url) => window.open(url, '_blank', 'noopener');
+const helpItems = () => [
+    { icon: 'keyboard', label: 'Keyboard shortcuts', run: showShortcuts },
+    { icon: 'print', label: 'Printing tips', run: showPrintTips },
+    '-',
+    { icon: 'feedback', label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },
+    { icon: 'link', label: 'View on GitHub', ext: true, run: () => openLink(REPO) },
+  ];
+function showAbout() {
+  openDialog({
+    title: 'About Label Print Studio',
+    body: `<p>Print mailing labels, and make email and phone lists, from your contacts.</p>
+      <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
+      <p><a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}</a></p>`,
+    buttons: [{ label: 'Close', value: 'ok', primary: true }],
+  });
+}
 $('#btn-help').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
-  showMenu(r.right, r.bottom + 4, [
-    { label: 'Keyboard shortcuts', run: showShortcuts },
-    { label: 'Printing tips', run: showPrintTips },
-    '-',
-    { label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },
-    { label: 'View on GitHub', ext: true, run: () => openLink(REPO) },
-  ], { right: true });
+  showMenu(r.right, r.bottom + 4, [...helpItems(), '-', { icon: 'about', label: 'About', run: showAbout }], { right: true });
 });
 
 // ---------- global keys ----------
