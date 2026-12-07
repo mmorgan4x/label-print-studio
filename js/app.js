@@ -505,7 +505,7 @@ $('#btn-print-more').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showMenu(r.right - 240, r.bottom + 4, [
     { label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
-    { label: 'Print test page (outlines only)', run: () => doPrint(true) },
+    { label: 'Print test page', run: () => doPrint(true) },
   ]);
 });
 
