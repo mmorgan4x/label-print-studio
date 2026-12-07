@@ -7,9 +7,9 @@
   --r-xs: 0; --r-sm: 0; --r-md: 0; --r-lg: 0; --r-pill: 999px;
   --sp-2: 2px; --sp-4: 4px; --sp-6: 6px; --sp-8: 8px; --sp-10: 10px; --sp-12: 12px; --sp-14: 14px; --sp-16: 16px; --sp-20: 20px; --sp-24: 24px;
   --paper: #fff; --ink: #000;
-  --paper-line: #d5d9de; --paper-line-faint: #e4e7eb; --paper-hover: #7ab8ff;
+  --paper-line: #d5d9de; --paper-line-faint: #e4e7eb; --paper-hover: #6fa8dc;
   --paper-used-a: #eef0f3; --paper-used-b: #f8f9fa;
-  --paper-sel: #007aff; --paper-sel-fill: rgba(0, 122, 255, .08);
+  --paper-sel: #0f6cbd; --paper-sel-fill: rgba(15, 108, 189, .10);
   --test-line: #d4d4d4;
   --shadow-paper: 0 1px 3px rgba(0, 0, 0, .2), 0 4px 14px rgba(0, 0, 0, .08);
   --danger-solid: #d93025; --on-danger: #fff;
