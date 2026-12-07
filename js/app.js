@@ -89,9 +89,10 @@ const preview = createPreview($('#preview'), {
 });
 
 function updateStatus() {
-  const n = tab().rows.filter((r) => !isEmptyRow(r)).length;
+  const rs = tab().rows.filter((r) => !isEmptyRow(r));
+  const n = rs.length, on = rs.filter((r) => r.print !== false).length;
   const { cells } = grid.info();
-  $('#gstatus').textContent = `${n} contact${n === 1 ? '' : 's'}${cells > 1 ? ` · ${cells} cells selected` : ''}`;
+  $('#gstatus').textContent = `${on < n ? `${on} of ${n} contacts checked` : `${n} contact${n === 1 ? '' : 's'}`}${cells > 1 ? ` · ${cells} cells selected` : ''}`;
 }
 function updateInfo() {
   const t = tab();
