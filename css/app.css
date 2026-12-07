@@ -98,7 +98,7 @@ input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .nstep { position: relative; display: inline-flex; }
 .nstep input { padding-right: var(--sp-24) !important; }
-.nstep .st { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 18px; display: flex; flex-direction: column; border-left: 1px solid var(--border); border-radius: 0 calc(var(--r-sm) - 1px) calc(var(--r-sm) - 1px) 0; overflow: hidden; }
+.nstep .st { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 18px; display: flex; flex-direction: column; border-radius: 0 calc(var(--r-sm) - 1px) calc(var(--r-sm) - 1px) 0; overflow: hidden; }
 .nstep .st button { flex: 1; display: grid; place-items: center; padding: 0; border: none; background: transparent; color: var(--muted); cursor: pointer; }
 .nstep .st button:hover { background: var(--hover); color: var(--text); }
 .nstep .st svg { width: 10px; height: 10px; stroke-width: 2.5; }
