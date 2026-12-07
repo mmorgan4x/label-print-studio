@@ -277,7 +277,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 }
 .g-c.num { text-align: right; }
 .g-c .ph { color: var(--muted); opacity: .55; }
-.g-row.off .g-c:not(.cbx) { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.g-row.off .g-c:not(.cbx) { color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .g-c.cbx { display: grid; place-items: center; padding: 0; }
 .g-c[data-c="0"] { width: var(--w0); } .g-c[data-c="1"] { width: var(--w1); } .g-c[data-c="2"] { width: var(--w2); } .g-c[data-c="3"] { width: var(--w3); }
 .g-c[data-c="4"] { width: var(--w4); } .g-c[data-c="5"] { width: var(--w5); } .g-c[data-c="6"] { width: var(--w6); } .g-c[data-c="7"] { width: var(--w7); } .g-c[data-c="8"] { width: var(--w8); }
