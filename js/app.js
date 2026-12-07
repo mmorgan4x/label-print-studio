@@ -98,10 +98,9 @@ function updateInfo() {
   const t = tab();
   const L = layout(state.out, state.tabs);
   const all = state.tabs.flatMap((x) => x.rows).filter((r) => !isEmptyRow(r));
-  const off = all.filter((r) => r.print === false).length;
   const noAddr = all.filter((r) => r.print !== false && !hasAddress(r)).length;
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
-    `${state.tabs.length > 1 ? ` · all ${state.tabs.length} lists` : ''}${noAddr ? ` · ${noAddr} without address` : ''}${off ? ` · ${off} unchecked` : ''}`;
+    `${state.tabs.length > 1 ? ` · all ${state.tabs.length} lists` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
   $('#start').value = L.start + 1;
   $('#start').max = L.per;
   $('#start-of').textContent = `of ${L.per}`;
