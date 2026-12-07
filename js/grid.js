@@ -1,0 +1,666 @@
+// Spreadsheet-style address grid: selection, editing, clipboard, fill, resize, find.
+import { COLS, esc, coerce, parseDelimited, toTSV, isEmptyRow } from './model.js';
+import { showMenu, toast } from './ui.js';
+import { blankRow } from './store.js';
+
+const ROW_H = 26, HEAD_H = 28, RH_W = 46, SPARE = 40, MIN_ROWS = 60;
+const NC = COLS.length;
+const LAST_C = NC - 1;
+const GRID_FONT = '13px "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+export function createGrid(root, api) {
+  root.innerHTML = `<div class="g-inner">
+      <div class="g-head"></div>
+      <div class="g-body"></div>
+      <div class="g-ovl"></div>
+      <input class="g-editor" spellcheck="false" autocomplete="off">
+    </div>`;
+  const wrap = root;
+  const inner = root.querySelector('.g-inner');
+  const head = root.querySelector('.g-head');
+  const body = root.querySelector('.g-body');
+  const ovl = root.querySelector('.g-ovl');
+  const ed = root.querySelector('.g-editor');
+  wrap.tabIndex = 0;
+
+  let sel = { ranges: [{ ar: 0, ac: 1, fr: 0, fc: 1 }] };
+  let editing = null; // {r, c, mode: 'enter'|'edit'}
+  let tabStartCol = null;
+  let shownRows = 0;
+  let drag = null;
+
+  const tab = () => api.tab();
+  const rows = () => tab().rows;
+  const nDisplay = () => Math.max(MIN_ROWS, rows().length + SPARE);
+  const width = (c) => tab().colWidths[COLS[c].key] || COLS[c].w;
+  const colX = (c) => { let x = RH_W; for (let i = 0; i < c; i++) x += width(i); return x; };
+  const totalW = () => colX(NC);
+  const clampR = (r) => Math.max(0, Math.min(nDisplay() - 1, r));
+  const clampC = (c) => Math.max(0, Math.min(LAST_C, c));
+  const last = () => sel.ranges[sel.ranges.length - 1];
+  const norm = (g) => ({ r1: Math.min(g.ar, g.fr), r2: Math.max(g.ar, g.fr), c1: Math.min(g.ac, g.fc), c2: Math.max(g.ac, g.fc) });
+
+  function value(r, c) {
+    const row = rows()[r], col = COLS[c];
+    if (!row) return col.type === 'bool' ? true : '';
+    return row[col.key];
+  }
+  function text(r, c) {
+    const v = value(r, c);
+    if (COLS[c].type === 'bool') return v === false ? 'FALSE' : 'TRUE';
+    return v == null ? '' : String(v);
+  }
+  function isBlank(r, c) {
+    if (COLS[c].type === 'bool') return !rows()[r] || isEmptyRow(rows()[r]);
+    return text(r, c).trim() === '';
+  }
+
+  // ---------- rendering ----------
+  function setWidthVars() {
+    for (let c = 0; c < NC; c++) wrap.style.setProperty(`--w${c}`, `${width(c)}px`);
+    inner.style.width = `${totalW()}px`;
+  }
+  function cellHTML(r, c, row) {
+    const col = COLS[c];
+    if (col.type === 'bool') {
+      if (!row || isEmptyRow(row)) return `<div class="g-c cbx" data-c="${c}"></div>`;
+      return `<div class="g-c cbx" data-c="${c}"><span class="cb${row.print !== false ? ' on' : ''}"></span></div>`;
+    }
+    const v = row ? row[col.key] : '';
+    if (col.type === 'int') {
+      const ph = row && !isEmptyRow(row) && !v ? '<span class="ph">1</span>' : esc(v);
+      return `<div class="g-c num" data-c="${c}">${ph}</div>`;
+    }
+    return `<div class="g-c" data-c="${c}">${esc(v)}</div>`;
+  }
+  function rowHTML(r) {
+    const row = rows()[r];
+    const off = row && row.print === false && !isEmptyRow(row);
+    let h = `<div class="g-row${off ? ' off' : ''}" data-r="${r}"><div class="g-rh">${r + 1}</div>`;
+    for (let c = 0; c < NC; c++) h += cellHTML(r, c, row);
+    return h + '</div>';
+  }
+  function render() {
+    setWidthVars();
+    head.innerHTML = `<div class="g-corner" title="Select all"></div>` + COLS.map((col, c) =>
+      `<div class="g-colh${col.type ? ' center' : ''}" data-c="${c}" title="${esc(col.tip || col.title)}">${esc(col.title)}<span class="rz" data-c="${c}"></span></div>`).join('');
+    const n = nDisplay();
+    let h = '';
+    for (let r = 0; r < n; r++) h += rowHTML(r);
+    body.innerHTML = h;
+    shownRows = n;
+    inner.style.height = `${HEAD_H + n * ROW_H}px`;
+    for (const g of sel.ranges) { g.ar = clampR(g.ar); g.fr = clampR(g.fr); }
+    drawSel();
+  }
+  function refresh(changed) {
+    if (!changed || nDisplay() !== shownRows) { render(); return; }
+    for (const r of changed) {
+      const el = body.children[r];
+      if (el) el.outerHTML = rowHTML(r);
+    }
+    drawSel(false);
+  }
+
+  let prevHl = [];
+  function drawSel(notify = true) {
+    ovl.innerHTML = '';
+    for (const el of prevHl) el.classList.remove('hl');
+    prevHl = [];
+    sel.ranges.forEach((g, i) => {
+      const { r1, r2, c1, c2 } = norm(g);
+      const d = document.createElement('div');
+      d.className = `g-rng${i === sel.ranges.length - 1 ? ' main' : ''}`;
+      Object.assign(d.style, { left: `${colX(c1)}px`, top: `${HEAD_H + r1 * ROW_H}px`, width: `${colX(c2 + 1) - colX(c1)}px`, height: `${(r2 - r1 + 1) * ROW_H}px` });
+      ovl.appendChild(d);
+      for (let c = c1; c <= c2; c++) prevHl.push(head.children[c + 1]);
+      const rEnd = Math.min(r2, r1 + 2000);
+      for (let r = r1; r <= rEnd; r++) if (body.children[r]) prevHl.push(body.children[r].firstChild);
+    });
+    const L = last();
+    const a = document.createElement('div');
+    a.className = 'g-act';
+    Object.assign(a.style, { left: `${colX(L.ac)}px`, top: `${HEAD_H + L.ar * ROW_H}px`, width: `${width(L.ac)}px`, height: `${ROW_H}px` });
+    ovl.appendChild(a);
+    const { r2, c2 } = norm(L);
+    const f = document.createElement('div');
+    f.className = 'g-fill';
+    f.title = 'Drag to fill';
+    Object.assign(f.style, { left: `${colX(c2 + 1) - 4}px`, top: `${HEAD_H + (r2 + 1) * ROW_H - 4}px` });
+    ovl.appendChild(f);
+    for (const el of prevHl) el?.classList.add('hl');
+    prevHl = prevHl.filter(Boolean);
+    if (notify) api.onSelect(selectedRows());
+  }
+
+  function selectedRows() {
+    const set = new Set(), n = rows().length;
+    for (const g of sel.ranges) {
+      const { r1, r2 } = norm(g);
+      for (let r = r1; r <= Math.min(r2, n - 1); r++) set.add(r);
+    }
+    return set;
+  }
+
+  function scrollTo(r, c) {
+    const x = colX(c), w = width(c), y = HEAD_H + r * ROW_H;
+    if (y - HEAD_H < wrap.scrollTop) wrap.scrollTop = y - HEAD_H;
+    else if (y + ROW_H > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = y + ROW_H - wrap.clientHeight;
+    if (x - RH_W < wrap.scrollLeft) wrap.scrollLeft = c <= 1 ? 0 : x - RH_W;
+    else if (x + w > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = x + w - wrap.clientWidth;
+  }
+
+  function setSingle(r, c) {
+    sel = { ranges: [{ ar: r, ac: c, fr: r, fc: c }] };
+  }
+
+  // ---------- writing ----------
+  // changes: [{r, c, v}] ; values are coerced per column.
+  function setCells(changes, { paste = false, key } = {}) {
+    const n0 = rows().length;
+    const ok = [];
+    let bad = 0;
+    for (const ch of changes) {
+      const col = COLS[ch.c];
+      const v = coerce(col, ch.v, paste);
+      if (v === null) { bad++; continue; }
+      if (ch.r >= n0 && (v === '' || v === true)) continue; // nothing to write on a blank spare row
+      ok.push({ r: ch.r, key: col.key, v });
+    }
+    if (bad) toast('Copies must be a whole number');
+    if (!ok.length) return;
+    const touched = new Set(ok.map((x) => x.r));
+    api.mutate((t) => {
+      const maxR = Math.max(...touched);
+      while (t.rows.length <= maxR) t.rows.push(blankRow());
+      for (const x of ok) t.rows[x.r][x.key] = x.v;
+    }, { key, rows: touched });
+  }
+
+  function forEachSelCell(fn, dataOnly = true) {
+    const n = rows().length;
+    for (const g of sel.ranges) {
+      const { r1, r2, c1, c2 } = norm(g);
+      for (let r = r1; r <= (dataOnly ? Math.min(r2, n - 1) : r2); r++) for (let c = c1; c <= c2; c++) fn(r, c);
+    }
+  }
+
+  function clearSel() {
+    const ch = [];
+    forEachSelCell((r, c) => ch.push({ r, c, v: COLS[c].type === 'bool' ? true : '' }));
+    setCells(ch);
+  }
+
+  function toggleBools() {
+    const L = last();
+    const target = !(value(L.ar, 0) !== false);
+    const ch = [];
+    forEachSelCell((r, c) => { if (COLS[c].type === 'bool' && rows()[r]) ch.push({ r, c, v: target }); });
+    if (!ch.length && COLS[L.ac].type === 'bool') toast('Type an address first');
+    setCells(ch);
+  }
+
+  // ---------- editing ----------
+  function startEdit(mode, initial) {
+    const L = last();
+    const r = L.ar, c = L.ac;
+    if (COLS[c].type === 'bool') { toggleBools(); return; }
+    scrollTo(r, c);
+    editing = { r, c, mode };
+    ed.value = initial != null ? initial : text(r, c);
+    Object.assign(ed.style, { display: 'block', left: `${colX(c)}px`, top: `${HEAD_H + r * ROW_H}px`, minWidth: `${width(c)}px`, height: `${ROW_H}px` });
+    sizeEditor();
+    ed.focus({ preventScroll: true });
+    const n = ed.value.length;
+    ed.setSelectionRange(n, n);
+  }
+  function sizeEditor() {
+    const w = measure(ed.value) + 18;
+    ed.style.width = `${Math.min(Math.max(w, width(editing?.c ?? 0)), 520)}px`;
+  }
+  function endEdit(commit, refocus = true) {
+    if (!editing) return;
+    const { r, c } = editing;
+    editing = null;
+    ed.style.display = 'none';
+    if (commit && ed.value !== text(r, c)) setCells([{ r, c, v: ed.value }]);
+    if (refocus) wrap.focus({ preventScroll: true });
+  }
+  ed.addEventListener('input', sizeEditor);
+  ed.addEventListener('blur', () => { if (editing) endEdit(true, false); });
+  ed.addEventListener('keydown', (e) => {
+    if (!editing) return;
+    e.stopPropagation();
+    const k = e.key;
+    if (k === 'Enter') { e.preventDefault(); endEdit(true); enterMove(e.shiftKey ? -1 : 1); }
+    else if (k === 'Tab') { e.preventDefault(); endEdit(true); tabMove(e.shiftKey ? -1 : 1); }
+    else if (k === 'Escape') { e.preventDefault(); endEdit(false); }
+    else if (editing.mode === 'enter' && k.startsWith('Arrow')) {
+      e.preventDefault(); endEdit(true);
+      const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
+      move(dr, dc, false, false);
+    } else if (k === 'F2') { e.preventDefault(); editing.mode = editing.mode === 'enter' ? 'edit' : 'enter'; }
+  });
+
+  // ---------- navigation ----------
+  const inB = (r, c) => r >= 0 && c >= 0 && c <= LAST_C && r <= Math.min(nDisplay() - 1, rows().length);
+  function jumpFrom(r, c, dr, dc) {
+    let nr = r + dr, nc = c + dc;
+    if (!inB(nr, nc)) return [r, c];
+    if (!isBlank(r, c) && !isBlank(nr, nc)) {
+      while (inB(nr + dr, nc + dc) && !isBlank(nr + dr, nc + dc)) { nr += dr; nc += dc; }
+      return [nr, nc];
+    }
+    while (isBlank(nr, nc)) {
+      if (!inB(nr + dr, nc + dc)) return [nr, nc];
+      nr += dr; nc += dc;
+    }
+    return [nr, nc];
+  }
+  function move(dr, dc, extend, jump) {
+    tabStartCol = null;
+    goTo(dr, dc, extend, jump);
+  }
+  function goTo(dr, dc, extend, jump) {
+    const L = last();
+    let r = extend ? L.fr : L.ar, c = extend ? L.fc : L.ac;
+    if (jump) [r, c] = jumpFrom(r, c, dr, dc); else { r += dr; c += dc; }
+    r = clampR(r); c = clampC(c);
+    if (extend) { L.fr = r; L.fc = c; } else setSingle(r, c);
+    scrollTo(r, c);
+    drawSel();
+  }
+  function moveTo(r, c, extend) {
+    tabStartCol = null;
+    const L = last();
+    r = clampR(r); c = clampC(c);
+    if (extend) { L.fr = r; L.fc = c; } else setSingle(r, c);
+    scrollTo(r, c);
+    drawSel();
+  }
+  function tabMove(d) {
+    const L = last();
+    if (tabStartCol == null) tabStartCol = L.ac;
+    let r = L.ar, c = L.ac + d;
+    if (c > LAST_C) { c = 1; r++; } else if (c < 0) { c = LAST_C; r = Math.max(0, r - 1); }
+    setSingle(clampR(r), c);
+    scrollTo(last().ar, c);
+    drawSel();
+  }
+  function enterMove(d) {
+    const L = last();
+    const c = tabStartCol != null ? tabStartCol : L.ac;
+    tabStartCol = null;
+    setSingle(clampR(L.ar + d), c);
+    scrollTo(last().ar, c);
+    drawSel();
+  }
+  const pageRows = () => Math.max(1, Math.floor((wrap.clientHeight - HEAD_H) / ROW_H) - 1);
+
+  function selectAll() {
+    sel = { ranges: [{ ar: 0, ac: 0, fr: Math.max(0, rows().length - 1), fc: LAST_C }] };
+    drawSel();
+  }
+  function selectRowsOfSel() {
+    const { r1, r2 } = norm(last());
+    sel = { ranges: [{ ar: r1, ac: 0, fr: r2, fc: LAST_C }] };
+    drawSel();
+  }
+  function selectColsOfSel() {
+    const { c1, c2 } = norm(last());
+    sel = { ranges: [{ ar: 0, ac: c1, fr: Math.max(0, rows().length - 1), fc: c2 }] };
+    drawSel();
+  }
+
+  wrap.addEventListener('keydown', (e) => {
+    if (editing || e.target !== wrap) return;
+    const k = e.key, ctrl = e.ctrlKey || e.metaKey, sh = e.shiftKey;
+    const arrows = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    let handled = true;
+    if (arrows[k]) move(...arrows[k], sh, ctrl);
+    else if (k === 'Tab') tabMove(sh ? -1 : 1);
+    else if (k === 'Enter') enterMove(sh ? -1 : 1);
+    else if (k === 'Home') moveTo(ctrl ? 0 : last()[sh ? 'fr' : 'ar'], 1, sh);
+    else if (k === 'End') moveTo(ctrl ? Math.max(0, rows().length - 1) : last()[sh ? 'fr' : 'ar'], LAST_C, sh);
+    else if (k === 'PageDown') move(pageRows(), 0, sh, false);
+    else if (k === 'PageUp') move(-pageRows(), 0, sh, false);
+    else if (k === 'F2') startEdit('edit');
+    else if (k === 'Delete') clearSel();
+    else if (k === 'Backspace') { if (COLS[last().ac].type === 'bool') clearSel(); else startEdit('enter', ''); }
+    else if (ctrl && !sh && k.toLowerCase() === 'a') selectAll();
+    else if (ctrl && k.toLowerCase() === 'd') fillDir('down');
+    else if (ctrl && k.toLowerCase() === 'r') fillDir('right');
+    else if (ctrl && (k === '+' || (k === '=' && sh))) insertRows(true);
+    else if (ctrl && (k === '-' || k === '_')) deleteRows();
+    else if (ctrl && k === ' ') selectColsOfSel();
+    else if (sh && k === ' ') selectRowsOfSel();
+    else if (k === ' ' && COLS[last().ac].type === 'bool') toggleBools();
+    else if (k.length === 1 && !ctrl && !e.altKey) startEdit('enter', k);
+    else handled = false;
+    if (handled) e.preventDefault();
+  });
+
+  // ---------- clipboard ----------
+  const active = () => document.activeElement === wrap && !editing;
+  function selectionMatrix() {
+    const { r1, r2, c1, c2 } = norm(last());
+    const end = Math.max(r1, Math.min(r2, rows().length - 1));
+    const m = [];
+    for (let r = r1; r <= end; r++) { const row = []; for (let c = c1; c <= c2; c++) row.push(text(r, c)); m.push(row); }
+    return m;
+  }
+  function copy(e) {
+    if (sel.ranges.length > 1) toast('Copying the last selected range');
+    e.clipboardData.setData('text/plain', toTSV(selectionMatrix()) + '\r\n');
+  }
+  document.addEventListener('copy', (e) => { if (!active()) return; e.preventDefault(); copy(e); });
+  document.addEventListener('cut', (e) => { if (!active()) return; e.preventDefault(); copy(e); clearSel(); });
+  document.addEventListener('paste', (e) => {
+    if (!active()) return;
+    e.preventDefault();
+    pasteText(e.clipboardData.getData('text/plain'));
+  });
+  function pasteText(txt) {
+    if (!txt) return;
+    const m = parseDelimited(txt.replace(/\r?\n$/, ''), '\t');
+    if (!m.length) return;
+    const { r1, r2, c1, c2 } = norm(last());
+    const ch = [];
+    if (m.length === 1 && m[0].length === 1 && (r2 > r1 || c2 > c1)) {
+      forEachSelCell((r, c) => ch.push({ r, c, v: m[0][0] }), false);
+      setCells(ch, { paste: true });
+      return;
+    }
+    let maxC = c1;
+    m.forEach((row, i) => row.forEach((v, j) => {
+      if (c1 + j > LAST_C) return;
+      ch.push({ r: r1 + i, c: c1 + j, v });
+      maxC = Math.max(maxC, c1 + j);
+    }));
+    setCells(ch, { paste: true });
+    sel = { ranges: [{ ar: r1, ac: c1, fr: clampR(r1 + m.length - 1), fc: maxC }] };
+    drawSel();
+  }
+
+  // ---------- fill ----------
+  function fillDir(dir) {
+    const { r1, r2, c1, c2 } = norm(last());
+    const ch = [];
+    if (dir === 'down') {
+      const src = r1 === r2 ? r1 - 1 : r1;
+      if (src < 0) return;
+      for (let r = src + 1; r <= Math.max(r2, src + 1); r++) for (let c = c1; c <= c2; c++) ch.push({ r, c, v: value(src, c) });
+    } else {
+      const src = c1 === c2 ? c1 - 1 : c1;
+      if (src < 1) return;
+      for (let r = r1; r <= r2; r++) for (let c = src + 1; c <= Math.max(c2, src + 1); c++) {
+        if (COLS[c].type !== COLS[src].type) continue;
+        ch.push({ r, c, v: value(r, src) });
+      }
+    }
+    setCells(ch);
+  }
+  function applyFill(src, to) {
+    const ch = [];
+    const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
+    if (to.r2 > src.r2) {
+      for (let r = src.r2 + 1; r <= to.r2; r++) for (let c = src.c1; c <= src.c2; c++) ch.push({ r, c, v: value(src.r1 + ((r - src.r1) % h), c) });
+    } else if (to.c2 > src.c2) {
+      for (let r = src.r1; r <= src.r2; r++) for (let c = src.c2 + 1; c <= to.c2; c++) {
+        const sc = src.c1 + ((c - src.c1) % w);
+        if (COLS[c].type === COLS[sc].type) ch.push({ r, c, v: value(r, sc) });
+      }
+    }
+    setCells(ch);
+    sel = { ranges: [{ ar: src.r1, ac: src.c1, fr: to.r2, fc: to.c2 }] };
+    drawSel();
+  }
+
+  // ---------- rows ----------
+  function insertRows(above) {
+    const { r1, r2 } = norm(last());
+    const count = r2 - r1 + 1;
+    const at = above ? r1 : r2 + 1;
+    if (at >= rows().length) return;
+    api.mutate((t) => { t.rows.splice(at, 0, ...Array.from({ length: count }, blankRow)); });
+    sel = { ranges: [{ ar: at, ac: 0, fr: at + count - 1, fc: LAST_C }] };
+    drawSel();
+  }
+  function deleteRows() {
+    const rs = [...selectedRows()].sort((a, b) => b - a);
+    if (!rs.length) return;
+    api.mutate((t) => { for (const r of rs) t.rows.splice(r, 1); });
+    setSingle(clampR(Math.min(...rs)), last().ac);
+    drawSel();
+  }
+  function sortBy(c, dir) {
+    const key = COLS[c].key;
+    api.mutate((t) => {
+      const full = t.rows.filter((r) => !isEmptyRow(r));
+      const empty = t.rows.filter((r) => isEmptyRow(r));
+      const v = (r) => (COLS[c].type === 'bool' ? (r.print === false ? '0' : '1') : String(r[key] ?? ''));
+      full.sort((a, b) => {
+        const x = v(a), y = v(b);
+        if (!x !== !y) return x ? -1 : 1; // blanks last either way
+        return dir * collator.compare(x, y);
+      });
+      t.rows = full.concat(empty);
+    });
+  }
+
+  // ---------- column widths ----------
+  let mctx;
+  function measure(s) {
+    mctx ||= document.createElement('canvas').getContext('2d');
+    mctx.font = GRID_FONT;
+    return mctx.measureText(s).width;
+  }
+  function autofit(c, persist = true) {
+    if (COLS[c].type === 'bool') return;
+    let w = measure(COLS[c].title) + 22;
+    for (let r = 0; r < rows().length; r++) w = Math.max(w, measure(text(r, c)) + 18);
+    tab().colWidths[COLS[c].key] = Math.round(Math.min(Math.max(w, 56), 480));
+    if (persist) { setWidthVars(); drawSel(false); api.saved(); }
+  }
+  function fitAll() {
+    for (let c = 0; c < NC; c++) autofit(c, false);
+    setWidthVars(); drawSel(false); api.saved();
+  }
+
+  // ---------- mouse ----------
+  function cellAt(x, y, clampHead = true) {
+    const rc = inner.getBoundingClientRect();
+    const px = x - rc.left, py = y - rc.top;
+    let r = Math.floor((py - HEAD_H) / ROW_H);
+    if (clampHead) r = clampR(r);
+    let c = 0;
+    while (c < LAST_C && px >= colX(c + 1)) c++;
+    return { r, c };
+  }
+  function autoScroll(e) {
+    const rc = wrap.getBoundingClientRect();
+    if (e.clientY > rc.bottom - 8) wrap.scrollTop += 24;
+    else if (e.clientY < rc.top + HEAD_H) wrap.scrollTop -= 24;
+    if (e.clientX > rc.right - 8) wrap.scrollLeft += 24;
+    else if (e.clientX < rc.left + RH_W) wrap.scrollLeft -= 24;
+  }
+  function startRange(r, c, e, mode) {
+    if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; }
+    else if (e.ctrlKey || e.metaKey) sel.ranges.push({ ar: r, ac: c, fr: r, fc: c });
+    else setSingle(r, c);
+    const L = last();
+    if (mode === 'row') { if (!e.shiftKey) L.ac = 0; L.fc = LAST_C; }
+    if (mode === 'col') { if (!e.shiftKey) L.ar = 0; L.fr = Math.max(0, rows().length - 1); }
+    drawSel();
+  }
+
+  inner.addEventListener('mousedown', (e) => {
+    if (e.target === ed) return;
+    if (editing) endEdit(true);
+    if (e.button !== 0) {
+      if (e.button === 2) {
+        const { r, c } = cellAt(e.clientX, e.clientY);
+        const inSel = sel.ranges.some((g) => { const n = norm(g); return r >= n.r1 && r <= n.r2 && c >= n.c1 && c <= n.c2; });
+        const t = e.target.closest('.g-colh,.g-rh');
+        if (!inSel && !t) { setSingle(r, c); drawSel(); }
+      }
+      return;
+    }
+    e.preventDefault();
+    wrap.focus({ preventScroll: true });
+    tabStartCol = null;
+    const t = e.target;
+    if (t.classList.contains('rz')) {
+      const c = +t.dataset.c;
+      drag = { kind: 'resize', c, x0: e.clientX, w0: width(c) };
+      return;
+    }
+    if (t.classList.contains('g-fill')) { drag = { kind: 'fill', src: norm(last()), to: norm(last()) }; return; }
+    if (t.classList.contains('g-corner')) { selectAll(); return; }
+    const colh = t.closest('.g-colh');
+    if (colh) { const c = +colh.dataset.c; startRange(0, c, e, 'col'); drag = { kind: 'col' }; return; }
+    const rh = t.closest('.g-rh');
+    if (rh) { const r = +rh.parentElement.dataset.r; startRange(r, 0, e, 'row'); drag = { kind: 'row' }; return; }
+    const { r, c } = cellAt(e.clientX, e.clientY);
+    if (COLS[c].type === 'bool' && t.classList.contains('cb') && !e.shiftKey && !e.ctrlKey) {
+      setSingle(r, c); drawSel(); toggleBools(); return;
+    }
+    startRange(r, c, e, 'cell');
+    drag = { kind: 'cell' };
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    if (drag.kind === 'resize') {
+      const w = Math.max(30, Math.min(600, drag.w0 + e.clientX - drag.x0));
+      tab().colWidths[COLS[drag.c].key] = w;
+      setWidthVars();
+      drawSel(false);
+      return;
+    }
+    autoScroll(e);
+    const { r, c } = cellAt(e.clientX, e.clientY);
+    const L = last();
+    if (drag.kind === 'cell') { L.fr = r; L.fc = c; }
+    else if (drag.kind === 'row') { L.fr = r; }
+    else if (drag.kind === 'col') { L.fc = c; }
+    else if (drag.kind === 'fill') {
+      const s = drag.src;
+      const dr = r - s.r2, dc = c - s.c2;
+      drag.to = dr >= dc && dr > 0 ? { ...s, r2: r } : dc > 0 ? { ...s, c2: c } : { ...s };
+      drawFillPreview(drag.to);
+      return;
+    }
+    drawSel();
+  });
+  document.addEventListener('mouseup', () => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (d.kind === 'resize') api.saved();
+    if (d.kind === 'fill') { ovl.querySelector('.g-fillprev')?.remove(); if (d.to.r2 !== d.src.r2 || d.to.c2 !== d.src.c2) applyFill(d.src, d.to); }
+  });
+  function drawFillPreview(g) {
+    let p = ovl.querySelector('.g-fillprev');
+    if (!p) { p = document.createElement('div'); p.className = 'g-fillprev'; ovl.appendChild(p); }
+    Object.assign(p.style, { left: `${colX(g.c1)}px`, top: `${HEAD_H + g.r1 * ROW_H}px`, width: `${colX(g.c2 + 1) - colX(g.c1)}px`, height: `${(g.r2 - g.r1 + 1) * ROW_H}px` });
+  }
+  inner.addEventListener('dblclick', (e) => {
+    if (e.target.classList.contains('rz')) { autofit(+e.target.dataset.c); return; }
+    if (e.target.closest('.g-head,.g-rh') || e.target === ed) return;
+    if (e.target.classList.contains('cb')) return;
+    startEdit('edit');
+  });
+
+  // ---------- context menu ----------
+  inner.addEventListener('contextmenu', (e) => {
+    if (e.target === ed) return;
+    e.preventDefault();
+    wrap.focus({ preventScroll: true });
+    const colh = e.target.closest('.g-colh');
+    const { c } = colh ? { c: +colh.dataset.c } : cellAt(e.clientX, e.clientY);
+    const rowsSel = selectedRows().size;
+    const rowWord = rowsSel > 1 ? `${rowsSel} rows` : 'row';
+    const items = [];
+    if (!colh) {
+      items.push(
+        { label: 'Cut', kbd: 'Ctrl+X', run: () => document.execCommand('cut') },
+        { label: 'Copy', kbd: 'Ctrl+C', run: () => document.execCommand('copy') },
+        { label: 'Paste', kbd: 'Ctrl+V', run: () => navigator.clipboard.readText().then(pasteText, () => toast('Press Ctrl+V to paste')) },
+        '-',
+        { label: 'Insert row above', kbd: 'Ctrl+Shift++', run: () => insertRows(true) },
+        { label: 'Insert row below', run: () => insertRows(false) },
+        { label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
+        { label: 'Clear contents', kbd: 'Del', run: clearSel },
+        '-',
+      );
+    }
+    items.push(
+      { label: `Sort A → Z by ${COLS[c].title === '✓' ? 'Print' : COLS[c].title}`, run: () => sortBy(c, 1) },
+      { label: `Sort Z → A by ${COLS[c].title === '✓' ? 'Print' : COLS[c].title}`, run: () => sortBy(c, -1) },
+      '-',
+      { label: 'Fit column width', run: () => autofit(c), disabled: COLS[c].type === 'bool' },
+      { label: 'Fit all columns', run: fitAll },
+    );
+    showMenu(e.clientX, e.clientY, items);
+  });
+
+  // ---------- find / replace ----------
+  function matches(q, mc) {
+    const out = [];
+    if (!q) return out;
+    const needle = mc ? q : q.toLowerCase();
+    rows().forEach((row, r) => COLS.forEach((col, c) => {
+      if (col.type) return;
+      const s = String(row[col.key] ?? '');
+      if ((mc ? s : s.toLowerCase()).includes(needle)) out.push([r, c]);
+    }));
+    return out;
+  }
+  function findNext(q, mc, dir = 1, includeCurrent = false) {
+    const m = matches(q, mc);
+    if (!m.length) return { n: 0, i: 0 };
+    const L = last();
+    const cur = L.ar * NC + L.ac;
+    let i;
+    if (dir > 0) { i = m.findIndex(([r, c]) => (includeCurrent ? r * NC + c >= cur : r * NC + c > cur)); if (i < 0) i = 0; }
+    else { i = -1; for (let k = m.length - 1; k >= 0; k--) if (m[k][0] * NC + m[k][1] < cur) { i = k; break; } if (i < 0) i = m.length - 1; }
+    const [r, c] = m[i];
+    setSingle(r, c); scrollTo(r, c); drawSel();
+    return { n: m.length, i: i + 1 };
+  }
+  const reFor = (q, mc, g) => new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), (mc ? '' : 'i') + (g ? 'g' : ''));
+  function replaceOne(q, rep, mc) {
+    if (!q) return { n: 0, i: 0 };
+    const L = last();
+    const col = COLS[L.ac];
+    const s = String(value(L.ar, L.ac) ?? '');
+    if (!col.type && rows()[L.ar] && reFor(q, mc).test(s)) {
+      setCells([{ r: L.ar, c: L.ac, v: s.replace(reFor(q, mc), () => rep) }]);
+    }
+    return findNext(q, mc, 1);
+  }
+  function replaceAll(q, rep, mc) {
+    const m = matches(q, mc);
+    if (!m.length) return 0;
+    setCells(m.map(([r, c]) => ({ r, c, v: String(value(r, c)).replace(reFor(q, mc, true), () => rep) })));
+    return m.length;
+  }
+
+  return {
+    render, refresh, selectedRows, fitAll, findNext, replaceOne, replaceAll,
+    insertRows, deleteRows, sortBy: (dir) => sortBy(last().ac, dir),
+    commitEdit: () => endEdit(true, false),
+    focus: () => wrap.focus({ preventScroll: true }),
+    reset() { endEdit(false, false); setSingle(0, 1); wrap.scrollTop = 0; wrap.scrollLeft = 0; },
+    selectRows(list) {
+      if (editing) endEdit(true, false);
+      const rs = [...list].sort((a, b) => a - b);
+      if (!rs.length) return;
+      sel = { ranges: rs.map((r) => ({ ar: r, ac: 1, fr: r, fc: LAST_C })) };
+      scrollTo(rs[0], 1);
+      drawSel();
+    },
+    info() { const L = norm(last()); return { cells: (L.r2 - L.r1 + 1) * (L.c2 - L.c1 + 1) }; },
+  };
+}

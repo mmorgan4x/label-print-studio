@@ -1,0 +1,477 @@
+// App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
+import { COLS, TEMPLATES, FONTS, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow } from './model.js';
+import { state, save, saveNow, onSaveError, newTab, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { createGrid } from './grid.js';
+import { createPreview, printHTML } from './preview.js';
+import { importFile } from './importer.js';
+import { showMenu, toast, openDialog } from './ui.js';
+
+const $ = (s) => document.querySelector(s);
+const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[0];
+
+onSaveError(() => toast('Could not save to this browser (storage full or blocked). Export your lists as CSV.', { ms: 8000 }));
+
+// ---------- changes ----------
+function mutate(fn, { key, rows, noTrim } = {}) {
+  const t = tab();
+  record(t, key);
+  fn(t);
+  if (!noTrim) trimRows(t);
+  afterChange(rows ? new Set(rows) : null);
+}
+function afterChange(changed) {
+  grid.refresh(changed);
+  preview.refresh(changed);
+  updateInfo();
+  save();
+}
+function fullRender() {
+  grid.render();
+  preview.render();
+  syncControls();
+  updateInfo();
+}
+
+// ---------- grid + preview ----------
+const grid = createGrid($('#grid'), {
+  tab,
+  mutate,
+  saved: save,
+  onSelect(set) {
+    preview.highlight(set);
+    updateStatus();
+  },
+});
+const preview = createPreview($('#preview'), {
+  tab,
+  onPick(r) { grid.selectRows([r]); },
+  onEdit(r, el) { grid.selectRows([r]); openEditor(r, el); },
+  setStart(pos) { mutate((t) => { t.start = pos; }); syncControls(); },
+});
+
+function updateStatus() {
+  const n = tab().rows.filter((r) => !isEmptyRow(r)).length;
+  const { cells } = grid.info();
+  $('#gstatus').textContent = `${n} address${n === 1 ? '' : 'es'}${cells > 1 ? ` · ${cells} cells selected` : ''}`;
+}
+function updateInfo() {
+  const t = tab();
+  const L = layout(t);
+  const off = t.rows.filter((r) => r.print === false && !isEmptyRow(r)).length;
+  $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'} · ${L.sheets} sheet${L.sheets === 1 ? '' : 's'}${off ? ` · ${off} unchecked` : ''}`;
+  $('#start').value = L.start + 1;
+  $('#start').max = L.per;
+  $('#start-of').textContent = `of ${L.per}`;
+  $('#btn-undo').disabled = !canUndo(t);
+  $('#btn-redo').disabled = !canRedo(t);
+  updateStatus();
+}
+
+// ---------- tabs ----------
+function uniqueName(name) {
+  const names = new Set(state.tabs.map((t) => t.name));
+  if (!names.has(name)) return name;
+  let i = 2;
+  while (names.has(`${name} (${i})`)) i++;
+  return `${name} (${i})`;
+}
+function nextListName() {
+  let i = 1;
+  while (state.tabs.some((t) => t.name === `List ${i}`)) i++;
+  return `List ${i}`;
+}
+function renderTabs() {
+  $('#tabs').innerHTML = state.tabs.map((t) => `<div class="tab${t.id === state.activeId ? ' active' : ''}" role="tab" aria-selected="${t.id === state.activeId}" data-id="${t.id}" title="${esc(t.name)} — double-click to rename">
+      <span class="tab-name">${esc(t.name)}</span><button class="tab-x" title="Close list" aria-label="Close ${esc(t.name)}">✕</button></div>`).join('') +
+    '<button class="tab-add" title="New list" aria-label="New list">+</button>';
+  $('#tabs .tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function switchTab(id) {
+  grid.commitEdit();
+  closeEditor();
+  state.activeId = id;
+  grid.reset();
+  renderTabs();
+  fullRender();
+  save();
+}
+function addTab(name, rows = []) {
+  const t = newTab(uniqueName(name), rows);
+  state.tabs.push(t);
+  return t;
+}
+function closeTab(id) {
+  const i = state.tabs.findIndex((t) => t.id === id);
+  if (i < 0) return;
+  const [removed] = state.tabs.splice(i, 1);
+  if (!state.tabs.length) state.tabs.push(newTab('List 1'));
+  if (state.activeId === id) state.activeId = state.tabs[Math.min(i, state.tabs.length - 1)].id;
+  switchTab(state.activeId);
+  const isEmpty = !removed.rows.some((r) => !isEmptyRow(r));
+  if (!isEmpty) {
+    toast(`Closed “${removed.name}”`, {
+      action: 'Undo', ms: 9000,
+      run() {
+        // Drop the placeholder list created when the last one closed.
+        if (state.tabs.length === 1 && !state.tabs[0].rows.length && i === 0) state.tabs.length = 0;
+        state.tabs.splice(Math.min(i, state.tabs.length), 0, removed);
+        switchTab(removed.id);
+      },
+    });
+  }
+}
+function renameTab(id) {
+  const el = $(`#tabs .tab[data-id="${id}"] .tab-name`);
+  const t = state.tabs.find((x) => x.id === id);
+  if (!el || !t) return;
+  const inp = document.createElement('input');
+  inp.className = 'tab-rename';
+  inp.value = t.name;
+  el.replaceWith(inp);
+  inp.focus();
+  inp.select();
+  let done = false;
+  const finish = (ok) => {
+    if (done) return;
+    done = true;
+    const v = inp.value.trim();
+    if (ok && v && v !== t.name) { t.name = v; save(); }
+    renderTabs();
+  };
+  inp.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+  });
+  inp.addEventListener('blur', () => finish(true));
+}
+function exportCSV(t) {
+  const m = [['Name', 'Address 1', 'Address 2', 'City', 'State', 'ZIP', 'Copies', 'Print']];
+  for (const r of t.rows) if (!isEmptyRow(r)) m.push([r.name, r.addr1, r.addr2, r.city, r.state, r.zip, r.copies, r.print === false ? 'FALSE' : 'TRUE']);
+  const blob = new Blob(['﻿' + toCSV(m) + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${t.name.replace(/[\\/:*?"<>|]+/g, '_')}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$('#tabs').addEventListener('click', (e) => {
+  if (e.target.closest('.tab-add')) { const t = addTab(nextListName()); switchTab(t.id); return; }
+  const tb = e.target.closest('.tab');
+  if (!tb) return;
+  if (e.target.closest('.tab-x')) { closeTab(tb.dataset.id); return; }
+  if (tb.dataset.id !== state.activeId && !e.target.matches('.tab-rename')) switchTab(tb.dataset.id);
+});
+$('#tabs').addEventListener('dblclick', (e) => {
+  const tb = e.target.closest('.tab');
+  if (tb && !e.target.closest('.tab-x')) renameTab(tb.dataset.id);
+});
+$('#tabs').addEventListener('mousedown', (e) => {
+  const tb = e.target.closest('.tab');
+  if (tb && e.button === 1) { e.preventDefault(); closeTab(tb.dataset.id); }
+});
+$('#tabs').addEventListener('contextmenu', (e) => {
+  const tb = e.target.closest('.tab');
+  if (!tb) return;
+  e.preventDefault();
+  const t = state.tabs.find((x) => x.id === tb.dataset.id);
+  showMenu(e.clientX, e.clientY, [
+    { label: 'Rename', run: () => renameTab(t.id) },
+    { label: 'Duplicate', run: () => { const c = structuredClone(t); c.id = uid(); c.name = uniqueName(`${t.name} copy`); c.rows.forEach((r) => { r.id = uid(); }); state.tabs.splice(state.tabs.indexOf(t) + 1, 0, c); switchTab(c.id); } },
+    { label: 'Export CSV', run: () => exportCSV(t) },
+    '-',
+    { label: 'Close', run: () => closeTab(t.id) },
+  ]);
+});
+
+// ---------- grid toolbar ----------
+function doUndo() { grid.commitEdit(); if (undo(tab())) { fullRender(); save(); } }
+function doRedo() { grid.commitEdit(); if (redo(tab())) { fullRender(); save(); } }
+$('#btn-undo').addEventListener('click', doUndo);
+$('#btn-redo').addEventListener('click', doRedo);
+$('#btn-row-add').addEventListener('click', () => { grid.insertRows(true); grid.focus(); });
+$('#btn-row-del').addEventListener('click', () => { grid.deleteRows(); grid.focus(); });
+$('#btn-sort-az').addEventListener('click', () => { grid.sortBy(1); grid.focus(); });
+$('#btn-sort-za').addEventListener('click', () => { grid.sortBy(-1); grid.focus(); });
+$('#btn-fit').addEventListener('click', () => { grid.fitAll(); grid.focus(); });
+$('#btn-find').addEventListener('click', () => openFind(false));
+$('#btn-export').addEventListener('click', () => exportCSV(tab()));
+
+// ---------- find / replace ----------
+const fq = $('#f-q'), fr = $('#f-r'), fmc = $('#f-mc'), fn = $('#f-n');
+function openFind(replace) {
+  grid.commitEdit();
+  $('#findbar').hidden = false;
+  const inp = replace ? fr : fq;
+  inp.focus();
+  inp.select();
+}
+function closeFind() { $('#findbar').hidden = true; fn.textContent = ''; grid.focus(); }
+const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i} of ${res.n}` : 'No matches') : ''; };
+fq.addEventListener('input', () => showN(grid.findNext(fq.value, fmc.checked, 1, true)));
+fmc.addEventListener('change', () => showN(grid.findNext(fq.value, fmc.checked, 1, true)));
+$('#f-next').addEventListener('click', () => showN(grid.findNext(fq.value, fmc.checked, 1)));
+$('#f-prev').addEventListener('click', () => showN(grid.findNext(fq.value, fmc.checked, -1)));
+$('#f-rep').addEventListener('click', () => showN(grid.replaceOne(fq.value, fr.value, fmc.checked)));
+$('#f-all').addEventListener('click', () => {
+  const n = grid.replaceAll(fq.value, fr.value, fmc.checked);
+  fn.textContent = n ? `Replaced ${n}` : 'No matches';
+});
+$('#f-x').addEventListener('click', closeFind);
+$('#findbar').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (e.target === fr) showN(grid.replaceOne(fq.value, fr.value, fmc.checked));
+    else showN(grid.findNext(fq.value, fmc.checked, e.shiftKey ? -1 : 1));
+  }
+});
+
+// ---------- style + template ----------
+$('#tpl').innerHTML = Object.values(TEMPLATES).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+$('#font').innerHTML = Object.keys(FONTS).map((f) => `<option style="font-family:${esc(FONTS[f])}">${esc(f)}</option>`).join('');
+function syncControls() {
+  const t = tab(), s = t.style;
+  $('#tpl').value = tmpl(t.template).id;
+  $('#font').value = s.font;
+  $('#size').value = s.size;
+  document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
+  $('#vcenter').checked = s.vcenter;
+  $('#bold').checked = s.boldFirst;
+}
+function setStyle(k, v) { tab().style[k] = v; preview.render(); syncControls(); save(); }
+$('#font').addEventListener('change', (e) => setStyle('font', e.target.value));
+$('#size').addEventListener('change', (e) => {
+  const v = Math.min(24, Math.max(6, Math.round(parseFloat(e.target.value) * 2) / 2 || 11));
+  setStyle('size', v);
+});
+$('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
+$('#vcenter').addEventListener('change', (e) => setStyle('vcenter', e.target.checked));
+$('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
+$('#tpl').addEventListener('change', (e) => { tab().template = e.target.value; tab().start = Math.min(tab().start, perSheet(tmpl(e.target.value)) - 1); preview.render(); updateInfo(); save(); });
+$('#start').addEventListener('change', (e) => {
+  const per = perSheet(tmpl(tab().template));
+  const v = Math.min(per, Math.max(1, parseInt(e.target.value, 10) || 1)) - 1;
+  if (v !== tab().start) mutate((t) => { t.start = v; }); else updateInfo();
+});
+
+// ---------- label editor popover ----------
+let pop = null;
+function openEditor(r, anchor) {
+  closeEditor();
+  const t = tab();
+  const row = t.rows[r];
+  if (!row) return;
+  const id = row.id;
+  const el = document.createElement('div');
+  el.className = 'pop';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Edit label');
+  const f = (k, label, cls = '', extra = '') => `<label class="${cls}"><span>${label}</span><input data-k="${k}" value="${esc(row[k])}" ${extra} spellcheck="false" autocomplete="off"></label>`;
+  el.innerHTML = `<div class="pop-grid">
+      ${f('name', 'Name', 'full')}${f('addr1', 'Address 1', 'full')}${f('addr2', 'Address 2', 'full')}
+      ${f('city', 'City', 'c-city')}${f('state', 'State', 'c-st', 'maxlength="20"')}${f('zip', 'ZIP', 'c-zip')}${f('copies', 'Copies', 'c-cp', 'inputmode="numeric" placeholder="1"')}
+    </div>
+    <div class="pop-foot"><span class="muted small">Changes apply as you type</span><button class="btn primary sm">Done</button></div>`;
+  document.body.appendChild(el);
+  const a = anchor.getBoundingClientRect();
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let x = a.left - w - 10;
+  if (x < 8) x = Math.min(a.right + 10, innerWidth - w - 8);
+  const y = Math.max(8, Math.min(a.top - 12, innerHeight - h - 8));
+  Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
+  el.addEventListener('input', (e) => {
+    const k = e.target.dataset.k;
+    const col = COLS.find((c) => c.key === k);
+    const v = coerce(col, e.target.value, false);
+    e.target.classList.toggle('bad', v === null);
+    if (v === null) return;
+    if (k === 'state' && v !== e.target.value) e.target.value = v;
+    const idx = tab().rows.findIndex((x) => x.id === id);
+    if (idx < 0) return;
+    mutate((tt) => { tt.rows[idx][k] = v; }, { key: `pop:${id}`, rows: [idx], noTrim: true });
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); closeEditor(true); }
+  });
+  el.querySelector('.pop-foot button').addEventListener('click', () => closeEditor(true));
+  pop = { el, id };
+  el.querySelector('input').focus();
+}
+function closeEditor(refocus) {
+  if (!pop) return;
+  pop.el.remove();
+  pop = null;
+  const t = tab();
+  breakCoalesce(t);
+  const n = t.rows.length;
+  trimRows(t);
+  if (t.rows.length !== n) { grid.render(); preview.render(); updateInfo(); save(); }
+  if (refocus) $('#preview').focus({ preventScroll: true });
+}
+document.addEventListener('mousedown', (e) => { if (pop && !pop.el.contains(e.target)) closeEditor(false); });
+
+// ---------- printing ----------
+const printRoot = $('#print-root');
+let printing = false;
+function preparePrint(test) {
+  printRoot.innerHTML = printHTML(tab(), test);
+  printing = true;
+}
+window.addEventListener('beforeprint', () => { grid.commitEdit(); if (!printing) preparePrint(false); });
+window.addEventListener('afterprint', () => { printing = false; printRoot.innerHTML = ''; });
+function doPrint(test) {
+  grid.commitEdit();
+  closeEditor(false);
+  if (!test && !layout(tab()).labels.length) { toast('Nothing to print yet. Add some addresses first.'); return; }
+  const go = () => { preparePrint(test); window.print(); };
+  if (state.printHintOff) { go(); return; }
+  openDialog({
+    title: test ? 'Print a test page' : 'Before you print',
+    body: `<ol class="checklist">
+        <li>Paper size: <b>Letter</b></li>
+        <li>Scale: <b>100%</b> / <b>Actual size</b> (not “Fit to page”)</li>
+        <li>Margins: <b>None</b> or <b>Default</b></li>
+        <li>Headers and footers: <b>off</b></li>
+      </ol>
+      <p class="muted">${test ? 'Print on plain paper, then hold it against a label sheet up to the light. The boxes should line up with the labels.' : 'Tip: print the <b>Test page</b> on plain paper first to check alignment.'}</p>
+      <label class="chk"><input type="checkbox" class="hint-off"> Don’t show this again</label>`,
+    buttons: [{ label: 'Cancel', value: 'cancel' }, { label: test ? 'Print test page' : 'Print', value: 'ok', primary: true }],
+    onClose(v, dlg) {
+      if (v !== 'ok') return;
+      if (dlg.querySelector('.hint-off').checked) { state.printHintOff = true; save(); }
+      setTimeout(go, 60);
+    },
+  });
+}
+$('#btn-print').addEventListener('click', () => doPrint(false));
+$('#btn-test').addEventListener('click', () => doPrint(true));
+
+// ---------- import ----------
+const fileInput = $('#file');
+$('#btn-import').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => { importFiles([...fileInput.files]); fileInput.value = ''; });
+async function importFiles(files) {
+  grid.commitEdit();
+  closeEditor(false);
+  let first = null, total = 0, lists = 0;
+  for (const f of files) {
+    const res = await importFile(f);
+    for (const { name, rows } of res) {
+      const cur = tab();
+      let t;
+      if (!first && !cur.rows.some((r) => !isEmptyRow(r)) && /^List \d+$/.test(cur.name)) {
+        t = cur; // reuse an empty, unnamed list
+        record(t);
+        t.name = uniqueName(name);
+        t.rows = rows;
+      } else t = addTab(name, rows);
+      first ||= t;
+      total += rows.length;
+      lists++;
+    }
+  }
+  if (!first) return;
+  switchTab(first.id);
+  grid.fitAll();
+  toast(`Imported ${total} address${total === 1 ? '' : 'es'}${lists > 1 ? ` into ${lists} lists` : ''}`);
+}
+document.addEventListener('dragover', (e) => {
+  if (![...e.dataTransfer.types].includes('Files')) return;
+  e.preventDefault();
+  document.body.classList.add('dropping');
+});
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+document.addEventListener('drop', (e) => {
+  document.body.classList.remove('dropping');
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  importFiles([...e.dataTransfer.files]);
+});
+
+// ---------- theme ----------
+const mq = matchMedia('(prefers-color-scheme: dark)');
+const THEME_ICONS = {
+  system: '<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>',
+  dark: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>',
+};
+function applyTheme() {
+  const m = state.theme;
+  const dark = m === 'dark' || (m === 'system' && mq.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const b = $('#btn-theme');
+  b.innerHTML = THEME_ICONS[m];
+  b.title = `Theme: ${m[0].toUpperCase() + m.slice(1)} (click to change)`;
+}
+$('#btn-theme').addEventListener('click', () => {
+  state.theme = { system: 'light', light: 'dark', dark: 'system' }[state.theme] || 'system';
+  applyTheme();
+  save();
+});
+mq.addEventListener('change', applyTheme);
+
+// ---------- help ----------
+const SHORTCUTS = [
+  ['Move', 'Arrows · Tab / Shift+Tab · Enter / Shift+Enter'],
+  ['Jump to edge of data', 'Ctrl+Arrow'],
+  ['Row start / end · first / last cell', 'Home / End · Ctrl+Home / Ctrl+End'],
+  ['Page up / down', 'PgUp / PgDn'],
+  ['Extend selection', 'Shift+Arrow · Shift+click · drag'],
+  ['Add a separate range', 'Ctrl+click'],
+  ['Select all · row · column', 'Ctrl+A · Shift+Space · Ctrl+Space'],
+  ['Edit cell', 'F2 · double-click · just start typing'],
+  ['Cancel edit', 'Esc'],
+  ['Clear', 'Delete'],
+  ['Cut · copy · paste', 'Ctrl+X · Ctrl+C · Ctrl+V (works with Excel / Sheets)'],
+  ['Fill down · fill right', 'Ctrl+D · Ctrl+R · drag the fill handle'],
+  ['Insert row · delete rows', 'Ctrl+Shift++ · Ctrl+−'],
+  ['Toggle print checkbox', 'Space (in the ✓ column)'],
+  ['Undo · redo', 'Ctrl+Z · Ctrl+Y'],
+  ['Find · replace', 'Ctrl+F · Ctrl+H'],
+  ['Fit a column', 'Double-click the header border'],
+  ['Preview: select · edit label', 'Click · double-click or Enter (arrows move)'],
+  ['Preview: start on a used sheet', 'Right-click a label spot → Start printing here'],
+  ['Import · print', 'Ctrl+O · Ctrl+P'],
+];
+$('#btn-help').addEventListener('click', () => openDialog({
+  title: 'Keyboard shortcuts',
+  body: `<table class="keys">${SHORTCUTS.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`,
+  buttons: [{ label: 'Close', value: 'ok', primary: true }],
+}));
+
+// ---------- global keys ----------
+document.addEventListener('keydown', (e) => {
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (!ctrl || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (document.querySelector('dialog[open]')) return;
+  if (k === 'p') { e.preventDefault(); doPrint(false); return; }
+  if (k === 'o') { e.preventDefault(); fileInput.click(); return; }
+  if (k === 'f' || k === 'h') { e.preventDefault(); openFind(k === 'h'); return; }
+  if (e.target.matches('input, textarea, select')) return;
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); }
+});
+
+// ---------- splitter ----------
+const main = $('#main');
+const applySplit = () => main.style.setProperty('--split', `${(state.split * 100).toFixed(2)}%`);
+$('#splitter').addEventListener('pointerdown', (e) => {
+  const sp = e.currentTarget;
+  sp.setPointerCapture(e.pointerId);
+  const rc = main.getBoundingClientRect();
+  const move = (ev) => { state.split = Math.min(0.8, Math.max(0.25, (ev.clientX - rc.left) / rc.width)); applySplit(); };
+  const up = () => { sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up); save(); };
+  sp.addEventListener('pointermove', move);
+  sp.addEventListener('pointerup', up);
+});
+
+// ---------- start ----------
+applyTheme();
+applySplit();
+renderTabs();
+fullRender();
+grid.focus();
+window.addEventListener('pagehide', saveNow);

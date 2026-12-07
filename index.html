@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label Print Studio</title>
+<meta name="description" content="Print address labels on Avery 5160 sheets. Type, paste or import addresses from CSV or Excel. Free, runs entirely in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='6' width='26' height='20' rx='4' fill='%231a73e8'/%3E%3Crect x='8' y='12' width='12' height='2.5' rx='1.2' fill='white'/%3E%3Crect x='8' y='17' width='16' height='2.5' rx='1.2' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<script>
+  // Set the theme before first paint to avoid a flash.
+  try {
+    var s = JSON.parse(localStorage.getItem('label-print-studio:v1') || '{}');
+    var m = s.theme || 'system';
+    var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  } catch (e) {}
+</script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="26" height="20" rx="4" fill="var(--accent)"/><rect x="8" y="12" width="12" height="2.5" rx="1.2" fill="#fff"/><rect x="8" y="17" width="16" height="2.5" rx="1.2" fill="#fff"/></svg>
+    <span>Label Print Studio</span>
+  </div>
+  <label class="tpl"><span class="muted">Sheet</span> <select id="tpl" aria-label="Label sheet"></select></label>
+  <div class="spacer"></div>
+  <button id="btn-import" class="btn" title="Import CSV or Excel (Ctrl+O)">
+    <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Import</button>
+  <button id="btn-test" class="btn" title="Print label outlines on plain paper to check alignment">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.5"/></svg>Test page</button>
+  <button id="btn-print" class="btn primary" title="Print (Ctrl+P)">
+    <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button>
+  <button id="btn-help" class="icon-btn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
+    <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+  <button id="btn-theme" class="icon-btn" aria-label="Theme"></button>
+  <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods" multiple hidden>
+</header>
+
+<main id="main">
+  <section class="pane left" aria-label="Address lists">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="toolbar">
+      <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg></button>
+      <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg></button>
+      <span class="tb-sep"></span>
+      <button id="btn-row-add" class="tb" title="Insert row above (Ctrl+Shift++)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Row</button>
+      <button id="btn-row-del" class="tb" title="Delete selected rows (Ctrl+−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Row</button>
+      <span class="tb-sep"></span>
+      <button id="btn-sort-az" class="tb" title="Sort by the selected column, A to Z">A→Z</button>
+      <button id="btn-sort-za" class="tb" title="Sort by the selected column, Z to A">Z→A</button>
+      <span class="tb-sep"></span>
+      <button id="btn-fit" class="tb" title="Fit all columns to their contents"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Fit columns</button>
+      <button id="btn-find" class="tb" title="Find and replace (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Find</button>
+      <span class="spacer"></span>
+      <button id="btn-export" class="tb" title="Download this list as CSV"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>CSV</button>
+    </div>
+    <div class="findbar" id="findbar" hidden>
+      <input id="f-q" placeholder="Find" aria-label="Find">
+      <input id="f-r" placeholder="Replace with" aria-label="Replace with">
+      <label class="chk" title="Match case"><input type="checkbox" id="f-mc">Aa</label>
+      <span id="f-n" class="muted small"></span>
+      <span class="spacer"></span>
+      <button id="f-prev" class="tb" title="Previous (Shift+Enter)" aria-label="Previous">↑</button>
+      <button id="f-next" class="tb" title="Next (Enter)" aria-label="Next">↓</button>
+      <button id="f-rep" class="tb">Replace</button>
+      <button id="f-all" class="tb">All</button>
+      <button id="f-x" class="tb" title="Close (Esc)" aria-label="Close find">✕</button>
+    </div>
+    <div class="grid-wrap" id="grid" role="grid" aria-label="Addresses"></div>
+    <div class="status" id="gstatus"></div>
+  </section>
+
+  <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+  <section class="pane right" aria-label="Sheet preview">
+    <div class="toolbar">
+      <select id="font" aria-label="Font" title="Font"></select>
+      <label class="num" title="Font size (pt). Long lines shrink to fit automatically."><input id="size" type="number" min="6" max="24" step="0.5" aria-label="Font size">pt</label>
+      <div class="seg" id="align" role="group" aria-label="Alignment">
+        <button data-v="left" title="Align left" aria-label="Align left"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 10h12M3 14h18M3 18h12"/></svg></button>
+        <button data-v="center" title="Center" aria-label="Center"><svg viewBox="0 0 24 24"><path d="M3 6h18M6 10h12M3 14h18M6 18h12"/></svg></button>
+      </div>
+      <label class="chk"><input type="checkbox" id="vcenter">Center vertically</label>
+      <label class="chk"><input type="checkbox" id="bold">Bold name</label>
+    </div>
+    <div class="subbar">
+      <label class="num" title="Skip labels already used on a partly used sheet">Start at label <input id="start" type="number" min="1" max="30" aria-label="Start at label"> <span id="start-of" class="muted"></span></label>
+      <span class="spacer"></span>
+      <span id="totals" class="muted"></span>
+    </div>
+    <div class="preview" id="preview" aria-label="Preview"></div>
+  </section>
+</main>
+
+<div class="drop-hint" aria-hidden="true">Drop a CSV or Excel file to import</div>
+<div id="print-root"></div>
+</body>
+</html>
