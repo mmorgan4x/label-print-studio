@@ -1,6 +1,6 @@
 // Output views on the right: Mailing labels (preview.js), Email list and Phone list.
 // All views use the included (checked) contacts of the tabs in scope.
-import { toCSV, isEmptyRow, esc } from './model.js';
+import { isEmptyRow, esc } from './model.js';
 import { colOfRole, resolveToken, fieldValue } from './fields.js';
 
 const EMAIL_RE = /[^\s<>,;:"'()[\]]+@[^\s<>,;:"'()[\]]+\.[^\s<>,;:"'()[\]]+/g;
@@ -55,14 +55,6 @@ const nameAddr = (name, email) => {
 };
 const SEP = { ';': '; ', ',': ', ', '\n': '\n' };
 
-function download(name, matrix) {
-  const blob = new Blob(['\uFEFF' + toCSV(matrix) + '\r\n'], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 export function createOutputs({ state, save, toast, tabs: scoped }) {
   const $ = (s) => document.querySelector(s);
@@ -141,24 +133,12 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
     if (href.length > 2000) toast('Long list: some mail apps cut it off. If people are missing, use Copy instead.', { ms: 8000 });
     location.href = href;
   });
-  function exportEmails() {
-    const { list } = collectEmails(scoped(), state.email.col);
-    if (!list.length) { toast('No emails yet'); return; }
-    download('email-list.csv', [['Name', 'Email'], ...list.map((x) => [x.name, x.email])]);
-  }
-  $('#em-csv').addEventListener('click', exportEmails);
 
   // Phone controls
   $('#ph-sep').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.phone.sep = b.dataset.v; renderPhone(); save(); } });
   $('#ph-names').addEventListener('change', (e) => { state.phone.names = e.target.checked; renderPhone(); save(); });
   $('#ph-copy').addEventListener('click', () => copy(phoneText(), plural(collectPhones(scoped(), state.phone.col).list.length, 'number')));
-  function exportPhones() {
-    const { list } = collectPhones(scoped(), state.phone.col);
-    if (!list.length) { toast('No phone numbers yet'); return; }
-    download('phone-list.csv', [['Name', 'Phone'], ...list.map((x) => [x.name, x.phone])]);
-  }
-  $('#ph-csv').addEventListener('click', exportPhones);
 
   show(state.view);
-  return { refresh, show, exportEmails, exportPhones };
+  return { refresh, show };
 }

@@ -686,11 +686,7 @@ $('#btn-file').addEventListener('click', (e) => {
     '-',
     { label: 'Import CSV or Excel…', run: () => fileInput.click() },
     '-',
-    { label: 'Export', submenu: [
-      { label: `“${tab().name}” as CSV`, run: () => exportCSV(tab()) },
-      { label: 'Email list as CSV', run: outputs.exportEmails },
-      { label: 'Phone list as CSV', run: outputs.exportPhones },
-    ] },
+    { label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
     '-',
     { label: `Clear “${tab().name}”…`, run: () => confirmClearTab(tab()) },
     { label: 'Reset', danger: true, submenu: [
