@@ -56,7 +56,10 @@ export const state = load();
 let timer = null;
 let onError = () => {};
 export const onSaveError = (fn) => { onError = fn; };
+const changeListeners = [];
+export const onChange = (fn) => changeListeners.push(fn);
 export function save() {
+  for (const fn of changeListeners) fn();
   clearTimeout(timer);
   timer = setTimeout(saveNow, 250);
 }

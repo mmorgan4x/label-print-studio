@@ -1,7 +1,8 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
 import { COLS, TEMPLATES, FONTS, fontStack, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
 import { createOutputs } from './outputs.js';
-import { state, save, saveNow, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { buildWorkbook, readWorkspace } from './workspace.js';
+import { state, save, saveNow, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, looksLikeHeader, mapPasted } from './importer.js';
@@ -473,6 +474,125 @@ $('#btn-print-more').addEventListener('click', (e) => {
   ]);
 });
 
+// ---------- save / open workspace (.xlsx) ----------
+let fileHandle = null; // File System Access handle (Chrome/Edge) for Ctrl+S to the same file
+let fileName = '';
+let savedSig = null;
+const XLSX_TYPE = { description: 'Excel workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } };
+const sigOf = () => JSON.stringify([state.tabs.map((t) => [t.name, t.rows.filter((r) => !isEmptyRow(r))]), state.out]);
+let titleRaf = 0;
+function updateFileTitle() {
+  cancelAnimationFrame(titleRaf);
+  titleRaf = requestAnimationFrame(() => {
+    const dirty = fileName && sigOf() !== savedSig;
+    $('#file-name').innerHTML = fileName ? `${esc(fileName)}${dirty ? '<span class="dot" title="Unsaved changes">●</span>' : ''}` : '';
+    document.title = fileName ? `${dirty ? '• ' : ''}${fileName} · Label Print Studio` : 'Label Print Studio';
+  });
+}
+onChange(updateFileTitle);
+function markSaved(name) { fileName = name; savedSig = sigOf(); updateFileTitle(); }
+
+async function saveFile(saveAs) {
+  grid.commitEdit();
+  let data;
+  try { data = await buildWorkbook(state); } catch (e) { toast(`Couldn't create the file: ${e.message}`); return; }
+  if ('showSaveFilePicker' in window) {
+    try {
+      if (!fileHandle || saveAs) {
+        fileHandle = await window.showSaveFilePicker({ suggestedName: fileName || 'contacts.xlsx', types: [XLSX_TYPE] });
+      }
+      const w = await fileHandle.createWritable();
+      await w.write(data);
+      await w.close();
+      markSaved(fileHandle.name);
+      toast(`Saved ${fileHandle.name}`);
+    } catch (e) {
+      if (e.name !== 'AbortError') toast(`Couldn't save: ${e.message}`, { ms: 7000 });
+    }
+    return;
+  }
+  // Other browsers: download a copy.
+  const name = fileName || 'contacts.xlsx';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: Object.keys(XLSX_TYPE.accept)[0] }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  markSaved(name);
+  toast(`Downloaded ${name}`);
+}
+
+async function openFile() {
+  if ('showOpenFilePicker' in window) {
+    try {
+      const [h] = await window.showOpenFilePicker({ types: [XLSX_TYPE, { description: 'CSV', accept: { 'text/csv': ['.csv', '.tsv', '.txt'] } }], excludeAcceptAllOption: false });
+      const file = await h.getFile();
+      if (await openWorkspace(file, h)) return;
+      importFiles([file]);
+    } catch (e) { if (e.name !== 'AbortError') toast(`Couldn't open: ${e.message}`); }
+    return;
+  }
+  fileInput.click();
+}
+
+// Opens a saved workspace file; returns false if the file isn't one (so it's imported instead).
+async function openWorkspace(file, handle) {
+  let ws;
+  try { ws = await readWorkspace(file); } catch { ws = null; }
+  if (!ws) return false;
+  grid.commitEdit();
+  closeEditor(false);
+  const hasData = state.tabs.some((t) => t.rows.some((r) => !isEmptyRow(r)));
+  const apply = (mode) => {
+    if (mode === 'replace') {
+      const prev = { tabs: state.tabs, activeId: state.activeId, out: state.out, email: state.email, phone: state.phone, fileHandle, fileName, savedSig };
+      state.tabs = ws.tabs.length ? ws.tabs : [newTab('List 1')];
+      state.activeId = state.tabs[Math.min(ws.settings.active || 0, state.tabs.length - 1)].id;
+      if (ws.settings.out) state.out = { ...state.out, ...ws.settings.out, style: { ...state.out.style, ...(ws.settings.out.style || {}) } };
+      if (ws.settings.email) state.email = { ...state.email, ...ws.settings.email };
+      if (ws.settings.phone) state.phone = { ...state.phone, ...ws.settings.phone };
+      fileHandle = handle || null;
+      switchTab(state.activeId);
+      markSaved(file.name);
+      if (hasData) {
+        toast(`Opened ${file.name}`, {
+          action: 'Undo', ms: 9000,
+          run() {
+            Object.assign(state, { tabs: prev.tabs, activeId: prev.activeId, out: prev.out, email: prev.email, phone: prev.phone });
+            ({ fileHandle, fileName, savedSig } = prev);
+            switchTab(state.activeId);
+            updateFileTitle();
+          },
+        });
+      } else toast(`Opened ${file.name}`);
+    } else {
+      for (const t of ws.tabs) { t.name = uniqueName(t.name); state.tabs.push(t); }
+      if (ws.tabs.length) switchTab(ws.tabs[0].id);
+      toast(`Added ${ws.tabs.length} list${ws.tabs.length === 1 ? '' : 's'} from ${file.name}`);
+    }
+    save();
+  };
+  if (!hasData) { apply('replace'); return true; }
+  openDialog({
+    title: `Open ${file.name}`,
+    body: `<p>Replace your current lists with the ${ws.tabs.length} list${ws.tabs.length === 1 ? '' : 's'} in this file, or add them as new tabs?</p>`,
+    buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Add as new tabs', value: 'add' }, { label: 'Replace', value: 'replace', primary: true }],
+    onClose(v) { if (v === 'replace' || v === 'add') apply(v); },
+  });
+  return true;
+}
+
+$('#btn-file').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  showMenu(r.left, r.bottom + 4, [
+    { label: 'Open…', kbd: 'Ctrl+O', run: openFile },
+    { label: 'Save', kbd: 'Ctrl+S', run: () => saveFile(false) },
+    { label: 'Save as…', kbd: 'Ctrl+Shift+S', run: () => saveFile(true) },
+    '-',
+    { label: 'Import CSV or Excel…', run: () => fileInput.click() },
+  ]);
+});
+
 // ---------- import ----------
 const fileInput = $('#file');
 $('#btn-import').addEventListener('click', () => fileInput.click());
@@ -482,6 +602,7 @@ async function importFiles(files) {
   closeEditor(false);
   let first = null, total = 0, lists = 0;
   for (const f of files) {
+    if (await openWorkspace(f, null)) continue; // a file saved by this app
     const res = await importFile(f);
     for (const { name, rows } of res) {
       const cur = tab();
@@ -500,7 +621,7 @@ async function importFiles(files) {
   if (!first) return;
   switchTab(first.id);
   grid.fitAll();
-  toast(`Imported ${total} address${total === 1 ? '' : 'es'}${lists > 1 ? ` into ${lists} lists` : ''}`);
+  toast(`Imported ${total} contact${total === 1 ? '' : 's'}${lists > 1 ? ` into ${lists} lists` : ''}`);
 }
 document.addEventListener('dragover', (e) => {
   if (![...e.dataTransfer.types].includes('Files')) return;
@@ -611,7 +732,8 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (document.querySelector('dialog[open]')) return;
   if (k === 'p') { e.preventDefault(); doPrint(false); return; }
-  if (k === 'o') { e.preventDefault(); fileInput.click(); return; }
+  if (k === 'o') { e.preventDefault(); openFile(); return; }
+  if (k === 's') { e.preventDefault(); saveFile(e.shiftKey); return; }
   if (k === 'f' || k === 'h') { e.preventDefault(); openFind(k === 'h'); return; }
   if (e.target.matches('input, textarea, select')) return;
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }

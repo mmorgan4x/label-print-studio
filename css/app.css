@@ -83,6 +83,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 .p-item.active { background: var(--hover); }
 .p-item.cur::before { content: ""; position: absolute; left: 10px; top: 12px; width: 4px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
+.file-btn svg { width: 14px; height: 14px; color: var(--muted); }
+#file-name .dot { color: var(--accent); margin-left: 4px; }
 .help-btn {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin-left: 4px;
   border: 1.5px solid var(--border); border-radius: 50%; background: var(--panel); color: var(--muted);

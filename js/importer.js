@@ -32,7 +32,7 @@ const normH = (s) => String(s).toLowerCase().replace(/[^a-z0-9/ ]/g, ' ').replac
 const colName = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 
 let xlsxLoading = null;
-function loadXLSX() {
+export function loadXLSX() {
   if (window.XLSX) return Promise.resolve();
   xlsxLoading ||= new Promise((res, rej) => {
     const s = document.createElement('script');
