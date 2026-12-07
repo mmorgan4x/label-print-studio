@@ -866,12 +866,9 @@ export function createGrid(root, api) {
       );
     }
     if (isCol) {
-      items.push(
-        { label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) },
-        { label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) },
-        '-',
-        { label: 'Fit column width', run: () => autofit(c) },
-      );
+      // Sorting lives on the column header (its sort button and this menu), not on cell menus.
+      if (colh) items.push({ label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) }, { label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) }, '-');
+      items.push({ label: 'Fit column width', run: () => autofit(c) });
     }
     items.push({ label: 'Fit all columns', run: fitAll });
     showMenu(e.clientX, e.clientY, items);

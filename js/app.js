@@ -264,9 +264,6 @@ $('#btn-undo').addEventListener('click', doUndo);
 $('#btn-redo').addEventListener('click', doRedo);
 $('#btn-row-add').addEventListener('click', () => { grid.insertRows(true); grid.focus(); });
 $('#btn-row-del').addEventListener('click', () => { grid.deleteRows(); grid.focus(); });
-$('#btn-sort-az').addEventListener('click', () => { grid.sortBy(1); grid.focus(); });
-// (the output pane re-renders through afterChange)
-$('#btn-sort-za').addEventListener('click', () => { grid.sortBy(-1); grid.focus(); });
 $('#btn-fit').addEventListener('click', () => { grid.fitAll(); grid.focus(); });
 $('#btn-find').addEventListener('click', () => openFind(false));
 
