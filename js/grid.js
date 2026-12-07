@@ -171,12 +171,15 @@ export function createGrid(root, api) {
     for (const el of prevHl) el.classList.remove('hl', 'hlf');
     prevHl = [];
     const full = new Set(); // headers of whole selected rows/columns get the stronger (blue) highlight
+    const merged = sel.ranges.length > 1 && drawUnion();
     sel.ranges.forEach((g, i) => {
       const { r1, r2, c1, c2 } = norm(g);
-      const d = document.createElement('div');
-      d.className = `g-rng${i === sel.ranges.length - 1 ? ' main' : ''}`;
-      Object.assign(d.style, { left: `${colX(c1)}px`, top: `${HEAD_H + r1 * ROW_H}px`, width: `${colX(c2 + 1) - colX(c1)}px`, height: `${(r2 - r1 + 1) * ROW_H}px` });
-      ovl.appendChild(d);
+      if (!merged) {
+        const d = document.createElement('div');
+        d.className = `g-rng${i === sel.ranges.length - 1 ? ' main' : ''}`;
+        Object.assign(d.style, { left: `${colX(c1)}px`, top: `${HEAD_H + r1 * ROW_H}px`, width: `${colX(c2 + 1) - colX(c1)}px`, height: `${(r2 - r1 + 1) * ROW_H}px` });
+        ovl.appendChild(d);
+      }
       for (let c = c1; c <= c2; c++) { const el = head.children[c + 2]; prevHl.push(el); if (g.wc) full.add(el); }
       const rEnd = Math.min(r2, r1 + 2000);
       for (let r = r1; r <= rEnd; r++) if (body.children[r]) { const el = body.children[r].children[1]; prevHl.push(el); if (g.wr) full.add(el); }
@@ -197,6 +200,54 @@ export function createGrid(root, api) {
     for (const el of prevHl) el?.classList.add(full.has(el) ? 'hlf' : 'hl');
     prevHl = prevHl.filter(Boolean);
     if (notify) api.onSelect(selectedRows());
+  }
+
+  // Several selections: shade their union once and outline only its outer edges, so touching or
+  // overlapping selections share one border (like a single shape).
+  function drawUnion() {
+    const ns = sel.ranges.map(norm);
+    const R1 = Math.min(...ns.map((n) => n.r1)), R2 = Math.max(...ns.map((n) => n.r2));
+    if (R2 - R1 > 3000) return false; // very tall selections: fall back to plain boxes
+    const W = DC();
+    const on = (r, c) => r >= R1 && r <= R2 && c >= 0 && c < W && grid[(r - R1) * W + c] === 1;
+    const grid = new Uint8Array((R2 - R1 + 1) * W);
+    for (const n of ns) for (let r = n.r1; r <= n.r2; r++) grid.fill(1, (r - R1) * W + n.c1, (r - R1) * W + n.c2 + 1);
+    const y = (r) => HEAD_H + r * ROW_H;
+    let fill = '', edge = '';
+    for (let r = R1; r <= R2; r++) {
+      for (let c = 0; c < W;) {
+        if (!on(r, c)) { c++; continue; }
+        let e = c; while (on(r, e + 1)) e++;
+        fill += `M${colX(c)} ${y(r)}H${colX(e + 1)}V${y(r + 1)}H${colX(c)}Z`;
+        c = e + 1;
+      }
+      // Horizontal edges: top of cells whose upper neighbor is off, bottom likewise; merged into runs.
+      for (const [dr, yy] of [[-1, y(r)], [1, y(r + 1)]]) {
+        for (let c = 0; c < W;) {
+          if (!(on(r, c) && !on(r + dr, c))) { c++; continue; }
+          let e = c; while (on(r, e + 1) && !on(r + dr, e + 1)) e++;
+          edge += `M${colX(c)} ${yy + 0.5 * -dr}H${colX(e + 1)}`;
+          c = e + 1;
+        }
+      }
+    }
+    for (let c = 0; c < W; c++) {
+      for (const [dc, xx] of [[-1, colX(c)], [1, colX(c + 1)]]) {
+        for (let r = R1; r <= R2;) {
+          if (!(on(r, c) && !on(r, c + dc))) { r++; continue; }
+          let e = r; while (on(e + 1, c) && !on(e + 1, c + dc)) e++;
+          edge += `M${xx + 0.5 * -dc} ${y(r)}V${y(e + 1)}`;
+          r = e + 1;
+        }
+      }
+    }
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'g-union');
+    svg.setAttribute('width', totalW());
+    svg.setAttribute('height', HEAD_H + nDisplay() * ROW_H);
+    svg.innerHTML = `<path class="u-fill" d="${fill}"/><path class="u-edge" d="${edge}"/>`;
+    ovl.appendChild(svg);
+    return true;
   }
 
   function selectedRows() {

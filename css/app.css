@@ -356,6 +356,9 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .grid-wrap.nosel .g-ovl { display: none; }
 .g-rng { position: absolute; background: var(--sel-fill); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
 .g-act { position: absolute; border: 2px solid var(--accent); }
+.g-union { position: absolute; left: 0; top: 0; width: auto; height: auto; overflow: visible; stroke-linecap: butt; }
+.g-union .u-fill { fill: var(--sel-fill); stroke: none; }
+.g-union .u-edge { fill: none; stroke: var(--accent); stroke-width: 1; }
 .g-act.multi { display: none; }
 .g-rng.main { border-color: var(--accent); }
 .grid-wrap:not(:focus-within) .g-act { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
