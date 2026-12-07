@@ -35,7 +35,7 @@ export async function buildWorkbook(state) {
     app: 'label-print-studio', version: 1,
     tabs: state.tabs.map((t, i) => ({ sheet: names[i], name: t.name, colWidths: t.colWidths })),
     active: Math.max(0, state.tabs.findIndex((t) => t.id === state.activeId)),
-    out: state.out, email: state.email, phone: state.phone,
+    out: state.out, email: state.email, phone: state.phone, customSheets: state.customSheets,
   };
   X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Settings for Label Print Studio. Do not edit.'], [JSON.stringify(settings)]]), SETTINGS_SHEET);
   wb.Workbook = { Sheets: wb.SheetNames.map((n) => ({ Hidden: n === SETTINGS_SHEET ? 1 : 0 })) };

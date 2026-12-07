@@ -1,7 +1,8 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { COLS, TEMPLATES, FONTS, fontStack, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
+import { COLS, TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, coerce, esc, toCSV, isEmptyRow, hasAddress } from './model.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
+import { openCustomSheet } from './customsheet.js';
 import { state, save, saveNow, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
@@ -284,18 +285,43 @@ $('#findbar').addEventListener('keydown', (e) => {
 
 // ---------- style + template ----------
 const USE_ORDER = ['Address', 'Return address', 'Shipping', 'Full sheet'];
-const tplPicker = createPicker($('#tpl'), {
-  label: 'Label sheet',
-  items: Object.values(TEMPLATES)
+setCustomSheets(state.customSheets);
+function useSheet(v) {
+  const o = state.out;
+  o.template = v;
+  o.start = Math.min(o.start, perSheet(tmpl(o.template)) - 1);
+  tplPicker.setItems(sheetItems());
+  tplPicker.setValue(v);
+  preview.render(); updateInfo(); save();
+}
+function editCustom(existing) {
+  openCustomSheet({
+    from: tmpl(state.out.template),
+    existing,
+    onSave(sheet) {
+      const i = state.customSheets.findIndex((x) => x.id === sheet.id);
+      if (i >= 0) state.customSheets[i] = sheet; else state.customSheets.push(sheet);
+      setCustomSheets(state.customSheets);
+      useSheet(sheet.id);
+    },
+    onDelete() {
+      state.customSheets = state.customSheets.filter((x) => x.id !== existing.id);
+      setCustomSheets(state.customSheets);
+      useSheet(state.out.template === existing.id ? Object.keys(TEMPLATES)[0] : state.out.template);
+    },
+  });
+}
+function sheetItems() {
+  const builtIn = Object.values(TEMPLATES)
     .sort((a, b) => USE_ORDER.indexOf(a.use) - USE_ORDER.indexOf(b.use))
-    .map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: t.use })),
-  onChange(v) {
-    const o = state.out;
-    o.template = v;
-    o.start = Math.min(o.start, perSheet(tmpl(o.template)) - 1);
-    preview.render(); updateInfo(); save();
-  },
-});
+    .map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: t.use }));
+  const custom = state.customSheets.map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: 'Custom' }));
+  const cur = CUSTOM[state.out.template];
+  const actions = [{ value: '__new', main: 'New custom size…', group: 'Custom', action: () => editCustom(null) }];
+  if (cur) actions.push({ value: '__edit', main: `Edit “${cur.brand}”…`, group: 'Custom', action: () => editCustom(cur) });
+  return [...builtIn, ...custom, ...actions];
+}
+const tplPicker = createPicker($('#tpl'), { label: 'Label sheet', items: sheetItems(), onChange: useSheet });
 // Font list: Recent (last few used), Common, and installed fonts (More) once the user allows it.
 const RECENT_N = 6;
 const MORE = '__more__';
@@ -436,11 +462,20 @@ document.addEventListener('mousedown', (e) => { if (pop && !pop.el.contains(e.ta
 const printRoot = $('#print-root');
 let printing = false;
 function preparePrint(test) {
+  const pg = tmpl(state.out.template).page;
+  let st = document.getElementById('page-size');
+  if (!st) { st = document.createElement('style'); st.id = 'page-size'; document.head.appendChild(st); }
+  st.textContent = `@media print { @page { size: ${pg.w}in ${pg.h}in; margin: 0; } }`;
   printRoot.innerHTML = printHTML(state.out, state.tabs, test);
   printing = true;
 }
 window.addEventListener('beforeprint', () => { grid.commitEdit(); if (!printing) preparePrint(false); });
 window.addEventListener('afterprint', () => { printing = false; printRoot.innerHTML = ''; });
+function paperName() {
+  const { w, h } = tmpl(state.out.template).page;
+  if (Math.abs(w - 8.5) < 0.01) return h > 12 ? 'Legal' : 'Letter';
+  return Math.abs(w * 25.4 - 210) < 1 ? 'A4' : `${+w.toFixed(2)} × ${+h.toFixed(2)} in`;
+}
 function doPrint(test) {
   grid.commitEdit();
   closeEditor(false);
@@ -450,7 +485,7 @@ function doPrint(test) {
   openDialog({
     title: test ? 'Print a test page' : 'Before you print',
     body: `<ol class="checklist">
-        <li>Paper size: <b>Letter</b></li>
+        <li>Paper size: <b>${paperName()}</b></li>
         <li>Scale: <b>100%</b> / <b>Actual size</b> (not “Fit to page”)</li>
         <li>Margins: <b>None</b> or <b>Default</b></li>
         <li>Headers and footers: <b>off</b></li>
@@ -548,6 +583,9 @@ async function openWorkspace(file, handle) {
       const prev = { tabs: state.tabs, activeId: state.activeId, out: state.out, email: state.email, phone: state.phone, fileHandle, fileName, savedSig };
       state.tabs = ws.tabs.length ? ws.tabs : [newTab('List 1')];
       state.activeId = state.tabs[Math.min(ws.settings.active || 0, state.tabs.length - 1)].id;
+      for (const cs of ws.settings.customSheets || []) if (!state.customSheets.some((x) => x.id === cs.id)) state.customSheets.push(cs);
+      setCustomSheets(state.customSheets);
+      tplPicker.setItems(sheetItems());
       if (ws.settings.out) state.out = { ...state.out, ...ws.settings.out, style: { ...state.out.style, ...(ws.settings.out.style || {}) } };
       if (ws.settings.email) state.email = { ...state.email, ...ws.settings.email };
       if (ws.settings.phone) state.phone = { ...state.phone, ...ws.settings.phone };

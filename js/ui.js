@@ -79,7 +79,7 @@ export function createPicker(root, { items, label, onChange }) {
 
   function setValue(v) {
     value = v;
-    const it = items.find((x) => x.value === v) || items[0];
+    const it = items.find((x) => x.value === v && !x.action) || items[0];
     btn.querySelector('.p-main').textContent = it.main;
     btn.querySelector('.p-sub').textContent = it.sub;
   }
@@ -97,6 +97,7 @@ export function createPicker(root, { items, label, onChange }) {
   function choose(i) {
     const it = items[i];
     close(true);
+    if (it?.action) { it.action(); return; }
     if (it && it.value !== value) { setValue(it.value); onChange(it.value); }
   }
   function open() {
@@ -107,8 +108,8 @@ export function createPicker(root, { items, label, onChange }) {
     let h = '', group = null;
     items.forEach((it, i) => {
       if (it.group !== group) { group = it.group; h += `<div class="p-group">${esc(group)}</div>`; }
-      h += `<div class="p-item${it.value === value ? ' cur' : ''}" role="option" data-i="${i}" aria-selected="${it.value === value}">
-        <span class="p-main">${esc(it.main)}</span><span class="p-sub">${esc(it.sub)}</span></div>`;
+      h += `<div class="p-item${it.value === value && !it.action ? ' cur' : ''}${it.action ? ' act' : ''}" role="option" data-i="${i}" aria-selected="${it.value === value}">
+        <span class="p-main">${esc(it.main)}</span>${it.sub ? `<span class="p-sub">${esc(it.sub)}</span>` : ''}</div>`;
     });
     list.innerHTML = h;
     document.body.appendChild(list);
@@ -139,5 +140,5 @@ export function createPicker(root, { items, label, onChange }) {
   });
   btn.addEventListener('blur', () => close());
   window.addEventListener('resize', () => close());
-  return { setValue, get value() { return value; } };
+  return { setValue, setItems(next) { items = next; setValue(value); }, get value() { return value; } };
 }

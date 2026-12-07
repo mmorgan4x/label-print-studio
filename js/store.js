@@ -14,7 +14,7 @@ export function newTab(name, rows = []) {
 // Output settings shared by all tabs.
 const defaults = () => ({
   printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 0.8, view: 'labels',
-  recentFonts: [], installedFonts: [],
+  recentFonts: [], installedFonts: [], customSheets: [],
   out: { template: DEFAULT_TEMPLATE, start: 0, style: defaultStyle() },
   email: { sep: ';', names: false },
   phone: { sep: '\n', names: false },

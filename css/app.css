@@ -81,6 +81,26 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 .p-item { display: flex; flex-direction: column; padding: 6px 10px 6px 28px; border-radius: 5px; cursor: pointer; position: relative; }
 .p-item .p-sub { color: var(--muted); font-size: 12px; }
 .p-item.active { background: var(--hover); }
+.p-item.act .p-main { color: var(--accent); }
+/* custom sheet dialog */
+.cs { display: grid; grid-template-columns: 1fr 240px; gap: 20px; }
+.cs-row { display: flex; gap: 12px; margin-bottom: 10px; }
+.cs-f { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.cs-f > span { font-size: 12px; color: var(--muted); }
+.cs-f input { width: 100%; }
+.cs-f .seg { align-self: flex-start; height: 28px; }
+.cs-f input.bad { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.cs-f input:disabled { opacity: .55; }
+.cs-adv { margin-top: 4px; }
+.cs-adv summary { cursor: pointer; color: var(--accent); margin-bottom: 10px; user-select: none; }
+.cs-adv .chk { margin-bottom: 10px; }
+.cs-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cs-prev svg { display: block; width: 220px; height: auto; stroke-width: initial; }
+.cs-prev .pg { fill: #fff; stroke: var(--border); }
+.cs-prev rect:not(.pg) { fill: var(--accent-weak); stroke: var(--accent); stroke-width: .75; }
+.cs-msg { text-align: center; margin: 0; }
+.cs-msg .bad { color: var(--danger); }
+@media (max-width: 700px) { .cs { grid-template-columns: 1fr; } }
 .p-item.cur::before { content: ""; position: absolute; left: 10px; top: 12px; width: 4px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
 .file-btn svg { width: 14px; height: 14px; color: var(--muted); }

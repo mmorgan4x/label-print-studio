@@ -43,7 +43,13 @@ const T = [
 ];
 export const TEMPLATES = Object.fromEntries(T.map((t) => [t.id, t]));
 export const DEFAULT_TEMPLATE = 'avery-5160';
-export const tmpl = (id) => TEMPLATES[id] || TEMPLATES[DEFAULT_TEMPLATE];
+// User-defined sheets (saved in state.customSheets) live alongside the built-in ones.
+export const CUSTOM = {};
+export function setCustomSheets(list) {
+  for (const k of Object.keys(CUSTOM)) delete CUSTOM[k];
+  for (const t of list || []) CUSTOM[t.id] = t;
+}
+export const tmpl = (id) => TEMPLATES[id] || CUSTOM[id] || TEMPLATES[DEFAULT_TEMPLATE];
 export const perSheet = (t) => t.cols * t.rows;
 export function cellPos(t, i) {
   const c = i % t.cols, r = Math.floor(i / t.cols);
