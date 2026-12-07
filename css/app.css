@@ -207,7 +207,10 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .fm-prevbox { position: relative; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-paper); border-radius: var(--r-sm); overflow: hidden; }
 .fm-label { outline: 1px solid var(--paper-line); outline-offset: -0.5px; }
 .fm-empty { color: #999; font-style: italic; }
-.fm-dim { margin: 0; }
+.fm-dim { font-size: var(--fs-md); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-10); align-items: center; line-height: 1.25; }
+.fm-dim .sheet-ico { grid-row: 1 / 3; }
+.fm-dim .p-main { font-weight: 600; }
+.fm-dim .p-sub { color: var(--muted); font-size: var(--fs-sm); }
 @media (max-width: 760px) { .fm { grid-template-columns: 1fr; } }
 
 /* custom sheet dialog */

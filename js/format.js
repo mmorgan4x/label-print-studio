@@ -1,7 +1,7 @@
 // Label format modal: edit the template ("{First Name} {Last Name}" …), pick where copies come
 // from, and preview it like Word's mail merge (sample contact or real rows, ◀ ▶).
 import { openDialog } from './ui.js';
-import { esc, fontStack, isEmptyRow, labelHTML, sheetStyle } from './model.js';
+import { esc, fontStack, isEmptyRow, labelHTML, sheetStyle, sheetThumb } from './model.js';
 import { renderLines, tokensOf, resolveToken, roleOf, colOfRole, CANON, SAMPLE, DEFAULT_TEMPLATE } from './fields.js';
 
 const OPTIONAL = new Set(['company', 'street2']);
@@ -83,7 +83,7 @@ export function openFormat({ out, tabs, sheet, onSave }) {
           <span class="fm-rec small"></span>
           <button type="button" class="icon-btn fm-next" aria-label="Next record"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
         <div class="fm-prevbox"><div class="fm-label lbl"></div></div>
-        <p class="muted small fm-dim"></p>
+        <div class="fm-dim"></div>
       </div>
     </div>`,
     buttons: [{ label: 'Cancel', value: 'cancel' }, { label: 'Save format', value: 'ok', primary: true }],
@@ -113,7 +113,7 @@ export function openFormat({ out, tabs, sheet, onSave }) {
         q('.fm-rec').textContent = rec === 0 ? 'Sample contact' : `${rec} of ${records.length - 1} · ${r.label}`;
         q('.fm-prev').disabled = rec === 0;
         q('.fm-next').disabled = rec === records.length - 1;
-        q('.fm-dim').textContent = `${sheet.brand} · ${sheet.size}`;
+        q('.fm-dim').innerHTML = `${sheetThumb(sheet)}<span class="p-main">${esc(sheet.brand)}</span><span class="p-sub">${esc(`${sheet.size} · ${sheet.count}`)}</span>`;
       }
       function drawWarn() {
         const miss = missingFields(format, tabs);
