@@ -472,3 +472,6 @@ syncGridZoom();
 syncDocZoom();
 grid.focus();
 window.addEventListener('pagehide', saveNow);
+
+// Service worker: makes a normal reload pick up new deploys (and works offline).
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
