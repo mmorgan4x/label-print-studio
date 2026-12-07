@@ -213,14 +213,13 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 /* slider: thin track, round thumb; focus ring only on the thumb when using the keyboard */
 .zoom input[type="range"] { -webkit-appearance: none; appearance: none; width: 100px; height: 16px; margin: 0 var(--sp-2); background: transparent; cursor: pointer; }
 .zoom input[type="range"]:focus { outline: none; }
-.zoom input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r-pill); background: var(--border); }
+.zoom input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r-pill); background: linear-gradient(to right, var(--accent) var(--p, 50%), var(--border) var(--p, 50%)); }
 .zoom input[type="range"]::-moz-range-track { height: 4px; border-radius: var(--r-pill); background: var(--border); }
-.zoom input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--panel); border: 1.5px solid var(--muted); box-shadow: var(--shadow-sm); }
-.zoom input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--panel); border: 1.5px solid var(--muted); box-shadow: var(--shadow-sm); }
-.zoom input[type="range"]:hover::-webkit-slider-thumb { border-color: var(--accent); }
-.zoom input[type="range"]:hover::-moz-range-thumb { border-color: var(--accent); }
-.zoom input[type="range"]:focus-visible::-webkit-slider-thumb { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
-.zoom input[type="range"]:focus-visible::-moz-range-thumb { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+.zoom input[type="range"]::-moz-range-progress { height: 4px; border-radius: var(--r-pill); background: var(--accent); }
+.zoom input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border: none; border-radius: 50%; background: var(--accent); }
+.zoom input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none; border-radius: 50%; background: var(--accent); }
+.zoom input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-weak); }
+.zoom input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--accent-weak); }
 .tb {
   display: inline-flex; align-items: center; gap: var(--sp-4); height: 28px; padding: 0 var(--sp-8);
   border: none; border-radius: var(--r-xs); background: transparent; cursor: pointer; white-space: nowrap;

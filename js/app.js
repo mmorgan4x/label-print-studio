@@ -691,7 +691,7 @@ mq.addEventListener('change', applyTheme);
 // ---------- zoom ----------
 function zoomControl(el, { min, max, step, get, set, reset, label }) {
   const range = el.querySelector('input');
-  const sync = () => { const v = Math.round(get() * 100); range.value = v; el.querySelector('.zv').textContent = label ? label() : `${v}%`; };
+  const sync = () => { const v = Math.round(get() * 100); range.value = v; range.style.setProperty('--p', `${((range.value - min) / (max - min)) * 100}%`); el.querySelector('.zv').textContent = label ? label() : `${v}%`; };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
