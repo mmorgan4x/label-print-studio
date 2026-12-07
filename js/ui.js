@@ -6,7 +6,8 @@ export function closeMenu() {
   if (menuEl) { menuEl.remove(); menuEl = null; }
 }
 // items: [{label, kbd, run, disabled}] or '-' for a separator.
-export function showMenu(x, y, items) {
+// opts.right: x is the menu's right edge (for menus under right-aligned buttons).
+export function showMenu(x, y, items, opts = {}) {
   closeMenu();
   const m = document.createElement('div');
   m.className = 'menu';
@@ -25,6 +26,7 @@ export function showMenu(x, y, items) {
   m.addEventListener('mousedown', (e) => e.preventDefault());
   document.body.appendChild(m);
   const r = m.getBoundingClientRect();
+  if (opts.right) x -= r.width;
   m.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
   m.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
   menuEl = m;
