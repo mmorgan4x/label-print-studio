@@ -1,5 +1,5 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf, boldOf } from './model.js';
+import { TEMPLATES, CUSTOM, setCustomSheets, sheetThumb, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf, boldOf } from './model.js';
 import { hasAddress, resolveToken } from './fields.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
@@ -331,8 +331,8 @@ function editCustom(existing) {
 function sheetItems() {
   const builtIn = Object.values(TEMPLATES)
     .sort((a, b) => USE_ORDER.indexOf(a.use) - USE_ORDER.indexOf(b.use))
-    .map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: t.use }));
-  const custom = state.customSheets.map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: 'Custom' }));
+    .map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: t.use, icon: sheetThumb(t) }));
+  const custom = state.customSheets.map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: 'Custom', icon: sheetThumb(t) }));
   const cur = CUSTOM[state.out.template];
   const actions = [{ value: '__new', main: 'New custom size…', group: 'Custom', action: () => editCustom(null) }];
   if (cur) actions.push({ value: '__edit', main: `Edit “${cur.brand}”…`, group: 'Custom', action: () => editCustom(cur) });

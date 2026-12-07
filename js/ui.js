@@ -105,7 +105,7 @@ export function openDialog({ title, body, buttons = [], wide = false, onReady, o
 export function createPicker(root, { items, label, onChange }) {
   root.classList.add('picker');
   root.innerHTML = `<button type="button" class="picker-btn" aria-haspopup="listbox" aria-label="${esc(label)}">
-      <span class="p-main"></span><span class="p-sub"></span>
+      <span class="p-ico"></span><span class="p-main"></span><span class="p-sub"></span>
       <svg class="p-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`;
   const btn = root.querySelector('button');
   let value = items[0]?.value;
@@ -116,6 +116,8 @@ export function createPicker(root, { items, label, onChange }) {
     const it = items.find((x) => x.value === v && !x.action) || items[0];
     btn.querySelector('.p-main').textContent = it.main;
     btn.querySelector('.p-sub').textContent = it.sub;
+    btn.querySelector('.p-ico').innerHTML = it.icon || ''; // icon: trusted SVG markup from the app
+    btn.classList.toggle('has-ico', !!it.icon);
   }
   function close(refocus) {
     if (!list) return;
@@ -142,8 +144,8 @@ export function createPicker(root, { items, label, onChange }) {
     let h = '', group = null;
     items.forEach((it, i) => {
       if (it.group !== group) { group = it.group; h += `<div class="p-group">${esc(group)}</div>`; }
-      h += `<div class="p-item${it.value === value && !it.action ? ' cur' : ''}${it.action ? ' act' : ''}" role="option" data-i="${i}" aria-selected="${it.value === value}">
-        <span class="p-main">${esc(it.main)}</span>${it.sub ? `<span class="p-sub">${esc(it.sub)}</span>` : ''}</div>`;
+      h += `<div class="p-item${it.value === value && !it.action ? ' cur' : ''}${it.action ? ' act' : ''}${it.icon ? ' has-ico' : ''}" role="option" data-i="${i}" aria-selected="${it.value === value}">
+        ${it.icon ? `<span class="p-ico">${it.icon}</span>` : ''}<span class="p-main">${esc(it.main)}</span>${it.sub ? `<span class="p-sub">${esc(it.sub)}</span>` : ''}</div>`;
     });
     list.innerHTML = h;
     document.body.appendChild(list);

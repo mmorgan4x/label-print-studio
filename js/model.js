@@ -29,6 +29,18 @@ const T = [
 ];
 export const TEMPLATES = Object.fromEntries(T.map((t) => [t.id, t]));
 export const DEFAULT_TEMPLATE = 'avery-5160';
+// Tiny page picture with the sheet's label grid, drawn to scale (for the sheet picker).
+export function sheetThumb(t) {
+  const pw = t.page?.w || 8.5, ph = t.page?.h || 11, n = (x) => +x.toFixed(3);
+  const g = Math.min(0.18, t.label.h * 0.2, t.label.w * 0.2); // inset so neighbouring labels stay apart
+  let r = '';
+  for (let row = 0; row < t.rows; row++) {
+    for (let col = 0; col < t.cols; col++) {
+      r += `<rect x="${n(t.left + col * t.pitchX + g)}" y="${n(t.top + row * t.pitchY + g)}" width="${n(t.label.w - 2 * g)}" height="${n(t.label.h - 2 * g)}"/>`;
+    }
+  }
+  return `<svg class="sheet-ico" viewBox="-0.3 -0.3 ${pw + 0.6} ${ph + 0.6}" aria-hidden="true"><rect class="pg" x="0" y="0" width="${pw}" height="${ph}"/><g>${r}</g></svg>`;
+}
 // User-defined sheets (saved in state.customSheets) live alongside the built-in ones.
 export const CUSTOM = {};
 export function setCustomSheets(list) {

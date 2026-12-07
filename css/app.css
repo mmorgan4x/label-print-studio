@@ -161,6 +161,18 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .p-group { padding: var(--sp-8) var(--sp-10) var(--sp-4); font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .p-item { display: flex; flex-direction: column; padding: var(--sp-6) var(--sp-10) var(--sp-6) 28px; border-radius: var(--r-xs); cursor: pointer; position: relative; }
 .p-item .p-main { font-weight: 600; }
+/* sheet thumbnails: page outline + label grid, one color */
+.sheet-ico { width: 24px; height: 31px; display: block; }
+.sheet-ico .pg { fill: var(--panel); stroke: var(--muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.sheet-ico g rect { fill: color-mix(in srgb, var(--text) 45%, transparent); stroke: none; }
+.p-ico:empty { display: none; }
+.p-item.has-ico { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-10); align-items: center; }
+.p-item.has-ico .p-ico { grid-row: 1 / 3; }
+.p-item.has-ico .p-main, .p-item.has-ico .p-sub { grid-column: 2; }
+.picker-btn.has-ico { grid-template-columns: auto minmax(0, 1fr) auto; }
+.picker-btn.has-ico .p-ico { grid-column: 1; grid-row: 1 / 3; }
+.picker-btn.has-ico .p-main, .picker-btn.has-ico .p-sub { grid-column: 2; }
+.picker-btn.has-ico .p-caret { grid-column: 3; }
 .p-item.act .p-main { font-weight: 400; }
 .p-item .p-sub { color: var(--muted); font-size: var(--fs-sm); }
 .p-item.active { background: var(--hover); }
