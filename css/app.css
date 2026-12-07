@@ -217,6 +217,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 .grid-wrap.nosel .g-ovl { display: none; }
 .g-rng { position: absolute; background: var(--sel-fill); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
 .g-act { position: absolute; border: 2px solid var(--accent); }
+.g-act.multi { display: none; }
+.g-rng.main { border-color: var(--accent); }
 .grid-wrap:not(:focus-within) .g-act { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .g-fill { position: absolute; width: 8px; height: 8px; background: var(--accent); border: 1.5px solid var(--panel); cursor: crosshair; pointer-events: auto; }
 .g-fillprev { position: absolute; border: 1.5px dashed var(--accent); }

@@ -172,8 +172,11 @@ export function createGrid(root, api) {
       for (let r = r1; r <= rEnd; r++) if (body.children[r]) { const el = body.children[r].children[1]; prevHl.push(el); if (wholeRows) full.add(el); }
     });
     const L = last();
+    // Active-cell box only for a single-cell selection; ranges just show their shading and border.
+    const nL = norm(L);
+    const single = sel.ranges.length === 1 && nL.r1 === nL.r2 && nL.c1 === nL.c2;
     const a = document.createElement('div');
-    a.className = 'g-act';
+    a.className = `g-act${single ? '' : ' multi'}`;
     Object.assign(a.style, { left: `${colX(L.ac)}px`, top: `${HEAD_H + L.ar * ROW_H}px`, width: `${width(L.ac)}px`, height: `${ROW_H}px` });
     ovl.appendChild(a);
     const { r2, c2 } = norm(L);
