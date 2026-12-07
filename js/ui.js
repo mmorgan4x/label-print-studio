@@ -66,3 +66,78 @@ export function openDialog({ title, body, buttons = [], wide = false, onReady, o
   dlg.showModal();
   return dlg;
 }
+
+// Dropdown with two-line options. items: [{value, main, sub, group}]. Keyboard: arrows, Enter, Esc, type-ahead free.
+export function createPicker(root, { items, label, onChange }) {
+  root.classList.add('picker');
+  root.innerHTML = `<button type="button" class="picker-btn" aria-haspopup="listbox" aria-label="${esc(label)}">
+      <span class="p-main"></span><span class="p-sub"></span>
+      <svg class="p-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`;
+  const btn = root.querySelector('button');
+  let value = items[0]?.value;
+  let list = null, active = -1;
+
+  function setValue(v) {
+    value = v;
+    const it = items.find((x) => x.value === v) || items[0];
+    btn.querySelector('.p-main').textContent = it.main;
+    btn.querySelector('.p-sub').textContent = it.sub;
+  }
+  function close(refocus) {
+    if (!list) return;
+    list.remove();
+    list = null;
+    btn.setAttribute('aria-expanded', 'false');
+    if (refocus) btn.focus();
+  }
+  function mark() {
+    list.querySelectorAll('.p-item').forEach((el, i) => el.classList.toggle('active', i === active));
+    list.querySelector('.p-item.active')?.scrollIntoView({ block: 'nearest' });
+  }
+  function choose(i) {
+    const it = items[i];
+    close(true);
+    if (it && it.value !== value) { setValue(it.value); onChange(it.value); }
+  }
+  function open() {
+    if (list) { close(); return; }
+    list = document.createElement('div');
+    list.className = 'picker-list';
+    list.setAttribute('role', 'listbox');
+    let h = '', group = null;
+    items.forEach((it, i) => {
+      if (it.group !== group) { group = it.group; h += `<div class="p-group">${esc(group)}</div>`; }
+      h += `<div class="p-item${it.value === value ? ' cur' : ''}" role="option" data-i="${i}" aria-selected="${it.value === value}">
+        <span class="p-main">${esc(it.main)}</span><span class="p-sub">${esc(it.sub)}</span></div>`;
+    });
+    list.innerHTML = h;
+    document.body.appendChild(list);
+    const r = btn.getBoundingClientRect();
+    list.style.minWidth = `${r.width}px`;
+    list.style.left = `${Math.min(r.left, innerWidth - list.offsetWidth - 8)}px`;
+    list.style.top = `${r.bottom + 4}px`;
+    list.style.maxHeight = `${innerHeight - r.bottom - 16}px`;
+    active = items.findIndex((x) => x.value === value);
+    mark();
+    btn.setAttribute('aria-expanded', 'true');
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    list.addEventListener('click', (e) => { const el = e.target.closest('.p-item'); if (el) choose(+el.dataset.i); });
+    list.addEventListener('mousemove', (e) => { const el = e.target.closest('.p-item'); if (el && +el.dataset.i !== active) { active = +el.dataset.i; mark(); } });
+  }
+  btn.addEventListener('click', open);
+  btn.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (!list) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(k)) { e.preventDefault(); open(); }
+      return;
+    }
+    if (k === 'Escape' || k === 'Tab') { close(k === 'Escape'); if (k === 'Escape') e.preventDefault(); }
+    else if (k === 'ArrowDown') { e.preventDefault(); active = Math.min(items.length - 1, active + 1); mark(); }
+    else if (k === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); mark(); }
+    else if (k === 'Home' || k === 'End') { e.preventDefault(); active = k === 'Home' ? 0 : items.length - 1; mark(); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(active); }
+  });
+  btn.addEventListener('blur', () => close());
+  window.addEventListener('resize', () => close());
+  return { setValue, get value() { return value; } };
+}

@@ -5,7 +5,7 @@ import { state, save, saveNow, onSaveError, newTab, blankRow, record, trimRows, 
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, looksLikeHeader, mapPasted } from './importer.js';
-import { showMenu, toast, openDialog } from './ui.js';
+import { showMenu, toast, openDialog, createPicker } from './ui.js';
 
 const $ = (s) => document.querySelector(s);
 const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[0];
@@ -282,7 +282,19 @@ $('#findbar').addEventListener('keydown', (e) => {
 });
 
 // ---------- style + template ----------
-$('#tpl').innerHTML = Object.values(TEMPLATES).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+const USE_ORDER = ['Address', 'Return address', 'Shipping', 'Full sheet'];
+const tplPicker = createPicker($('#tpl'), {
+  label: 'Label sheet',
+  items: Object.values(TEMPLATES)
+    .sort((a, b) => USE_ORDER.indexOf(a.use) - USE_ORDER.indexOf(b.use))
+    .map((t) => ({ value: t.id, main: t.brand, sub: `${t.size} · ${t.count}`, group: t.use })),
+  onChange(v) {
+    const o = state.out;
+    o.template = v;
+    o.start = Math.min(o.start, perSheet(tmpl(o.template)) - 1);
+    preview.render(); updateInfo(); save();
+  },
+});
 // Font list: Recent (last few used), Common, and installed fonts (More) once the user allows it.
 const RECENT_N = 6;
 const MORE = '__more__';
@@ -341,7 +353,7 @@ function typeFont() {
 }
 function syncControls() {
   const o = state.out, s = o.style;
-  $('#tpl').value = tmpl(o.template).id;
+  tplPicker.setValue(tmpl(o.template).id);
   renderFonts();
   $('#size').value = s.size;
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
@@ -357,12 +369,6 @@ $('#size').addEventListener('change', (e) => {
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#vcenter').addEventListener('change', (e) => setStyle('vcenter', e.target.checked));
 $('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
-$('#tpl').addEventListener('change', (e) => {
-  const o = state.out;
-  o.template = e.target.value;
-  o.start = Math.min(o.start, perSheet(tmpl(o.template)) - 1);
-  preview.render(); updateInfo(); save();
-});
 $('#start').addEventListener('change', (e) => {
   const per = perSheet(tmpl(state.out.template));
   state.out.start = Math.min(per, Math.max(1, parseInt(e.target.value, 10) || 1)) - 1;

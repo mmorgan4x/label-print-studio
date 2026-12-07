@@ -18,10 +18,17 @@ export const ADDR_KEYS = ['addr1', 'addr2', 'city', 'state', 'zip'];
 // Sheet templates. All sizes in inches. Labels fill left to right, then down.
 // Add new sheets (or other printer kinds later) here; the UI lists whatever is in this map.
 const LETTER = { w: 8.5, h: 11 };
+// name: "Brand codes · size · count (use)"; split into parts for the sheet picker.
 const sheet = (id, name, w, h, cols, rows, top, left, pitchX, pitchY, r = 0.07) => ({
-  id, name, page: LETTER, label: { w, h, r }, cols, rows, top, left, pitchX, pitchY,
+  id, name, page: LETTER, ...nameParts(name), label: { w, h, r }, cols, rows, top, left, pitchX, pitchY,
   pad: { x: Math.min(0.15, w * 0.06), y: Math.min(0.08, h * 0.06) },
 });
+function nameParts(name) {
+  const [brand, size, rest = ''] = name.split(' · ');
+  const m = rest.match(/^(.*?)\s*(?:\((.+)\))?$/);
+  const use = m[2] ? m[2][0].toUpperCase() + m[2].slice(1) : size.includes('8½″ × 11″') ? 'Full sheet' : 'Address';
+  return { brand, size, count: m[1], use };
+}
 const T = [
   sheet('avery-5160', 'Avery 5160 / 8160 · 1″ × 2⅝″ · 30 per sheet', 2.625, 1, 3, 10, 0.5, 0.1875, 2.75, 1),
   sheet('avery-5161', 'Avery 5161 / 8161 · 1″ × 4″ · 20 per sheet', 4, 1, 2, 10, 0.5, 0.15625, 4.1875, 1),
@@ -30,9 +37,9 @@ const T = [
   sheet('avery-5164', 'Avery 5164 / 8164 · 3⅓″ × 4″ · 6 per sheet', 4, 10 / 3, 2, 3, 0.5, 0.15625, 4.1875, 10 / 3),
   sheet('avery-5167', 'Avery 5167 / 8167 · ½″ × 1¾″ · 80 per sheet (return address)', 1.75, 0.5, 4, 20, 0.5, 0.28125, 2.0625, 0.5, 0.05),
   sheet('avery-5195', 'Avery 5195 / 6240 · ⅔″ × 1¾″ · 60 per sheet (return address)', 1.75, 2 / 3, 4, 15, 0.5, 0.28125, 2.0625, 2 / 3, 0.05),
-  sheet('avery-5168', 'Avery 5168 / 8168 · 3½″ × 5″ · 4 per sheet', 3.5, 5, 2, 2, 0.5, 0.5, 4, 5),
+  sheet('avery-5168', 'Avery 5168 / 8168 · 3½″ × 5″ · 4 per sheet (shipping)', 3.5, 5, 2, 2, 0.5, 0.5, 4, 5),
   sheet('avery-5126', 'Avery 5126 / 8126 · 5½″ × 8½″ · 2 per sheet (shipping)', 8.5, 5.5, 1, 2, 0, 0, 8.5, 5.5, 0),
-  sheet('avery-5165', 'Avery 5165 / 8165 · 8½″ × 11″ · full sheet', 8.5, 11, 1, 1, 0, 0, 8.5, 11, 0),
+  sheet('avery-5165', 'Avery 5165 / 8165 · 8½″ × 11″ · 1 per sheet (full sheet)', 8.5, 11, 1, 1, 0, 0, 8.5, 11, 0),
 ];
 export const TEMPLATES = Object.fromEntries(T.map((t) => [t.id, t]));
 export const DEFAULT_TEMPLATE = 'avery-5160';

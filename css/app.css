@@ -63,8 +63,25 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
 }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin-right: 12px; white-space: nowrap; }
 .brand svg { width: 24px; height: 24px; stroke: none; }
-.tpl { display: inline-flex; align-items: center; gap: 6px; }
-.tpl select { max-width: 340px; }
+/* two-line dropdown (sheet picker) */
+.picker-btn {
+  display: inline-flex; align-items: baseline; gap: 8px; height: 28px; padding: 0 8px 0 10px; max-width: 360px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg); cursor: pointer; white-space: nowrap;
+}
+.picker-btn:hover { border-color: var(--muted); }
+.picker-btn[aria-expanded="true"], .picker-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.picker-btn .p-main { font-weight: 500; }
+.picker-btn .p-sub { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.picker-btn .p-caret { align-self: center; width: 14px; height: 14px; color: var(--muted); margin-left: 2px; }
+.picker-list {
+  position: fixed; z-index: 1000; padding: 4px; overflow: auto; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow);
+}
+.p-group { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.p-item { display: flex; flex-direction: column; padding: 6px 10px 6px 28px; border-radius: 5px; cursor: pointer; position: relative; }
+.p-item .p-sub { color: var(--muted); font-size: 12px; }
+.p-item.active { background: var(--hover); }
+.p-item.cur::before { content: ""; position: absolute; left: 10px; top: 12px; width: 4px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
 .help-btn {
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin-left: 4px;
