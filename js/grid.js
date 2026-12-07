@@ -128,19 +128,36 @@ export function createGrid(root, api) {
   }
 
   let prevHl = [];
+  // Clicking outside the grid hides the selection (the active cell is remembered for the keyboard).
+  function deselect() {
+    if (wrap.classList.contains('nosel')) return;
+    if (editing) endEdit(true, false);
+    wrap.classList.add('nosel');
+    for (const el of prevHl) el.classList.remove('hl', 'hlf');
+    api.onSelect(new Set());
+  }
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || wrap.contains(e.target)) return;
+    if (e.target.closest('.menu, dialog, .pop, #findbar, .pane.left .toolbar, .lbl[data-r]')) return;
+    deselect();
+  });
+
   function drawSel(notify = true) {
+    wrap.classList.remove('nosel');
     ovl.innerHTML = '';
-    for (const el of prevHl) el.classList.remove('hl');
+    for (const el of prevHl) el.classList.remove('hl', 'hlf');
     prevHl = [];
+    const full = new Set(); // headers of whole selected rows/columns get the stronger (blue) highlight
     sel.ranges.forEach((g, i) => {
       const { r1, r2, c1, c2 } = norm(g);
       const d = document.createElement('div');
       d.className = `g-rng${i === sel.ranges.length - 1 ? ' main' : ''}`;
       Object.assign(d.style, { left: `${colX(c1)}px`, top: `${HEAD_H + r1 * ROW_H}px`, width: `${colX(c2 + 1) - colX(c1)}px`, height: `${(r2 - r1 + 1) * ROW_H}px` });
       ovl.appendChild(d);
-      for (let c = c1; c <= c2; c++) prevHl.push(head.children[c + 2]);
+      const wholeCols = !!g.wc, wholeRows = !!g.wr;
+      for (let c = c1; c <= c2; c++) { const el = head.children[c + 2]; prevHl.push(el); if (wholeCols) full.add(el); }
       const rEnd = Math.min(r2, r1 + 2000);
-      for (let r = r1; r <= rEnd; r++) if (body.children[r]) prevHl.push(body.children[r].children[1]);
+      for (let r = r1; r <= rEnd; r++) if (body.children[r]) { const el = body.children[r].children[1]; prevHl.push(el); if (wholeRows) full.add(el); }
     });
     const L = last();
     const a = document.createElement('div');
@@ -153,7 +170,7 @@ export function createGrid(root, api) {
     f.title = 'Drag to fill';
     Object.assign(f.style, { left: `${colX(c2 + 1) - 4}px`, top: `${HEAD_H + (r2 + 1) * ROW_H - 4}px` });
     ovl.appendChild(f);
-    for (const el of prevHl) el?.classList.add('hl');
+    for (const el of prevHl) el?.classList.add(full.has(el) ? 'hlf' : 'hl');
     prevHl = prevHl.filter(Boolean);
     if (notify) api.onSelect(selectedRows());
   }
@@ -324,17 +341,17 @@ export function createGrid(root, api) {
   const pageRows = () => Math.max(1, Math.floor((wrap.clientHeight / z - HEAD_H) / ROW_H) - 1);
 
   function selectAll() {
-    sel = { ranges: [{ ar: 0, ac: 0, fr: Math.max(0, rows().length - 1), fc: LAST_C }] };
+    sel = { ranges: [{ ar: 0, ac: 0, fr: Math.max(0, rows().length - 1), fc: LAST_C, wr: true, wc: true }] };
     drawSel();
   }
   function selectRowsOfSel() {
     const { r1, r2 } = norm(last());
-    sel = { ranges: [{ ar: r1, ac: 0, fr: r2, fc: LAST_C }] };
+    sel = { ranges: [{ ar: r1, ac: 0, fr: r2, fc: LAST_C, wr: true }] };
     drawSel();
   }
   function selectColsOfSel() {
     const { c1, c2 } = norm(last());
-    sel = { ranges: [{ ar: 0, ac: c1, fr: Math.max(0, rows().length - 1), fc: c2 }] };
+    sel = { ranges: [{ ar: 0, ac: c1, fr: Math.max(0, rows().length - 1), fc: c2, wc: true }] };
     drawSel();
   }
 
@@ -510,12 +527,12 @@ export function createGrid(root, api) {
     else if (e.clientX < rc.left + RH_W * z) wrap.scrollLeft -= 24;
   }
   function startRange(r, c, e, mode) {
-    if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; }
+    if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; if (mode === 'cell') { L.wr = false; L.wc = false; } }
     else if (e.ctrlKey || e.metaKey) sel.ranges.push({ ar: r, ac: c, fr: r, fc: c });
     else setSingle(r, c);
     const L = last();
-    if (mode === 'row') { if (!e.shiftKey) L.ac = 0; L.fc = LAST_C; }
-    if (mode === 'col') { if (!e.shiftKey) L.ar = 0; L.fr = Math.max(0, rows().length - 1); }
+    if (mode === 'row') { if (!e.shiftKey) L.ac = 0; L.fc = LAST_C; L.wr = true; }
+    if (mode === 'col') { if (!e.shiftKey) L.ar = 0; L.fr = Math.max(0, rows().length - 1); L.wc = true; }
     drawSel();
   }
 
@@ -535,6 +552,7 @@ export function createGrid(root, api) {
     wrap.focus({ preventScroll: true });
     tabStartCol = null;
     const t = e.target;
+    if (!t.closest('.g-head') && (e.clientX - inner.getBoundingClientRect().left) / z > colX(NC)) { deselect(); return; }
     if (t.closest('.g-gut')) {
       if (t.classList.contains('cb')) togglePrint(+t.closest('.g-row').dataset.r);
       return;
@@ -686,7 +704,7 @@ export function createGrid(root, api) {
       if (editing) endEdit(true, false);
       const rs = [...list].sort((a, b) => a - b);
       if (!rs.length) return;
-      sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: LAST_C })) };
+      sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: LAST_C, wr: true })) };
       scrollTo(rs[0], 0);
       drawSel();
     },
