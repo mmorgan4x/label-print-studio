@@ -1,6 +1,6 @@
 // Output views on the right: Mailing labels (preview.js), Email list and Phone list.
 // All views use the included (checked) contacts of the tabs in scope.
-import { toCSV, isEmptyRow } from './model.js';
+import { toCSV, isEmptyRow, esc } from './model.js';
 import { colOfRole, resolveToken, fieldValue } from './fields.js';
 
 const EMAIL_RE = /[^\s<>,;:"'()[\]]+@[^\s<>,;:"'()[\]]+\.[^\s<>,;:"'()[\]]+/g;
@@ -77,7 +77,17 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
     return list.map((x) => (state.phone.names && x.name ? `${x.name}: ${x.phone}` : x.phone)).join(SEP[state.phone.sep] || '\n');
   }
 
+  // Column picker: Automatic + every column name in the tabs in use.
+  function fillPicker(sel, setting, role) {
+    const names = [];
+    const seen = new Set();
+    for (const t of scoped()) for (const c of t.cols) { const k = c.name.toLowerCase(); if (c.name && !seen.has(k)) { seen.add(k); names.push(c.name); } }
+    const auto = scoped().map((t) => t.cols.find((c) => c.id === colOfRole(t, role))?.name).find(Boolean);
+    sel.innerHTML = `<option value="auto">Automatic${auto ? ` (${esc(auto)})` : ''}</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    sel.value = setting && names.some((n) => n === setting) ? setting : 'auto';
+  }
   function renderEmail() {
+    fillPicker($('#em-col'), state.email.col, 'email');
     const { list, missing } = collectEmails(scoped(), state.email.col);
     $('#em-text').value = emailText();
     $('#em-count').textContent = `${plural(list.length, 'email')}${missing ? ` · ${missing} included contact${missing === 1 ? '' : 's'} without email` : ''}`;
@@ -85,6 +95,7 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
     $('#em-names').checked = state.email.names;
   }
   function renderPhone() {
+    fillPicker($('#ph-col'), state.phone.col, 'phone');
     const { list, missing } = collectPhones(scoped(), state.phone.col);
     $('#ph-text').value = phoneText();
     $('#ph-count').textContent = `${plural(list.length, 'number')}${missing ? ` · ${missing} included contact${missing === 1 ? '' : 's'} without phone` : ''}`;
@@ -115,6 +126,9 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
     try { await navigator.clipboard.writeText(text); toast(`Copied ${what}`); }
     catch { toast('Copy failed: select the text and press Ctrl+C'); }
   }
+
+  $('#em-col').addEventListener('change', (e) => { state.email.col = e.target.value; renderEmail(); save(); });
+  $('#ph-col').addEventListener('change', (e) => { state.phone.col = e.target.value; renderPhone(); save(); });
 
   // Email controls
   $('#em-sep').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.email.sep = b.dataset.v; renderEmail(); save(); } });
