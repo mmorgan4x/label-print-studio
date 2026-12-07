@@ -337,8 +337,11 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .g-colh.hl, .g-rh.hl { background: var(--head-sel); color: var(--text); }
 .g-colh.hlf, .g-rh.hlf { background: var(--head-hl); color: var(--text); }
 .rz { position: absolute; top: 0; right: -4px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; } /* centered on the column border */
-.rz::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 3px; border-radius: var(--r-pill); background: var(--accent); opacity: 0; }
-.rz:hover::after { opacity: .8; }
+.rz::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 3px; background: var(--accent); opacity: 0; }
+.rz:hover::after { opacity: 1; }
+/* while resizing: a solid line down the whole grid at the column's new edge */
+.g-guide { position: absolute; top: 0; width: 3px; margin-left: -2px; background: var(--accent); pointer-events: none; z-index: 6; }
+.g-inner.resizing, .g-inner.resizing * { cursor: col-resize !important; }
 .g-row { display: flex; height: 26px; }
 .g-rh {
   position: sticky; left: 28px; z-index: 3; width: 46px; flex: none; text-align: center; line-height: 25px; font-size: var(--fs-xs); color: var(--muted);

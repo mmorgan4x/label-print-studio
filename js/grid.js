@@ -745,6 +745,8 @@ export function createGrid(root, api) {
     if (t.classList.contains('rz')) {
       const c = +t.dataset.c;
       drag = { kind: 'resize', c, x0: e.clientX, w0: width(c) };
+      inner.classList.add('resizing');
+      drawGuide(c);
       return;
     }
     const sb = t.closest('.g-sort');
@@ -778,6 +780,7 @@ export function createGrid(root, api) {
       tab().colWidths[cols()[drag.c].id] = w;
       setWidthVars();
       drawSel(false);
+      drawGuide(drag.c);
       return;
     }
     autoScroll(e);
@@ -808,7 +811,7 @@ export function createGrid(root, api) {
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (d.kind === 'resize') api.saved();
+    if (d.kind === 'resize') { inner.classList.remove('resizing'); ovl.querySelector('.g-guide')?.remove(); api.saved(); }
     if (d.kind === 'move') {
       ovl.querySelector('.g-fillprev')?.remove();
       inner.classList.remove('copying');
@@ -816,6 +819,11 @@ export function createGrid(root, api) {
     }
     if (d.kind === 'fill') { ovl.querySelector('.g-fillprev')?.remove(); if (d.to.r2 !== d.src.r2 || d.to.c2 !== d.src.c2) applyFill(d.src, d.to); }
   });
+  function drawGuide(c) {
+    let g = ovl.querySelector('.g-guide');
+    if (!g) { g = document.createElement('div'); g.className = 'g-guide'; ovl.appendChild(g); }
+    Object.assign(g.style, { left: `${colX(c + 1)}px`, height: `${HEAD_H + nDisplay() * ROW_H}px` });
+  }
   function drawFillPreview(g) {
     let p = ovl.querySelector('.g-fillprev');
     if (!p) { p = document.createElement('div'); p.className = 'g-fillprev'; ovl.appendChild(p); }
