@@ -83,7 +83,7 @@ export function openDialog({ title, body, buttons = [], wide = false, onReady, o
   dlg.innerHTML = `<form method="dialog">
     <header><h2>${esc(title)}</h2><button type="button" class="icon-btn dlg-x" aria-label="Close">✕</button></header>
     <div class="dlg-body">${body}</div>
-    <footer>${buttons.map((b) => `<button class="btn${b.primary ? ' primary' : ''}${b.danger ? ' danger' : ''}" value="${esc(b.value)}"${b.primary ? ' autofocus' : ''}>${esc(b.label)}</button>`).join('')}</footer>
+    <footer>${buttons.map((b) => `<button class="btn${b.primary ? ' primary' : ''}${b.danger ? ' danger' : ''}" value="${esc(b.value)}"${(b.focus || (b.primary && !buttons.some((x) => x.focus))) ? ' autofocus' : ''}>${esc(b.label)}</button>`).join('')}</footer>
   </form>`;
   document.body.appendChild(dlg);
   dlg.querySelector('.dlg-x').addEventListener('click', () => dlg.close('cancel'));

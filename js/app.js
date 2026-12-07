@@ -641,7 +641,7 @@ function confirmClearTab(t) {
   openDialog({
     title: `Clear “${t.name}”?`,
     body: `<p>This removes all ${plural(n, 'contact')} in this tab. The columns stay, and you can undo it.</p>`,
-    buttons: [{ label: 'Cancel', value: 'cancel', primary: true }, { label: 'Clear tab', value: 'clear', danger: true }],
+    buttons: [{ label: 'Cancel', value: 'cancel', focus: true }, { label: 'Clear tab', value: 'clear', danger: true }],
     onClose(v) {
       if (v !== 'clear') return;
       if (t.id !== state.activeId) switchTab(t.id);
@@ -663,7 +663,7 @@ function confirmReset(kind) {
     title: text.title,
     body: `<p>This permanently deletes ${text.what} It can’t be undone.</p>
       <p class="muted">To keep a copy, cancel and use <b>File › Save</b> first.</p>`,
-    buttons: [{ label: 'Cancel', value: 'cancel', primary: true }, { label: text.btn, value: 'reset', danger: true }],
+    buttons: [{ label: 'Cancel', value: 'cancel', focus: true }, { label: text.btn, value: 'reset', danger: true }],
     onClose(v) {
       if (v !== 'reset') return;
       if (kind === 'all') { resetAll(); location.reload(); return; }
