@@ -464,6 +464,10 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
   background: var(--toast-bg); color: var(--toast-text); box-shadow: var(--shadow); animation: toast-in .15s ease-out;
 }
 .toast button { border: none; background: none; color: var(--toast-action); font-weight: 600; cursor: pointer; padding: 0; }
+.toast { padding-right: var(--sp-6); }
+.toast .toast-x { display: grid; place-items: center; width: 24px; height: 24px; margin-left: calc(var(--sp-8) * -1); color: var(--toast-text); opacity: .7; }
+.toast .toast-x:hover { opacity: 1; background: rgba(255, 255, 255, .12); }
+.toast .toast-x svg { width: 14px; height: 14px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- dialogs ---------- */

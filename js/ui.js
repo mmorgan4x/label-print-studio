@@ -74,6 +74,12 @@ export function toast(msg, { action, run, ms = 4000 } = {}) {
     b.addEventListener('click', () => { t.remove(); run(); });
     t.appendChild(b);
   }
+  const x = document.createElement('button');
+  x.className = 'toast-x';
+  x.setAttribute('aria-label', 'Dismiss');
+  x.innerHTML = icon('close');
+  x.addEventListener('click', () => t.remove());
+  t.appendChild(x);
   box.appendChild(t);
   setTimeout(() => t.remove(), ms);
 }
