@@ -262,7 +262,6 @@ function doUndo() { grid.commitEdit(); if (undo(tab())) { fullRender(); save(); 
 function doRedo() { grid.commitEdit(); if (redo(tab())) { fullRender(); save(); } }
 $('#btn-undo').addEventListener('click', doUndo);
 $('#btn-redo').addEventListener('click', doRedo);
-$('#btn-fit').addEventListener('click', () => { grid.fitAll(); grid.focus(); });
 // ---------- search / replace (search box in the grid toolbar) ----------
 const fq = $('#f-q'), fr = $('#f-r'), fmc = $('#f-mc'), fn = $('#f-n'), searchBox = $('#search');
 function openFind(replace) {

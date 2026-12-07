@@ -881,12 +881,12 @@ export function createGrid(root, api) {
         '-',
       );
     }
-    if (isCol) {
-      // Sorting lives on the column header (its sort button and this menu), not on cell menus.
-      if (colh) items.push({ label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) }, { label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) }, '-');
-      items.push({ label: 'Fit column width', run: () => autofit(c) });
+    // Sorting and fitting live on the column header menu only, not on cell menus.
+    if (colh) {
+      if (isCol) items.push({ label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) }, { label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) }, '-', { label: 'Fit column width', run: () => autofit(c) });
+      items.push({ label: 'Fit all columns', run: fitAll });
     }
-    items.push({ label: 'Fit all columns', run: fitAll });
+    while (items.at(-1) === '-') items.pop();
     showMenu(e.clientX, e.clientY, items);
   });
 
