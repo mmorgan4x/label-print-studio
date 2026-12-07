@@ -163,8 +163,8 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .p-item .p-main { font-weight: 600; }
 /* sheet thumbnails: page outline + label grid, one color */
 .sheet-ico { width: 24px; height: 31px; display: block; }
-.sheet-ico .pg { fill: var(--panel); stroke: var(--muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.sheet-ico g rect { fill: color-mix(in srgb, var(--text) 45%, transparent); stroke: none; }
+.sheet-ico .pg { fill: var(--panel); stroke: color-mix(in srgb, var(--text) 40%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.sheet-ico g rect { fill: color-mix(in srgb, var(--text) 18%, transparent); stroke: none; }
 .p-ico:empty { display: none; }
 .p-item.has-ico { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-10); align-items: center; }
 .p-item.has-ico .p-ico { grid-row: 1 / 3; }
