@@ -136,8 +136,7 @@ export function createFontPicker(root, opts) {
       subItems = [];
       sub.innerHTML = `<div class="p-group">Installed fonts</div>
         <div class="fp-item fp-act" data-a="load" role="menuitem">Show installed fonts…</div>
-        <div class="fp-item fp-act" data-a="type" role="menuitem">Type a font name…</div>
-        <p class="fp-note muted small">Chrome and Edge can list the fonts on this computer after you allow it.</p>`;
+        <div class="fp-item fp-act" data-a="type" role="menuitem">Type a font name…</div>`;
       placeSub();
       sub.onclick = async (e) => {
         const el = e.target.closest('.fp-act');

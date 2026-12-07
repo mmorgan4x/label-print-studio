@@ -128,7 +128,8 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .fp-item.cur::before { content: ""; position: absolute; left: 10px; top: 9px; width: 4px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .fp-more { display: flex; justify-content: space-between; font-family: inherit; }
 .fp-chev { color: var(--muted); margin-left: var(--sp-16); }
-.fp-act { color: var(--accent); font-family: inherit; }
+.fp-act { font-family: inherit; }
+.fp-act:hover { background: var(--hover); }
 .fp-sub { width: 260px; display: flex; flex-direction: column; max-height: min(480px, 80vh); }
 .fp-sub > * { flex: none; } /* keep the dividers from shrinking to 0 */
 .fp-sub > .menu-sep { margin: var(--sp-4) 0; }
