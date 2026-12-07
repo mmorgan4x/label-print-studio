@@ -712,7 +712,7 @@ syncDocZoom = zoomControl($('#dzoom'), {
   min: 25, max: 400, step: 10,
   get: () => preview.scale(),
   set: (v) => preview.zoomTo(v),
-  reset: () => preview.zoomTo(0.8),
+  reset: () => preview.zoomTo(1),
 });
 
 // ---------- help ----------
