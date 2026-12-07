@@ -33,7 +33,7 @@ function testSVG(t) {
     const { x, y } = cellPos(t, i);
     r += `<rect x="${x}" y="${y}" width="${t.label.w}" height="${t.label.h}" rx="${t.label.r || 0}"/>`;
   }
-  return `<svg class="test-svg" width="${t.page.w}in" height="${t.page.h}in" viewBox="0 0 ${t.page.w} ${t.page.h}"><g fill="none" stroke="#d4d4d4" stroke-width="0.007">${r}</g></svg>`;
+  return `<svg class="test-svg" width="${t.page.w}in" height="${t.page.h}in" viewBox="0 0 ${t.page.w} ${t.page.h}"><g fill="none" stroke-width="0.007">${r}</g></svg>`;
 }
 
 export function printHTML(out, tabs, test) {
