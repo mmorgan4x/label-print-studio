@@ -104,7 +104,10 @@ export function createGrid(root, api) {
     for (let c = 0; c < DC(); c++) {
       const col = cs[c];
       const sorted = col && tab().sort?.id === col.id ? tab().sort.dir : 0;
-      const icon = sorted > 0 ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : sorted < 0 ? '<path d="M12 5v14M6 13l6 6 6-6"/>' : '<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>';
+      // Sorted: arrow plus bars growing (A→Z) or shrinking (Z→A); unsorted: up/down arrows.
+      const icon = sorted > 0 ? '<path d="M3 8l4-4 4 4M7 4v16M11 12h4M11 16h7M11 20h10"/>'
+        : sorted < 0 ? '<path d="M3 16l4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>'
+        : '<path d="M21 16l-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>';
       h += col
         ? `<div class="g-colh${sorted ? ' sorted' : ''}" data-c="${c}" title="${esc(col.name)} — double-click to rename"><span class="g-hn">${esc(col.name) || `<span class="ph">Column ${colLetter(c)}</span>`}</span>` +
           `<button type="button" class="g-sort" data-c="${c}" tabindex="-1" aria-label="Sort by ${esc(col.name)}" title="${sorted > 0 ? 'Sorted A → Z (click for Z → A)' : sorted < 0 ? 'Sorted Z → A (click for A → Z)' : 'Sort A → Z'}"><svg viewBox="0 0 24 24">${icon}</svg></button>` +

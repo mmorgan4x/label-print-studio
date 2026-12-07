@@ -326,10 +326,11 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .g-hn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* built-in sort: arrows show on hover, and stay on the sorted column */
 .g-sort { display: grid; place-items: center; width: 18px; height: 18px; flex: none; padding: 0; border: none; border-radius: var(--r-xs); background: transparent; color: var(--muted); cursor: pointer; opacity: 0; }
-.g-sort svg { width: 12px; height: 12px; stroke-width: 2.25; }
+.g-sort svg { width: 14px; height: 14px; stroke-width: 2; }
 .g-colh:hover .g-sort { opacity: 1; }
 .g-sort:hover { background: var(--line); color: var(--text); }
 .g-colh.sorted .g-sort { opacity: 1; color: var(--accent); }
+.g-colh.sorted { box-shadow: inset 0 -2px 0 var(--accent); color: var(--text); }
 .g-colh.spare { background: color-mix(in srgb, var(--head) 50%, var(--panel)); }
 .g-colh .ph { color: var(--muted); font-weight: 400; opacity: .7; }
 .g-editor.hdr { z-index: 7; font-weight: 600; }
