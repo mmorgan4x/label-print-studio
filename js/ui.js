@@ -199,3 +199,20 @@ export function enhanceNumbers(root = document) {
     }));
   });
 }
+
+// Keep password managers and browser autofill out of the app's fields (grid editor, popovers, dialogs).
+// Bitwarden: data-bwignore, 1Password: data-1p-ignore, LastPass: data-lpignore, Dashlane: data-form-type.
+function noAutofill(el) {
+  if (el.dataset.af) return;
+  el.dataset.af = '1';
+  el.setAttribute('autocomplete', 'off');
+  el.setAttribute('data-bwignore', 'true');
+  el.setAttribute('data-1p-ignore', 'true');
+  el.setAttribute('data-lpignore', 'true');
+  el.setAttribute('data-form-type', 'other');
+}
+const tagFields = (root) => root.querySelectorAll?.('input:not([type="checkbox"]):not([type="range"]):not([type="file"]), textarea').forEach(noAutofill);
+tagFields(document);
+new MutationObserver((muts) => {
+  for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('input, textarea')) noAutofill(n); else tagFields(n); }
+}).observe(document.documentElement, { childList: true, subtree: true });
