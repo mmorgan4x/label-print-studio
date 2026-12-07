@@ -41,23 +41,22 @@
       <button id="btn-undo" class="tb" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg></button>
       <button id="btn-redo" class="tb" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7L21 13"/></svg></button>
       <span class="tb-sep"></span>
-      <button id="btn-row-add" class="tb" title="Insert row above (Ctrl+Shift++)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Row</button>
-      <button id="btn-row-del" class="tb" title="Delete selected rows (Ctrl+−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Row</button>
-      <span class="tb-sep"></span>
       <button id="btn-fit" class="tb" title="Fit all columns to their contents"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>Fit columns</button>
-      <button id="btn-find" class="tb" title="Find and replace (Ctrl+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Find</button>
-    </div>
-    <div class="findbar" id="findbar" hidden>
-      <input id="f-q" placeholder="Find" aria-label="Find">
-      <input id="f-r" placeholder="Replace with" aria-label="Replace with">
-      <label class="chk" title="Match case"><input type="checkbox" id="f-mc">Aa</label>
-      <span id="f-n" class="muted small"></span>
       <span class="spacer"></span>
-      <button id="f-prev" class="tb" title="Previous (Shift+Enter)" aria-label="Previous">↑</button>
-      <button id="f-next" class="tb" title="Next (Enter)" aria-label="Next">↓</button>
-      <button id="f-rep" class="tb">Replace</button>
-      <button id="f-all" class="tb">All</button>
-      <button id="f-x" class="tb" title="Close (Esc)" aria-label="Close find">✕</button>
+      <div class="search" id="search" role="search">
+        <svg class="search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
+        <input id="f-q" placeholder="Search" aria-label="Search contacts" spellcheck="false">
+        <span id="f-n" class="search-n"></span>
+        <button id="f-prev" class="search-b" type="button" title="Previous (Shift+Enter)" aria-label="Previous match"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button id="f-next" class="search-b" type="button" title="Next (Enter)" aria-label="Next match"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button id="f-x" class="search-b" type="button" title="Clear (Esc)" aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="search-pop">
+          <input id="f-r" placeholder="Replace with" aria-label="Replace with" spellcheck="false">
+          <button id="f-rep" class="tb" type="button">Replace</button>
+          <button id="f-all" class="tb" type="button">All</button>
+          <label class="chk" title="Match case"><input type="checkbox" id="f-mc">Aa</label>
+        </div>
+      </div>
     </div>
     <div class="grid-wrap" id="grid" role="grid" aria-label="Contacts"></div>
     <div class="status"><span id="gstatus"></span><span class="spacer"></span>

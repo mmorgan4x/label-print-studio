@@ -262,37 +262,41 @@ function doUndo() { grid.commitEdit(); if (undo(tab())) { fullRender(); save(); 
 function doRedo() { grid.commitEdit(); if (redo(tab())) { fullRender(); save(); } }
 $('#btn-undo').addEventListener('click', doUndo);
 $('#btn-redo').addEventListener('click', doRedo);
-$('#btn-row-add').addEventListener('click', () => { grid.insertRows(true); grid.focus(); });
-$('#btn-row-del').addEventListener('click', () => { grid.deleteRows(); grid.focus(); });
 $('#btn-fit').addEventListener('click', () => { grid.fitAll(); grid.focus(); });
-$('#btn-find').addEventListener('click', () => openFind(false));
-
-// ---------- find / replace ----------
-const fq = $('#f-q'), fr = $('#f-r'), fmc = $('#f-mc'), fn = $('#f-n');
+// ---------- search / replace (search box in the grid toolbar) ----------
+const fq = $('#f-q'), fr = $('#f-r'), fmc = $('#f-mc'), fn = $('#f-n'), searchBox = $('#search');
 function openFind(replace) {
   grid.commitEdit();
-  $('#findbar').hidden = false;
   const inp = replace ? fr : fq;
   inp.focus();
   inp.select();
 }
-function closeFind() { $('#findbar').hidden = true; fn.textContent = ''; grid.focus(); }
-const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i} of ${res.n}` : 'No matches') : ''; };
-fq.addEventListener('input', () => showN(grid.findNext(fq.value, fmc.checked, 1, true)));
-fmc.addEventListener('change', () => showN(grid.findNext(fq.value, fmc.checked, 1, true)));
+function clearFind() { fq.value = ''; onQuery(); grid.focus(); }
+const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i}/${res.n}` : '0/0') : ''; };
+let hlT = 0;
+function onQuery() {
+  searchBox.classList.toggle('has-q', !!fq.value);
+  showN(grid.findNext(fq.value, fmc.checked, 1, true));
+  clearTimeout(hlT);
+  hlT = setTimeout(() => grid.setHighlight(fq.value, fmc.checked), 80);
+}
+fq.addEventListener('input', onQuery);
+fmc.addEventListener('change', onQuery);
 $('#f-next').addEventListener('click', () => showN(grid.findNext(fq.value, fmc.checked, 1)));
 $('#f-prev').addEventListener('click', () => showN(grid.findNext(fq.value, fmc.checked, -1)));
-$('#f-rep').addEventListener('click', () => showN(grid.replaceOne(fq.value, fr.value, fmc.checked)));
+$('#f-rep').addEventListener('click', () => { showN(grid.replaceOne(fq.value, fr.value, fmc.checked)); grid.setHighlight(fq.value, fmc.checked); });
 $('#f-all').addEventListener('click', () => {
   const n = grid.replaceAll(fq.value, fr.value, fmc.checked);
-  fn.textContent = n ? `Replaced ${n}` : 'No matches';
+  fn.textContent = n ? `${n} replaced` : '0/0';
+  grid.setHighlight(fq.value, fmc.checked);
 });
-$('#f-x').addEventListener('click', closeFind);
-$('#findbar').addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
+$('#f-x').addEventListener('click', clearFind);
+searchBox.addEventListener('mousedown', (e) => { if (e.target.closest('.search-b')) e.preventDefault(); });
+searchBox.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); clearFind(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
-    if (e.target === fr) showN(grid.replaceOne(fq.value, fr.value, fmc.checked));
+    if (e.target === fr) { showN(grid.replaceOne(fq.value, fr.value, fmc.checked)); grid.setHighlight(fq.value, fmc.checked); }
     else showN(grid.findNext(fq.value, fmc.checked, e.shiftKey ? -1 : 1));
   }
 });
@@ -678,9 +682,11 @@ $('#btn-file').addEventListener('click', (e) => {
     '-',
     { label: 'Import CSV or Excel…', run: () => fileInput.click() },
     '-',
-    { label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
-    { label: 'Export email list as CSV', run: outputs.exportEmails },
-    { label: 'Export phone list as CSV', run: outputs.exportPhones },
+    { label: 'Export', submenu: [
+      { label: `“${tab().name}” as CSV`, run: () => exportCSV(tab()) },
+      { label: 'Email list as CSV', run: outputs.exportEmails },
+      { label: 'Phone list as CSV', run: outputs.exportPhones },
+    ] },
     '-',
     { label: `Clear “${tab().name}”…`, run: () => confirmClearTab(tab()) },
     { label: 'Reset', danger: true, submenu: [

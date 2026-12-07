@@ -35,6 +35,7 @@ export function createGrid(root, api) {
   let shownRows = 0, shownCols = 0;
   let drag = null;
   let z = 1; // zoom
+  let hq = null; // search highlight: RegExp for matching text, or null
 
   function setZoom(v, ax, ay) {
     const nz = Math.round(Math.min(2, Math.max(0.5, v)) * 100) / 100;
@@ -94,9 +95,19 @@ export function createGrid(root, api) {
     const cs = cols();
     for (let c = 0; c < DC(); c++) {
       const v = row && cs[c] ? row.cells[cs[c].id] : '';
-      h += `<div class="g-c" data-c="${c}">${v ? esc(v) : ''}</div>`;
+      h += `<div class="g-c" data-c="${c}">${v ? (hq ? hiText(v) : esc(v)) : ''}</div>`;
     }
     return h + '</div>';
+  }
+  // Cell text with search matches wrapped in <mark>.
+  function hiText(v) {
+    let out = '', last = 0;
+    hq.lastIndex = 0;
+    for (const m of v.matchAll(hq)) {
+      out += esc(v.slice(last, m.index)) + `<mark class="hit">${esc(m[0])}</mark>`;
+      last = m.index + m[0].length;
+    }
+    return out + esc(v.slice(last));
   }
   function headHTML() {
     const cs = cols();
@@ -161,7 +172,7 @@ export function createGrid(root, api) {
   }
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || wrap.contains(e.target)) return;
-    if (e.target.closest('.menu, dialog, .pop, #findbar, .pane.left .toolbar, .lbl[data-k]')) return;
+    if (e.target.closest('.menu, dialog, .pop, .pane.left .toolbar, .lbl[data-k]')) return;
     deselect();
   });
 
@@ -860,9 +871,6 @@ export function createGrid(root, api) {
         { label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
         { label: 'Clear contents', kbd: 'Del', run: clearSel },
         '-',
-        { label: rowsSel > 1 ? 'Include these contacts' : 'Include this contact', run: () => setPrint([...selectedRows()], true), disabled: !rowsSel },
-        { label: rowsSel > 1 ? 'Leave out these contacts' : 'Leave out this contact', run: () => setPrint([...selectedRows()], false), disabled: !rowsSel },
-        '-',
       );
     } else {
       items.push(
@@ -923,6 +931,12 @@ export function createGrid(root, api) {
   }
 
   return {
+    setHighlight(q, mc) {
+      const next = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), mc ? 'g' : 'gi') : null;
+      if (String(next) === String(hq)) return;
+      hq = next;
+      render();
+    },
     setZoom, zoom: () => z,
     render, refresh, selectedRows, fitAll, findNext, replaceOne, replaceAll,
     insertRows, deleteRows, sortBy: (dir) => sortBy(last().ac, dir),

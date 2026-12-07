@@ -308,9 +308,25 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 }
 
 /* ---------- find bar ---------- */
-.findbar { display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-6) var(--sp-8); border-bottom: 1px solid var(--border); background: var(--head); flex-wrap: wrap; }
-.findbar[hidden] { display: none; }
-.findbar input:not([type="checkbox"]) { width: 160px; }
+/* search box: grows its controls while focused or holding a query */
+.pane.left > .toolbar { flex-wrap: nowrap; }
+.search { position: relative; display: flex; align-items: center; gap: var(--sp-2); flex: 0 1 200px; min-width: 120px; width: 200px; height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--input-bg); transition: width .15s; }
+.search:focus-within { flex-basis: 300px; width: 300px; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.search-ico { width: 15px; height: 15px; color: var(--muted); flex: none; }
+.search #f-q { flex: 1; min-width: 0; height: 26px !important; padding: 0 var(--sp-4) !important; border: none !important; box-shadow: none !important; background: transparent; }
+.search-n { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+.search-b { display: none; place-items: center; width: 22px; height: 22px; padding: 0; border: none; border-radius: var(--r-xs); background: transparent; color: var(--muted); cursor: pointer; flex: none; }
+.search-b svg { width: 14px; height: 14px; }
+.search-b:hover { background: var(--hover); color: var(--text); }
+.search:focus-within .search-b, .search.has-q .search-b { display: grid; }
+.search:not(:focus-within):not(.has-q) .search-n { display: none; }
+.search-pop {
+  position: absolute; top: calc(100% + var(--sp-4)); right: -1px; z-index: 20; display: none; align-items: center; gap: var(--sp-6);
+  padding: var(--sp-6); background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
+}
+.search:focus-within .search-pop { display: flex; }
+.search-pop #f-r { width: 150px; }
+mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inherit; border-radius: 2px; }
 
 /* ---------- grid ---------- */
 .grid-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; outline: none; background: var(--panel); }
