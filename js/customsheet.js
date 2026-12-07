@@ -1,5 +1,5 @@
 // Custom label sheet dialog: basic size/grid, with advanced margins, pitch, padding and corners.
-import { openDialog } from './ui.js';
+import { openDialog, enhanceNumbers } from './ui.js';
 import { esc } from './model.js';
 
 const PAGES = { letter: { w: 8.5, h: 11, name: 'Letter (8½ × 11 in)' }, legal: { w: 8.5, h: 14, name: 'Legal (8½ × 14 in)' }, a4: { w: 210 / 25.4, h: 297 / 25.4, name: 'A4 (210 × 297 mm)' } };
@@ -60,6 +60,7 @@ export function openCustomSheet({ from, existing, onSave, onDelete }) {
     buttons: [...(existing ? [{ label: 'Delete', value: 'delete' }] : []), { label: 'Cancel', value: 'cancel' }, { label: 'Save sheet', value: 'ok', primary: true }],
     onReady(dlg) {
       const q = (s) => dlg.querySelector(s);
+      enhanceNumbers(dlg);
       // Enter in a field must not submit the form (the first button may be Delete).
       dlg.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); });
       const LEN = ['w', 'h', 'gapX', 'gapY', 'top', 'left', 'padX', 'padY', 'radius'];

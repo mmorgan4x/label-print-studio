@@ -3,11 +3,12 @@ import { COLS, TEMPLATES, CUSTOM, setCustomSheets, FONTS, fontStack, tmpl, perSh
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
+import { createFontPicker } from './fontpicker.js';
 import { state, save, saveNow, onChange, onSaveError, newTab, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, looksLikeHeader, mapPasted } from './importer.js';
-import { showMenu, toast, openDialog, createPicker } from './ui.js';
+import { showMenu, toast, openDialog, createPicker, enhanceNumbers } from './ui.js';
 
 const $ = (s) => document.querySelector(s);
 const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[0];
@@ -322,50 +323,38 @@ function sheetItems() {
   return [...builtIn, ...custom, ...actions];
 }
 const tplPicker = createPicker($('#tpl'), { label: 'Label sheet', items: sheetItems(), onChange: useSheet });
-// Font list: Recent (last few used), Common, and installed fonts (More) once the user allows it.
+// Font menu: Recent (last few used), Common, and installed fonts in a "More fonts ›" submenu.
 const RECENT_N = 6;
-const MORE = '__more__';
-function renderFonts() {
-  const cur = state.out.style.font;
-  const opt = (f) => `<option value="${esc(f)}" style="font-family:${esc(fontStack(f))}">${esc(f)}</option>`;
-  const recent = (state.recentFonts || []).slice(0, RECENT_N);
-  const common = Object.keys(FONTS);
-  const more = (state.installedFonts || []).filter((f) => !common.includes(f));
-  let h = '';
-  if (recent.length) h += `<optgroup label="Recently used">${recent.map(opt).join('')}</optgroup>`;
-  h += `<optgroup label="Common">${common.map(opt).join('')}</optgroup>`;
-  if (more.length) h += `<optgroup label="More (installed)">${more.map(opt).join('')}</optgroup>`;
-  else if (!recent.includes(cur) && !common.includes(cur)) h += `<optgroup label="More">${opt(cur)}</optgroup>`;
-  h += `<option value="${MORE}">${more.length ? 'Refresh installed fonts…' : 'More fonts…'}</option>`;
-  $('#font').innerHTML = h;
-  $('#font').value = cur;
-}
+const fontPicker = createFontPicker($('#font'), {
+  recent: () => (state.recentFonts || []).slice(0, RECENT_N),
+  common: Object.keys(FONTS),
+  installed: () => (state.installedFonts || []).filter((f) => !FONTS[f]),
+  value: () => state.out.style.font,
+  onPick: useFont,
+  loadInstalled,
+  typeName: typeFont,
+});
+function renderFonts() { fontPicker.refresh(); }
 function useFont(f) {
   state.recentFonts = [f, ...(state.recentFonts || []).filter((x) => x !== f)].slice(0, RECENT_N);
   setStyle('font', f);
-  renderFonts();
 }
-async function moreFonts() {
-  if ('queryLocalFonts' in window) {
-    try {
-      const fonts = await window.queryLocalFonts();
-      const fams = [...new Set(fonts.map((f) => f.family))].sort((a, b) => a.localeCompare(b));
-      if (!fams.length) { toast('No installed fonts were shared'); renderFonts(); return; }
-      state.installedFonts = fams;
-      save();
-      renderFonts();
-      toast(`Added ${fams.length} installed fonts to the font list`);
-    } catch {
-      renderFonts();
-      toast('Font access was blocked. Allow it in the site settings, or type a font name.', { ms: 7000 });
-      typeFont();
-    }
-    return;
+// Asks the browser for installed fonts (Chrome/Edge). Returns true if the list was loaded.
+async function loadInstalled() {
+  if (!('queryLocalFonts' in window)) { typeFont(); return false; }
+  try {
+    const fonts = await window.queryLocalFonts();
+    const fams = [...new Set(fonts.map((f) => f.family))].sort((a, b) => a.localeCompare(b));
+    if (!fams.length) { toast('No installed fonts were shared'); return false; }
+    state.installedFonts = fams;
+    save();
+    return true;
+  } catch {
+    toast('Font access was blocked. Allow it in the site settings, or type a font name.', { ms: 7000 });
+    return false;
   }
-  typeFont();
 }
 function typeFont() {
-  renderFonts();
   openDialog({
     title: 'Use another font',
     body: `<p class="muted">This browser can’t list installed fonts (Chrome and Edge can). Type the name of a font installed on this computer.</p>
@@ -388,7 +377,6 @@ function syncControls() {
   $('#bold').checked = s.boldFirst;
 }
 function setStyle(k, v) { state.out.style[k] = v; preview.render(); syncControls(); save(); }
-$('#font').addEventListener('change', (e) => { if (e.target.value === MORE) moreFonts(); else useFont(e.target.value); });
 $('#size').addEventListener('change', (e) => {
   const v = Math.min(72, Math.max(6, Math.round(parseFloat(e.target.value) * 2) / 2 || 11));
   setStyle('size', v);
@@ -796,6 +784,7 @@ $('#splitter').addEventListener('pointerdown', (e) => {
 });
 
 // ---------- start ----------
+enhanceNumbers();
 applyTheme();
 applySplit();
 grid.setZoom(state.gridZoom || 1);

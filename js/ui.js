@@ -142,3 +142,34 @@ export function createPicker(root, { items, label, onChange }) {
   window.addEventListener('resize', () => close());
   return { setValue, setItems(next) { items = next; setValue(value); }, get value() { return value; } };
 }
+
+// Number inputs with always-visible step arrows (hold to repeat). Native spinners are hidden in CSS.
+export function enhanceNumbers(root = document) {
+  root.querySelectorAll('input[type="number"]:not([data-st])').forEach((inp) => {
+    inp.dataset.st = '1';
+    const w = document.createElement('span');
+    w.className = 'nstep';
+    inp.replaceWith(w);
+    w.appendChild(inp);
+    w.insertAdjacentHTML('beforeend', `<span class="st">
+      <button type="button" tabindex="-1" data-d="1" aria-label="Increase"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button type="button" tabindex="-1" data-d="-1" aria-label="Decrease"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></span>`);
+    const step = (d) => {
+      if (inp.disabled) return;
+      if (d > 0) inp.stepUp(); else inp.stepDown();
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    w.querySelectorAll('.st button').forEach((b) => b.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const d = +b.dataset.d;
+      step(d);
+      let t = setTimeout(function rep() { step(d); t = setTimeout(rep, 60); }, 400);
+      const stop = () => {
+        clearTimeout(t);
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+        window.removeEventListener('pointerup', stop);
+      };
+      window.addEventListener('pointerup', stop);
+    }));
+  });
+}
