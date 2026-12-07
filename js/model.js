@@ -122,7 +122,7 @@ export function labelHTML(lines, style, t) {
 export function sheetStyle(style, t) {
   return `font-family:${esc(fontStack(style.font))};text-align:${style.align === 'center' ? 'center' : 'left'};` +
     `--lw:${t.label.w}in;--lh:${t.label.h}in;--px:${t.pad.x}in;--py:${t.pad.y}in;--lr:${t.label.r}in;` +
-    `--jc:${style.vcenter ? 'center' : 'flex-start'}`;
+    `--jc:${style.vcenter ? 'center' : 'flex-start'};color:${/^#[0-9a-f]{6}$/i.test(style.color || '') ? style.color : '#000000'}`;
 }
 
 // Delimited text (CSV / TSV) -> rows of fields. Handles quotes and embedded newlines.

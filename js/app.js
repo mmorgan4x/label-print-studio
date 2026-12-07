@@ -393,6 +393,8 @@ function syncControls() {
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
   $('#vcenter').checked = s.vcenter;
   $('#bold').checked = s.boldFirst;
+  $('#color').value = s.color || '#000000';
+  $('#color-bar').style.background = s.color || '#000000';
 }
 function setStyle(k, v) { state.out.style[k] = v; preview.render(); syncControls(); save(); }
 $('#size').addEventListener('change', (e) => {
@@ -402,6 +404,8 @@ $('#size').addEventListener('change', (e) => {
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#vcenter').addEventListener('change', (e) => setStyle('vcenter', e.target.checked));
 $('#bold').addEventListener('change', (e) => setStyle('boldFirst', e.target.checked));
+$('#color').addEventListener('input', (e) => { $('#color-bar').style.background = e.target.value; });
+$('#color').addEventListener('change', (e) => setStyle('color', e.target.value));
 $('#btn-format').addEventListener('click', () => {
   grid.commitEdit();
   openFormat({

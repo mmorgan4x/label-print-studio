@@ -108,6 +108,14 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .num .nstep input { width: 64px; }
 .cs-f .nstep { width: 100%; }
 
+/* text color: an "A" with a color bar; the native color picker opens on click */
+.color-pick { position: relative; display: inline-grid; place-items: center; width: 30px; height: 28px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--input-bg); cursor: pointer; }
+.color-pick:hover { border-color: var(--muted); }
+.color-pick:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cp-a { font-weight: 700; font-size: var(--fs-lg); line-height: 1; margin-top: -4px; }
+.cp-bar { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; border-radius: 1px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 15%, transparent); }
+.color-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0; }
+
 /* font menu */
 #font { flex: 0 1 170px; min-width: 110px; }
 .fp-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); width: 100%; height: 28px; padding: 0 var(--sp-8) 0 var(--sp-10); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--input-bg); cursor: pointer; }
