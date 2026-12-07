@@ -827,7 +827,6 @@ const helpItems = () => [
     { icon: 'print', label: 'Printing tips', run: showPrintTips },
     '-',
     { icon: 'feedback', label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },
-    { icon: 'link', label: 'View on GitHub', ext: true, run: () => openLink(REPO) },
   ];
 function showAbout() {
   openDialog({
