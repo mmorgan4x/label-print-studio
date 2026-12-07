@@ -814,3 +814,13 @@ window.addEventListener('pagehide', saveNow);
 
 // Service worker: makes a normal reload pick up new deploys (and works offline).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async ({ files }) => {
+    for (const h of files || []) {
+      const f = await h.getFile();
+      if (!(await openWorkspace(f, h))) importFiles([f]);
+    }
+  });
+}

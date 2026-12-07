@@ -18,6 +18,7 @@ Keep contact lists on the left; turn them into **mailing labels**, an **email li
 - **Test page** (Print ▾ menu) prints faint label outlines on plain paper so you can check alignment.
 - Separate zoom for the grid and the sheet preview (slider, or Ctrl + mouse wheel).
 - Light and dark theme (follows your system).
+- **Installable app (PWA)**: install from Chrome or Edge (install icon in the address bar) or Add to Home Screen on phones. Works offline, and the installed app can open `.xlsx` / `.csv` files.
 
 ## Printing tips
 
