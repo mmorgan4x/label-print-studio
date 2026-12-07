@@ -16,7 +16,7 @@ export function newTab(name, rows = [], cols = DEFAULT_COLUMNS.map(newCol)) {
   return { id: uid(), name, cols, rows, colWidths: {} };
 }
 // Output settings shared by all tabs.
-const defaults = () => ({
+export const defaults = () => ({
   printHintOff: false, split: 0.58, gridZoom: 1, docZoom: 0.8, view: 'labels',
   recentFonts: [], installedFonts: [], customSheets: [],
   allTabs: true,

@@ -6,7 +6,7 @@ import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { openFormat, missingFields } from './format.js';
-import { state, save, saveNow, resetAll, onChange, onSaveError, newTab, newCol, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
@@ -252,6 +252,7 @@ $('#tabs').addEventListener('contextmenu', (e) => {
     { label: 'Duplicate', run: () => { const c = structuredClone(t); c.id = uid(); c.name = uniqueName(`${t.name} copy`); c.rows.forEach((r) => { r.id = uid(); }); state.tabs.splice(state.tabs.indexOf(t) + 1, 0, c); switchTab(c.id); } },
     { label: 'Export CSV', run: () => exportCSV(t) },
     '-',
+    { label: 'Clear data…', run: () => confirmClearTab(t) },
     { label: 'Close', run: () => closeTab(t.id) },
   ]);
 });
@@ -626,16 +627,47 @@ async function openWorkspace(file, handle) {
   return true;
 }
 
-function confirmReset() {
-  const n = state.tabs.reduce((a, t) => a + t.rows.filter((r) => !isEmptyRow(r)).length, 0);
+const countContacts = (tabs) => tabs.reduce((a, t) => a + t.rows.filter((r) => !isEmptyRow(r)).length, 0);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// Clears one tab's contacts (its columns stay). Undoable.
+function confirmClearTab(t) {
+  const n = countContacts([t]);
+  if (!n) { toast(`“${t.name}” is already empty`); return; }
   openDialog({
-    title: 'Reset all data and settings?',
-    body: `<p>This permanently deletes ${state.tabs.length > 1 ? `all ${state.tabs.length} lists` : 'your list'} (${n} contact${n === 1 ? '' : 's'}), custom label sheets, fonts and other settings saved in this browser. It can’t be undone.</p>
+    title: `Clear “${t.name}”?`,
+    body: `<p>This removes all ${plural(n, 'contact')} in this tab. The columns stay, and you can undo it.</p>`,
+    buttons: [{ label: 'Cancel', value: 'cancel', primary: true }, { label: 'Clear tab', value: 'clear', danger: true }],
+    onClose(v) {
+      if (v !== 'clear') return;
+      if (t.id !== state.activeId) switchTab(t.id);
+      mutate((tt) => { tt.rows = []; tt.sort = null; });
+      toast(`Cleared “${t.name}”`, { action: 'Undo', ms: 9000, run: doUndo });
+    },
+  });
+}
+// kind: 'data' (all tabs and contacts), 'settings' (label, fonts, custom sheets, list options, view) or 'all'.
+function confirmReset(kind) {
+  const n = countContacts(state.tabs);
+  const lists = state.tabs.length > 1 ? `all ${state.tabs.length} tabs` : 'your tab';
+  const text = {
+    data: { title: 'Reset all data?', what: `${lists} and ${plural(n, 'contact')}. Your settings (label sheet and format, fonts, custom sheets) stay.`, btn: 'Delete all data' },
+    settings: { title: 'Reset all settings?', what: 'the label sheet and format, font and size, custom sheets, saved font list, email/phone list options and zoom. Your tabs and contacts stay.', btn: 'Reset settings' },
+    all: { title: 'Reset all data and settings?', what: `${lists} (${plural(n, 'contact')}) and all settings, as if you just opened the app for the first time.`, btn: 'Reset everything' },
+  }[kind];
+  openDialog({
+    title: text.title,
+    body: `<p>This permanently deletes ${text.what} It can’t be undone.</p>
       <p class="muted">To keep a copy, cancel and use <b>File › Save</b> first.</p>`,
-    buttons: [{ label: 'Cancel', value: 'cancel', primary: true }, { label: 'Reset everything', value: 'reset', danger: true }],
+    buttons: [{ label: 'Cancel', value: 'cancel', primary: true }, { label: text.btn, value: 'reset', danger: true }],
     onClose(v) {
       if (v !== 'reset') return;
-      resetAll();
+      if (kind === 'all') { resetAll(); location.reload(); return; }
+      if (kind === 'data') {
+        const t = newTab('List 1');
+        state.tabs = [t];
+        state.activeId = t.id;
+      } else Object.assign(state, defaults());
+      saveNow();
       location.reload();
     },
   });
@@ -653,7 +685,12 @@ $('#btn-file').addEventListener('click', (e) => {
     { label: 'Export email list as CSV', run: outputs.exportEmails },
     { label: 'Export phone list as CSV', run: outputs.exportPhones },
     '-',
-    { label: 'Reset all data and settings…', danger: true, run: confirmReset },
+    { label: `Clear “${tab().name}”…`, run: () => confirmClearTab(tab()) },
+    { label: 'Reset', danger: true, submenu: [
+      { label: 'All data…', danger: true, run: () => confirmReset('data') },
+      { label: 'All settings…', danger: true, run: () => confirmReset('settings') },
+      { label: 'All data and settings…', danger: true, run: () => confirmReset('all') },
+    ] },
   ]);
 });
 

@@ -1,14 +1,25 @@
 // Small UI helpers: context menu, toasts, dialogs.
 import { esc } from './model.js';
 
-let menuEl = null;
+let menuEl = null, subEl = null;
+function closeSub() { if (subEl) { subEl.remove(); subEl = null; } }
 export function closeMenu() {
+  closeSub();
   if (menuEl) { menuEl.remove(); menuEl = null; }
 }
-// items: [{label, kbd, run, disabled}] or '-' for a separator.
+// items: [{label, kbd, run, disabled, danger, ext, submenu: [items]}] or '-' for a separator.
 // opts.right: x is the menu's right edge (for menus under right-aligned buttons).
 export function showMenu(x, y, items, opts = {}) {
   closeMenu();
+  menuEl = buildMenu(items);
+  place(menuEl, opts.right ? x - menuEl.getBoundingClientRect().width : x, y);
+}
+function place(m, x, y) {
+  const r = m.getBoundingClientRect();
+  m.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
+  m.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+}
+function buildMenu(items, isSub) {
   const m = document.createElement('div');
   m.className = 'menu';
   m.setAttribute('role', 'menu');
@@ -18,20 +29,33 @@ export function showMenu(x, y, items, opts = {}) {
     b.className = `menu-item${it.danger ? ' danger' : ''}`;
     b.disabled = !!it.disabled;
     const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
-    b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ext}`;
-    b.addEventListener('click', () => { closeMenu(); it.run(); });
+    b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu ? '<span class="menu-chev">›</span>' : ext}`;
+    if (it.submenu) {
+      b.setAttribute('aria-haspopup', 'menu');
+      const openSub = () => {
+        if (subEl?.dataset.for === it.label) return;
+        closeSub();
+        subEl = buildMenu(it.submenu, true);
+        subEl.dataset.for = it.label;
+        const br = b.getBoundingClientRect(), mr = m.getBoundingClientRect(), w = subEl.getBoundingClientRect().width;
+        place(subEl, mr.right + w + 4 < innerWidth ? mr.right - 2 : mr.left - w + 2, br.top - 5);
+        m.querySelectorAll('.menu-item.open').forEach((x) => x.classList.remove('open'));
+        b.classList.add('open');
+      };
+      b.addEventListener('mouseenter', openSub);
+      b.addEventListener('click', openSub);
+    } else {
+      if (!isSub) b.addEventListener('mouseenter', () => { closeSub(); m.querySelectorAll('.menu-item.open').forEach((x) => x.classList.remove('open')); });
+      b.addEventListener('click', () => { closeMenu(); it.run(); });
+    }
     m.appendChild(b);
   });
   // Keep focus where it was (the grid), so clipboard commands still target it.
   m.addEventListener('mousedown', (e) => e.preventDefault());
   document.body.appendChild(m);
-  const r = m.getBoundingClientRect();
-  if (opts.right) x -= r.width;
-  m.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`;
-  m.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
-  menuEl = m;
+  return m;
 }
-document.addEventListener('mousedown', (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+document.addEventListener('mousedown', (e) => { if (menuEl && !menuEl.contains(e.target) && !subEl?.contains(e.target)) closeMenu(); }, true);
 document.addEventListener('keydown', (e) => { if (menuEl && e.key === 'Escape') { closeMenu(); e.stopPropagation(); } }, true);
 window.addEventListener('resize', closeMenu);
 window.addEventListener('blur', closeMenu);
