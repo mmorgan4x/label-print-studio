@@ -106,7 +106,7 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; width: 15px; he
   background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
 }
 .tab {
-  display: flex; align-items: center; gap: 4px; height: 31px; padding: 0 4px 0 12px; max-width: 220px; flex: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 31px; padding: 0 4px 0 12px; min-width: 110px; max-width: 220px; flex: none;
   border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; color: var(--muted); cursor: pointer; user-select: none;
 }
 .tab:hover { background: var(--hover); color: var(--text); }

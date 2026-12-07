@@ -357,8 +357,6 @@ $('#btn-print-more').addEventListener('click', (e) => {
   showMenu(r.right - 230, r.bottom + 4, [
     { label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
     { label: 'Print test page (outlines only)', run: () => doPrint(true) },
-    '-',
-    { label: state.printHintOff ? 'Show print tips again' : 'Hide print tips', run: () => { state.printHintOff = !state.printHintOff; save(); } },
   ]);
 });
 
