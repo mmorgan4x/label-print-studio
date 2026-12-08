@@ -366,12 +366,13 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 
 /* ---------- output views ---------- */
 /* worksheet tabs: a bar above the grid, Excel style */
-.sheetbar { display: flex; align-items: stretch; height: 38px; flex: none; background: var(--head); border-bottom: 1px solid var(--border); }
+.sheetbar { display: flex; align-items: stretch; height: 38px; flex: none; background: var(--bg); border-bottom: 1px solid var(--border); }
 .sheetbar #tabs { flex: 1; min-width: 0; height: auto; align-items: stretch; padding: 0 var(--sp-4); background: transparent; scrollbar-width: none; }
 .sheetbar #tabs::-webkit-scrollbar { display: none; }
 #tabs .tab { height: auto; min-width: 90px; border-radius: 0; }
 #tabs .tab::before { top: 8px; bottom: 8px; }
 #tabs .tab:not(.active):hover { background: color-mix(in srgb, var(--text) 7%, var(--head)); color: var(--text); }
+#tabs .tab:not(.active):hover { background: color-mix(in srgb, var(--panel) 55%, var(--bg)); color: var(--text); }
 #tabs .tab.active { background: var(--panel); color: var(--accent); font-weight: 600; box-shadow: 0 1px 0 var(--panel) inset; }
 #tabs .tab.active::after { content: ""; position: absolute; left: var(--sp-10); right: var(--sp-10); bottom: 3px; height: 2px; background: var(--accent); }
 #tabs .tab-add { align-self: center; margin: 0 0 0 var(--sp-4); width: 26px; height: 26px; }
