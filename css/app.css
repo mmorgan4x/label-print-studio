@@ -504,8 +504,9 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 .search:focus-within { background: transparent; border-color: transparent; box-shadow: none; }
 .search:focus-within::before {
   content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
-  background: var(--input-bg); border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent);
+  background: var(--input-bg); border: 1px solid var(--border);
 }
+.search:has(#f-q:focus)::before { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); } /* focus ring only on the field that has focus */
 .search > :not(.search-pop) { position: relative; z-index: 2; }
 .search:focus-within .search-pop { display: flex; }
 /* Replace box: built like the search box (same edges, icon, padding), so the two texts line up */
