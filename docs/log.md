@@ -42,3 +42,4 @@
 - 2026-12-08: search popup is a card behind and around the search box (above, sides) with Replace below.
 - 2026-12-08: search: blue focus ring only on the focused field (search or replace).
 - 2026-12-08: Replace all shows a toast (Replaced N matches, Undo); single Replace has none.
+- 2026-12-08: search box shows match counts (n/m) after Replace all and after undo/redo, not 'N replaced'.

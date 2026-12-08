@@ -278,6 +278,7 @@ function afterHistory() {
   renderTabs();
   fullRender();
   save();
+  if (fq.value) showN(grid.findNext(fq.value, fmc.checked, 1, true)); // search counts follow the restored text
 }
 function doUndo() { grid.commitEdit(); if (undo()) afterHistory(); }
 function doRedo() { grid.commitEdit(); if (redo()) afterHistory(); }
@@ -309,7 +310,7 @@ $('#f-prev').addEventListener('click', () => showN(grid.findNext(fq.value, fmc.c
 $('#f-rep').addEventListener('click', () => { showN(grid.replaceOne(fq.value, fr.value, fmc.checked)); grid.setHighlight(fq.value, fmc.checked); });
 $('#f-all').addEventListener('click', () => {
   const n = grid.replaceAll(fq.value, fr.value, fmc.checked);
-  fn.textContent = n ? `${n} replaced` : '0/0';
+  showN(grid.findNext(fq.value, fmc.checked, 1, true)); // the box shows the matches left (n/m), the toast says what was replaced
   // Like Excel's "We made N replacements": a toast for Replace all (one Replace shows in the cell itself).
   toast(n ? `Replaced ${n} ${n === 1 ? 'match' : 'matches'}` : 'Nothing to replace', n ? { action: 'Undo', run: doUndo } : {});
   grid.setHighlight(fq.value, fmc.checked);
