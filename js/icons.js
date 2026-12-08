@@ -31,8 +31,7 @@ const P = {
   duplicate: 'M8 8h12v12H8z M16 8V4H4v12h4 M14 11v6 M11 14h6',
   close: 'M6 6l12 12 M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
-  boxOn: 'M4 4h16v16H4z M8 12.5l3 3 5-6', // check the include box
-  boxOff: 'M4 4h16v16H4z', // uncheck it
+  tick: 'M5 12.5l4.5 4.5L19 7.5', // same drawing as check, but an action (menu color, not the blue current-choice mark)
   fill: 'M11 3l8 8-6.5 6.5a1.5 1.5 0 0 1-2 0L4.5 11.5a1.5 1.5 0 0 1 0-2z M4 12h15 M20 16c-1 1.5-1.5 2.3-1.5 3a1.5 1.5 0 0 0 3 0c0-.7-.5-1.5-1.5-3z',
   settings: 'M4 6h9 M17 6h3 M15 4v4 M4 12h3 M11 12h9 M9 10v4 M4 18h11 M19 18h1 M17 16v4',
 };

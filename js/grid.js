@@ -912,8 +912,8 @@ export function createGrid(root, api) {
         '-',
         // Include boxes of the selected rows (contacts only).
         // Only the ones that would change something are shown.
-        ...(contactRows.some((r) => rows()[r].print === false) ? [{ icon: 'boxOn', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true) }] : []),
-        ...(contactRows.some((r) => rows()[r].print !== false) ? [{ icon: 'boxOff', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false) }] : []),
+        ...(contactRows.some((r) => rows()[r].print === false) ? [{ icon: 'tick', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true) }] : []),
+        ...(contactRows.some((r) => rows()[r].print !== false) ? [{ icon: 'close', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false) }] : []),
         '-',
         { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
