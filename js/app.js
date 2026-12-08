@@ -286,7 +286,8 @@ $('#btn-undo').addEventListener('click', doUndo);
 $('#btn-redo').addEventListener('click', doRedo);
 // ---------- search / replace (search box in the grid toolbar) ----------
 const fq = $('#f-q'), fr = $('#f-r'), fmc = $('#f-mc'), fn = $('#f-n'), searchBox = $('#search');
-// Replace card: opened with the caret left of the search box (or Ctrl+H); closes when the search loses focus.
+// Replace card: opened with the caret left of the search box (or Ctrl+H). It stays open (caret shown, pointing
+// down) while the replace field has text; the card itself shows while the search has focus.
 function setReplace(on) { searchBox.classList.toggle('rep-open', on); $('#f-rt').setAttribute('aria-expanded', String(on)); }
 function openFind(replace) {
   grid.commitEdit();
@@ -300,7 +301,7 @@ function clearFind() { fq.value = ''; onQuery(); grid.focus(); }
 searchBox.addEventListener('focusout', (e) => {
   if (searchBox.contains(e.relatedTarget)) return;
   if (!fq.value) fr.value = '';
-  setReplace(false);
+  if (!fr.value) setReplace(false); // with a replacement typed, the caret (and the open card next time) stays
 });
 $('#f-rt').addEventListener('click', () => { const on = !searchBox.classList.contains('rep-open'); setReplace(on); (on ? fr : fq).focus(); });
 const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i}/${res.n}` : '0/0') : ''; searchBox.classList.toggle('no-res', !res.n); };

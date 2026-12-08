@@ -46,3 +46,4 @@
 - 2026-12-08: Replace box has the same clear (x) button as the search box.
 - 2026-12-08: search / replace clear buttons only show when the field has text.
 - 2026-12-08: search: caret left of the box (shown while focused) opens the replace card and turns down; Ctrl+H opens it too; the card no longer opens on every focus.
+- 2026-12-08: search caret and open replace card persist while the replace field has text.

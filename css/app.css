@@ -513,7 +513,7 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 /* Caret left of the search box (outside it, so the box and its text stay put); shown while focused, turns down when
    the replace card is open. The card then reaches left past it. */
 .search #f-rt { position: absolute; left: -29px; top: 50%; margin-top: -11px; display: none; transition: transform .15s; }
-.search:focus-within #f-rt { display: grid; }
+.search:focus-within #f-rt, .search.rep-open #f-rt { display: grid; }
 .search.rep-open #f-rt { transform: rotate(90deg); }
 /* Replace box: built like the search box (same edges, icon, padding), so the two texts line up */
 .rep-box { display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8); border: 1px solid var(--border); background: var(--input-bg); }
