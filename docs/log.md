@@ -37,3 +37,4 @@
 - 2026-12-08: splitter snap zone the same on both sides (10% of the window).
 - 2026-12-08: first worksheet tab edge lines up with the grid's checkbox-gutter line.
 - 2026-12-08: splitter line uses --border-strong (darker grey).
+- 2026-12-08: search popup: Replace box built like the search box (icon, edges) and the popup widened by its padding, so both fields line up exactly.

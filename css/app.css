@@ -494,11 +494,14 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 .search.no-res #f-prev, .search.no-res #f-next { display: none; } /* nothing to step through */
 .search:not(:focus-within):not(.has-q) .search-n { display: none; }
 .search-pop {
-  position: absolute; top: calc(100% + var(--sp-4)); left: -1px; right: -1px; z-index: 20; display: none; flex-direction: column; gap: var(--sp-8);
+  position: absolute; top: calc(100% + var(--sp-4)); left: calc(-2px - var(--sp-8)); right: calc(-2px - var(--sp-8)); z-index: 20; /* wider by its padding: the replace box lines up with the search box */ display: none; flex-direction: column; gap: var(--sp-8);
   padding: var(--sp-8); background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
 }
 .search:focus-within .search-pop { display: flex; }
-.search-pop #f-r { width: 100%; }
+/* Replace box: built like the search box (same edges, icon, padding), so the two texts line up */
+.rep-box { display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8); border: 1px solid var(--border); background: var(--input-bg); }
+.rep-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.rep-box #f-r { flex: 1; min-width: 0; height: 26px !important; padding: 0 var(--sp-4) !important; border: none !important; box-shadow: none !important; background: transparent; }
 .search-row { display: flex; align-items: center; gap: var(--sp-6); }
 .search-row .chk { font-size: var(--fs-sm); white-space: nowrap; }
 mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
