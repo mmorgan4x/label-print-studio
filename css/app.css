@@ -294,7 +294,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .splitter { position: relative; z-index: 10; background: var(--border); }
 /* Thin 1px line, wide invisible hit area for dragging. */
 .splitter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -5px; right: -5px; cursor: col-resize; }
-.splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; right: -1px; background: var(--accent); opacity: 0; transition: opacity .12s; pointer-events: none; }
+.splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; right: -1px; background: color-mix(in srgb, var(--accent) 40%, transparent); opacity: 0; transition: opacity .12s; pointer-events: none; }
 .splitter:hover::after { opacity: 1; transition: opacity .15s .45s; } /* highlight only after a short hover */
 .splitter:active::after { opacity: 1; transition: none; }
 
