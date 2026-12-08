@@ -21,6 +21,9 @@
 ## Installed app
 - The title bar color comes from the `theme-color` meta, which `applyTheme()` sets from `--panel` (so a forced light/dark theme matches). Window controls overlay and jump list shortcuts were tried and removed (D26).
 
+## App icon
+- One design everywhere: `icons/icon.svg` (Fluent blue `#0f6cbd` rounded square, white label card, two blue lines). The PNGs (192, 512, maskable 512 at 80% for the safe zone, apple-touch 180 full bleed) are rendered from it by `icons/make-icons.mjs` (headless Chrome over CDP); the tab icon (data URI) and the top bar logo in `index.html` use the same shapes (the logo with `--accent`, so it follows dark mode).
+
 ## Label outlines
 - Sheet preview and test page draw label outlines as one SVG path per sheet (`edgePath` in `js/preview.js`). Separate outlines (CSS outline per label, or one `<rect>` each) draw a shared edge twice, and at fractional zoom/DPI the antialiasing doubles: touching labels look like a thick double line. Hover and selection still use a CSS outline on the label.
 
