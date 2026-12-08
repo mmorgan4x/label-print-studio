@@ -920,7 +920,6 @@ const applySplit = () => {
   main.classList.toggle('one-pane', !!c);
   for (const side of ['left', 'right']) {
     $(`.pane.${side}`).classList.toggle('collapsed', c === side);
-    $(`.pane-col[data-pane="${side}"]`).disabled = !!c; // one pane always stays open
   }
 };
 // Collapse / expand a pane (null = both open).

@@ -25,3 +25,4 @@
 - 2026-12-08: labels: drag from empty label area selects a run (Ctrl+drag adds); I-beam and text selection over the text (D28).
 - 2026-12-08: token cleanup: base colors named once (--white, --black, --blue, --blue-light, --red, --yellow), toast action and accents refer to them, selection fills as mixes of the accent, unused --hover-on-bg removed, spare-column header mix made a token. Computed colors unchanged.
 - 2026-12-08: collapsed pane: floating edge tag in the other pane's tab strip instead of the vertical strip (D27).
+- 2026-12-08: pane collapse buttons styled as edge tags and always shown (collapsing the open pane swaps) (D27).

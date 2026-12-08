@@ -345,12 +345,15 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
   .pane-strip:hover { background: var(--hover); color: var(--text); }
   .pane-strip svg { width: 14px; height: 14px; flex: none; }
 }
-.pane-col { flex: none; align-self: center; width: 26px; height: 26px; color: var(--muted); }
-.pane-col svg { width: 16px; height: 16px; }
-.pane-col:hover:not(:disabled) { background: var(--hover-on-canvas); color: var(--text); }
+.tb.pane-col { /* same edge tag as the collapsed-pane tag, icon only */
+  flex: none; align-self: center; display: grid; place-items: center; width: 28px; height: 26px; padding: 0;
+  border: 1px solid var(--border); background: var(--panel); color: var(--muted); box-shadow: var(--shadow-sm);
+}
+.pane-col svg { width: 14px; height: 14px; }
+.tb.pane-col:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .pane-col:disabled { visibility: hidden; }
-.sheetbar .pane-col { margin-left: var(--sp-4); }
-#out-tabs .pane-col { margin-right: calc(var(--sp-8) * -1 + var(--sp-4)); }
+.sheetbar .pane-col { margin: 0 var(--sp-4) 0 0; border-left: none; }
+#out-tabs .pane-col { margin: 0 calc(var(--sp-8) * -1) 0 var(--sp-4); border-right: none; }
 #out-tabs .from-btn[hidden] + .pane-col { margin-left: auto; }
 /* Thin 1px line, wide invisible hit area for dragging. */
 .splitter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -5px; right: -5px; cursor: col-resize; }
