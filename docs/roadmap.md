@@ -6,11 +6,18 @@
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
   - [ ] Bold icons as "B" glyphs instead of thick lines
-  - [ ] Pop out the outputs pane to its own window (second monitor): move the pane's DOM into a same-origin pop-up so both windows share one state, undo and save; menus, dialogs, toasts and shortcuts must open in the pane's window; main window shows the collapsed strip "in another window · Bring back"; closing the main window closes the pop-out
   - [ ] Installed app: reuse the open window when a file is opened (`launch_handler`), share target, warn on close with unsaved file changes
 - Open questions from the transcript review:
   - [ ] Reset menu items were asked to be red (2026-12-07); the Office restyle made all menu text neutral. Keep neutral or bring red back for Reset?
 - Watch: the sheet is clipped at 80% zoom below ~1440 px wide (auto split floor is 50%).
+
+## Next (planned, 2026-12-08)
+- [ ] Duplicate detector (find duplicate contacts)
+- [ ] Pop out the outputs pane to its own window (second monitor): move the pane's DOM into a same-origin pop-up so both windows share one state, undo and save; menus, dialogs, toasts and shortcuts open in the pane's window; the main window shows the collapsed strip "in another window · Bring back"; closing the main window closes the pop-out
+- [ ] File bar redo (top bar: File, Save, Undo/Redo, file name, search)
+- [ ] Output toolbars redo (labels, email and phone toolbars)
+- [ ] More settings
+- [ ] App rename (the app is now contacts + outputs, not only labels)
 
 ## Done
 - [x] Free-form worksheets, raw import (CSV/Excel), header paste and column matching
@@ -25,6 +32,5 @@
 - [x] Both panes on the canvas grey: grid card, label settings card, email/phone toolbar cards and list cards
 
 ## Later
-- [ ] Possible rename (the app is now contacts + outputs, not only labels)
 - [ ] More printers / label kinds beyond US Letter Avery sheets
 - [ ] Native desktop app next to the PWA (Electron, or Tauri for ~10 MB): same code plus a small native layer (own title bar at full height, no Chrome buttons, file open/save, native updater; service worker off). Installers on GitHub releases. Signing: SignPath Foundation (free for open source, Windows) or Azure Trusted Signing (~$10/month); Mac needs Apple Developer ($99/yr). Only worth it when something needs it (e.g. printing without the dialog).
