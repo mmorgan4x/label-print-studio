@@ -85,6 +85,7 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
     $('#em-count').textContent = `${plural(list.length, 'email')}${missing ? ` · ${missing} included contact${missing === 1 ? '' : 's'} without email` : ''}`;
     document.querySelectorAll('#em-sep button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.email.sep)));
     $('#em-names').checked = state.email.names;
+    $('#em-mail').href = mailHref() || 'mailto:';
   }
   function renderPhone() {
     fillPicker($('#ph-col'), state.phone.col, 'phone');
@@ -126,12 +127,13 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
   $('#em-sep').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state.email.sep = b.dataset.v; renderEmail(); save(); } });
   $('#em-names').addEventListener('change', (e) => { state.email.names = e.target.checked; renderEmail(); save(); });
   $('#em-copy').addEventListener('click', () => copy(emailText(), plural(collectEmails(scoped(), state.email.col).list.length, 'email')));
-  $('#em-mail').addEventListener('click', () => {
-    const { list } = collectEmails(scoped(), state.email.col);
-    if (!list.length) { toast('No emails yet'); return; }
-    const href = `mailto:?bcc=${list.map((x) => encodeURIComponent(x.email)).join(',')}`;
+  // A real link (mailto:), so the browser shows where it goes in the status bar; the href follows the list.
+  const mailHref = () => { const { list } = collectEmails(scoped(), state.email.col); return list.length ? `mailto:?bcc=${list.map((x) => encodeURIComponent(x.email).replace(/%40/g, '@')).join(',')}` : ''; }; // @ kept readable for the status bar
+  $('#em-mail').addEventListener('click', (e) => {
+    const href = mailHref();
+    if (!href) { e.preventDefault(); toast('No emails yet'); return; }
+    e.currentTarget.href = href;
     if (href.length > 2000) toast('Long list: some mail apps cut it off. If people are missing, use Copy instead.', { ms: 8000 });
-    location.href = href;
   });
 
   // Phone controls
