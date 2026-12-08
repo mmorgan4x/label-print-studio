@@ -107,7 +107,6 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
       b.setAttribute('aria-selected', String(on));
     });
     document.querySelectorAll('.out-view').forEach((v) => { v.hidden = v.dataset.view !== state.view; });
-    $('.out-print').hidden = state.view !== 'labels';
     refresh();
     save();
   }
