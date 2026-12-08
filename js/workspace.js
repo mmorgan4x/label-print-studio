@@ -3,6 +3,7 @@
 import { loadXLSX } from './importer.js';
 import { blankRow, newCol, newTab } from './store.js';
 import { isEmptyRow } from './model.js';
+const PRINT_COL = 'Print';
 
 const SETTINGS_SHEET = '_label_print_studio';
 
@@ -23,15 +24,16 @@ export async function buildWorkbook(state) {
   const meta = [];
   for (const t of state.tabs) {
     const rows = t.rows.filter((r) => !isEmptyRow(r));
-    const aoa = [t.cols.map((c) => c.name), ...rows.map((r) => t.cols.map((c) => String(r.cells[c.id] ?? '')))];
+    // First column "Print": TRUE/FALSE for the include checkbox. In Excel 365, Insert > Checkbox shows these as checkboxes.
+    const aoa = [[PRINT_COL, ...t.cols.map((c) => c.name)], ...rows.map((r) => [r.print !== false, ...t.cols.map((c) => String(r.cells[c.id] ?? ''))])];
     const ws = X.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = t.cols.map((c) => ({ wpx: t.colWidths[c.id] || 130 }));
+    ws['!cols'] = [{ wpx: 50 }, ...t.cols.map((c) => ({ wpx: t.colWidths[c.id] || 130 }))];
     const n = sheetName(t.name, used);
     X.utils.book_append_sheet(wb, ws, n);
     // Cell fills as [row, col, color] (data rows, 0-based); Excel itself won't show them, the app restores them.
     const fills = [];
     rows.forEach((r, i) => { if (r.fill) t.cols.forEach((c, j) => { if (r.fill[c.id]) fills.push([i, j, r.fill[c.id]]); }); });
-    meta.push({ sheet: n, name: t.name, widths: t.cols.map((c) => t.colWidths[c.id] || null), off: rows.map((r, i) => (r.print === false ? i : -1)).filter((i) => i >= 0), ...(fills.length ? { fills } : {}) });
+    meta.push({ sheet: n, name: t.name, printCol: true, widths: t.cols.map((c) => t.colWidths[c.id] || null), ...(fills.length ? { fills } : {}) });
   }
   const settings = {
     app: 'label-print-studio', version: 2, tabs: meta,
@@ -59,12 +61,14 @@ export async function readWorkspace(file) {
     const ws = wb.Sheets[info.sheet];
     if (!ws) continue;
     const m = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
-    const cols = (m[0] || []).map((h) => newCol(String(h)));
+    // Newer files carry a leading Print column (TRUE/FALSE); older ones list unchecked rows in info.off.
+    const k = info.printCol ? 1 : 0;
+    const cols = (m[0] || []).slice(k).map((h) => newCol(String(h)));
     const off = new Set(info.off || []);
     const all = m.slice(1).map((line, i) => {
       const r = blankRow();
-      cols.forEach((c, j) => { const v = String(line[j] ?? ''); if (v) r.cells[c.id] = v; });
-      if (off.has(i)) r.print = false;
+      cols.forEach((c, j) => { const v = String(line[j + k] ?? ''); if (v) r.cells[c.id] = v; });
+      if (k ? /^(false|0|no|n)$/i.test(String(line[0] ?? '').trim()) : off.has(i)) r.print = false;
       return r;
     });
     for (const [i, j, color] of info.fills || []) {
