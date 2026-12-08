@@ -638,22 +638,28 @@ function confirmClearTab(t) {
     },
   });
 }
-// kind: 'data' (all tabs and contacts), 'settings' (label, fonts, custom sheets, list options, view) or 'all'.
-function confirmReset(kind) {
+// Reset dialog: pick what to reset ('data': tabs and contacts, 'settings': label, fonts, custom sheets, list
+// options, view, or 'all'), then confirm with the red button (its label follows the choice).
+function showReset() {
   const n = countContacts(state.tabs);
-  const lists = state.tabs.length > 1 ? `all ${state.tabs.length} tabs` : 'your tab';
-  const text = {
-    data: { title: 'Reset all data?', what: `${lists} and ${plural(n, 'contact')}. Your settings (label sheet and format, fonts, custom sheets) stay.`, btn: 'Delete all data' },
-    settings: { title: 'Reset all settings?', what: 'the label sheet and format, font and size, custom sheets, saved font list, email/phone list options and zoom. Your tabs and contacts stay.', btn: 'Reset settings' },
-    all: { title: 'Reset all data and settings?', what: `${lists} (${plural(n, 'contact')}) and all settings, as if you just opened the app for the first time.`, btn: 'Reset everything' },
-  }[kind];
+  const lists = state.tabs.length > 1 ? `all ${state.tabs.length} worksheets` : 'your worksheet';
+  const opts = [
+    ['data', 'All data', `Deletes ${lists} and ${plural(n, 'contact')}. Settings stay.`, 'Delete all data'],
+    ['settings', 'All settings', 'Label sheet and format, font and size, custom sheets, saved font list, email/phone list options and zoom. Worksheets and contacts stay.', 'Reset settings'],
+    ['all', 'All data and settings', 'Everything, as if you just opened the app for the first time.', 'Reset everything'],
+  ];
   openDialog({
-    title: text.title,
-    body: `<p>This permanently deletes ${text.what} It can’t be undone.</p>
-      <p class="muted">To keep a copy, cancel and use <b>File › Save</b> first.</p>`,
-    buttons: [{ label: 'Cancel', value: 'cancel', focus: true }, { label: text.btn, value: 'reset', danger: true }],
-    onClose(v) {
+    title: 'Reset',
+    body: `<div class="reset-opts">${opts.map(([v, l, d], i) => `<label class="reset-opt"><input type="radio" name="reset-k" value="${v}"${i ? '' : ' checked'}><span><span>${l}</span><span class="muted small">${d}</span></span></label>`).join('')}</div>
+      <p class="muted">This can’t be undone. To keep a copy, cancel and use <b>File › Save</b> first.</p>`,
+    buttons: [{ label: 'Cancel', value: 'cancel', focus: true }, { label: opts[0][3], value: 'reset', danger: true }],
+    onReady(dlg) {
+      const btn = dlg.querySelector('button[value="reset"]');
+      dlg.querySelector('.reset-opts').addEventListener('change', (e) => { btn.textContent = opts.find((o) => o[0] === e.target.value)[3]; });
+    },
+    onClose(v, dlg) {
       if (v !== 'reset') return;
+      const kind = dlg.querySelector('input[name="reset-k"]:checked').value;
       if (kind === 'all') { resetAll(); location.reload(); return; }
       if (kind === 'data') {
         const t = newTab('List 1');
@@ -676,11 +682,7 @@ $('#btn-file').addEventListener('click', (e) => {
     '-',
     { icon: 'export', label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
     '-',
-    { icon: 'reset', label: 'Reset', danger: true, submenu: [
-      { label: 'All data…', danger: true, run: () => confirmReset('data') },
-      { label: 'All settings…', danger: true, run: () => confirmReset('settings') },
-      { label: 'All data and settings…', danger: true, run: () => confirmReset('all') },
-    ] },
+    { icon: 'reset', label: 'Reset…', danger: true, run: showReset },
     '-',
     { icon: 'settings', label: 'Settings…', run: showSettings },
     { icon: 'help', label: 'Help', submenu: helpItems() },

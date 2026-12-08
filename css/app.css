@@ -76,10 +76,10 @@ svg.ext { width: 13px; height: 13px; opacity: .6; margin-left: var(--sp-2); }
 .spacer { flex: 1; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-input:not([type="checkbox"]):not([type="range"]), select {
+input:not([type="checkbox"]):not([type="range"]):not([type="radio"]), select {
   height: 28px; padding: 0 var(--sp-8); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--input-bg);
 }
-input:not([type="checkbox"]):not([type="range"]):focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+input:not([type="checkbox"]):not([type="range"]):not([type="radio"]):focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* One checkbox look everywhere (form checkboxes and the grid's include boxes). */
 input[type="checkbox"], .cb {
   appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; margin: 0; width: 15px; height: 15px;
@@ -91,6 +91,19 @@ input[type="checkbox"]:checked::after, .cb.on::after {
   border: solid var(--on-accent); border-width: 0 1.75px 1.75px 0; transform: rotate(45deg);
 }
 .cb.mixed::after { content: ""; width: 7px; height: 1.75px; background: var(--on-accent); }
+input[type="radio"] {
+  appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; margin: 0; width: 15px; height: 15px;
+  border: 1.25px solid var(--muted); border-radius: 50%; background: var(--panel); cursor: pointer;
+}
+input[type="radio"]:checked { border-color: var(--accent); }
+input[type="radio"]:checked::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+/* Reset dialog choices */
+.reset-opts { display: flex; flex-direction: column; margin-bottom: var(--sp-12); border: 1px solid var(--line); }
+.reset-opt { display: flex; align-items: flex-start; gap: var(--sp-10); padding: var(--sp-10) var(--sp-12); cursor: pointer; }
+.reset-opt + .reset-opt { border-top: 1px solid var(--line); }
+.reset-opt:hover { background: var(--hover); }
+.reset-opt input { margin-top: 2px; }
+.reset-opt > span { display: flex; flex-direction: column; gap: var(--sp-2); }
 .chk { display: inline-flex; align-items: center; gap: var(--sp-6); white-space: nowrap; cursor: pointer; user-select: none; }
 .chk:has(input:disabled) { opacity: .5; cursor: default; }
 .num { display: inline-flex; align-items: center; gap: var(--sp-6); white-space: nowrap; }

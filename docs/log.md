@@ -13,3 +13,4 @@
 - 2026-12-08: labels multi-select with Ctrl / Shift (D28).
 - 2026-12-08: app icon back to white lines on a blue label, now Fluent blue, the same drawing everywhere.
 - 2026-12-08: roadmap Next list; toast action button hover state.
+- 2026-12-08: File > Reset… opens one dialog with the three choices (radio list, red button follows the choice) instead of a submenu; app radio style.
