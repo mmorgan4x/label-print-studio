@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Now (resume here)
+- Last done (2026-12-08): versioned cache (D25) live at 0.0.7-beta, measured (docs/notes.md "Load times"); versions 0.0.x-beta until the user says 1.0.0 (D24).
 - Offered, waiting for a yes:
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
