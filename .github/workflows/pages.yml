@@ -1,4 +1,5 @@
-# Deploys the site to GitHub Pages and stamps the version (D24): <x.y from the VERSION file>.<commit count>.
+# Deploys the site to GitHub Pages and stamps the version (D24): x.y from the VERSION file, then the number of
+# commits since VERSION last changed, then any suffix in VERSION. "0.0-beta" -> 0.0.12-beta; "1.0" -> 1.0.0, 1.0.1, ...
 name: Deploy
 
 on:
@@ -28,11 +29,14 @@ jobs:
 
       - name: Stamp version
         run: |
-          base=$(tr -d ' \r\n' < VERSION)
-          count=$(git rev-list --count HEAD)
+          v=$(tr -d ' \r\n' < VERSION)           # e.g. 0.0-beta or 1.0
+          xy=${v%%-*}                              # 0.0
+          suffix=${v#"$xy"}                        # -beta (or empty)
+          since=$(git log -1 --format=%H -- VERSION)
+          count=$(git rev-list --count "$since"..HEAD)
           date=$(git log -1 --format=%cs)
           sha=$(git rev-parse --short HEAD)
-          printf "// Written by the deploy workflow (D24). In the repo it says 'dev'.\nexport const VERSION = '%s.%s';\nexport const DATE = '%s';\nexport const COMMIT = '%s';\n" "$base" "$count" "$date" "$sha" > js/version.js
+          printf "// Written by the deploy workflow (D24). In the repo it says 'dev'.\nexport const VERSION = '%s.%s%s';\nexport const DATE = '%s';\nexport const COMMIT = '%s';\n" "$xy" "$count" "$suffix" "$date" "$sha" > js/version.js
           cat js/version.js
 
       - uses: actions/configure-pages@v5
