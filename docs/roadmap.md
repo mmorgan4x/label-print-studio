@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Now (resume here)
-- Last done (2026-12-08): installed app title bar (window controls overlay) and taskbar jump list (D26); before that the versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
+- Last done (2026-12-08): tried and removed the installed app title bar overlay and jump list (D26); native app noted under Later; before that the versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
 - Offered, waiting for a yes:
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)

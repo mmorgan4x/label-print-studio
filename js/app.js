@@ -955,17 +955,6 @@ window.addEventListener('offline', () => toast('You’re offline. Everything sti
 window.addEventListener('online', () => toast('Back online', { ms: 2500 }));
 setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
 
-// Installed app: taskbar jump list (manifest "shortcuts") opens ./?do=<action>.
-{
-  const act = new URLSearchParams(location.search).get('do');
-  if (act) {
-    history.replaceState(null, '', location.pathname);
-    if (act === 'new') { const t = addTab(nextListName()); switchTab(t.id); }
-    else if (act === 'print') { outputs.show('labels'); setTimeout(() => doPrint(false), 300); }
-    else if (act === 'email' || act === 'phone') outputs.show(act);
-  }
-}
-
 // Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.
 if ('launchQueue' in window) {
   window.launchQueue.setConsumer(async ({ files }) => {

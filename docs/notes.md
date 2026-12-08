@@ -18,9 +18,8 @@
 - Testing gotcha: a local Python server answers by file time; builds made in the same second look "not modified". Give each simulated build a different mtime.
 - Network throttling in CDP is per target: apply it to the service worker target too, or "slow" and "offline" numbers are fake.
 
-## Installed app (D26)
-- Title bar: `@media (display-mode: window-controls-overlay)` in `css/app.css`; `env(titlebar-area-*)` place the bar between the system buttons; interactive elements need `app-region: no-drag` or clicks drag the window. Can't be checked headless: install the app and look.
-- Jump list: manifest `shortcuts` open `./?do=new|print|email|phone`; handled near the end of `js/app.js`, then the query is removed from the URL. Windows refreshes the jump list only when the app's manifest update is picked up (can take a day, or reinstall).
+## Installed app
+- The title bar color comes from the `theme-color` meta, which `applyTheme()` sets from `--panel` (so a forced light/dark theme matches). Window controls overlay and jump list shortcuts were tried and removed (D26).
 
 ## Testing
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
