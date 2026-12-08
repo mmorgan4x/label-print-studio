@@ -26,6 +26,7 @@
 :root {
   --edge: color-mix(in srgb, var(--text) 18%, transparent);           /* outlines on swatches and small previews */
   --border-strong: color-mix(in srgb, var(--text) 35%, var(--border)); /* emphasized border */
+  --border-mid: color-mix(in srgb, var(--text) 18%, var(--border));    /* between the two: the pane splitter */
   --sep: color-mix(in srgb, var(--muted) 45%, transparent);            /* thin separators between tabs */
   --text-off: color-mix(in srgb, var(--muted) 55%, transparent);       /* left-out / placeholder text */
   --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);   /* accent outlines (chips, field marks) */
@@ -326,7 +327,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 /* ---------- layout ---------- */
 #main { position: relative; overflow: hidden; display: grid; grid-template-columns: var(--split, 56%) 1px minmax(0, 1fr); min-height: 0; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
-.splitter { position: relative; z-index: 10; background: var(--border-strong); } /* a shade darker than the card borders */
+.splitter { position: relative; z-index: 10; background: var(--border-mid); } /* a little darker than the card borders */
 /* Pane drawers: either pane can collapse to a thin strip (one always stays open). The first column animates;
    no animation on first paint or while dragging the splitter. */
 #main.ready { transition: grid-template-columns .2s ease; }
