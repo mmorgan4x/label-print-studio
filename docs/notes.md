@@ -28,3 +28,16 @@
 - Gotcha: the worksheet tab strip scrolls sideways (overflow), which clips anything hanging below it. To join the active tab to the grid card, the strip is transparent and stacked above the card, and the card is pulled up 1px so the white active tab covers its top border.
 - Toasts: the box is a popover (top layer) and moves into an open modal dialog while one is open (a modal makes the rest of the page inert, so toasts outside it can't be clicked); openDialog moves it back to body on close.
 - Deploy workflow: build and deploy are separate jobs; in one job deploy-pages sometimes could not see the just-uploaded artifact ("No artifacts named github-pages"). A failed run can be re-run with `gh run rerun <id>`.
+
+## Load times
+Live site, headless Chrome, median of 5 fresh profiles, ms from navigation to the first grid row. "Slow" = 300 ms round trip, 1.5 Mbps, applied to the page and the service worker; "later" = the browser's own HTTP cache expired (GitHub Pages keeps files 10 min).
+
+| | before D25 (network-first everything) | after D25 (versioned cache) |
+|---|---|---|
+| first visit | 321 | 324 |
+| next visit | 176 | 73 |
+| next visit, slow network | 353 | 349 |
+| hours later, slow network | 1751 | 356 |
+| offline | 22 | 23 |
+
+Slow-network starts now cost one round trip (the page); everything else comes from the cache. Script: scratchpad `perf.mjs <url> <runs>`.
