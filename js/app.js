@@ -478,12 +478,15 @@ function paperName() {
   if (Math.abs(w - 8.5) < 0.01) return h > 12 ? 'Legal' : 'Letter';
   return Math.abs(w * 25.4 - 210) < 1 ? 'A4' : `${+w.toFixed(2)} × ${+h.toFixed(2)} in`;
 }
-function doPrint(test) {
+// always: show the "Before you print" dialog even when it is turned off (Help > Printing tips).
+function doPrint(test, { always = false } = {}) {
   grid.commitEdit();
   closeEditor(false);
-  if (!test && !layout(state.out, scopeTabs()).labels.length) { toast('Nothing to print yet. Add contacts with an address first.'); return; }
+  const empty = () => !test && !layout(state.out, scopeTabs()).labels.length;
+  const nothing = () => toast('Nothing to print yet. Add contacts with an address first.');
+  if (!always && empty()) { nothing(); return; }
   const go = () => { preparePrint(test); window.print(); };
-  if (state.printHintOff) { go(); return; }
+  if (state.printHintOff && !always) { go(); return; }
   openDialog({
     title: test ? 'Print a test page' : 'Before you print',
     body: `<ol class="checklist">
@@ -493,13 +496,17 @@ function doPrint(test) {
         <li>Headers and footers: <b>off</b></li>
       </ol>
       <p class="muted">${test ? 'Print on plain paper, then hold it against a label sheet up to the light. The boxes should line up with the labels.' : 'Tip: <a href="#" class="test-link">print a test page</a> on plain paper first to check alignment.'}</p>
-      <label class="chk"><input type="checkbox" class="hint-off"> Don’t show this again</label>`,
+      <label class="chk"><input type="checkbox" class="hint-off"${state.printHintOff ? ' checked' : ''}> Don’t show this again</label>`,
     buttons: [{ label: 'Cancel', value: 'cancel' }, { label: test ? 'Print test page' : 'Print', value: 'ok', primary: true }],
-    onReady(dlg) { dlg.querySelector('.test-link')?.addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); }); },
-    onClose(v, dlg) {
+    onReady(dlg) {
+      dlg.querySelector('.test-link')?.addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); });
+      // Same setting as Settings > "Show the print checklist": applies at once.
+      dlg.querySelector('.hint-off').addEventListener('change', (e) => { state.printHintOff = e.target.checked; save(); });
+    },
+    onClose(v) {
       if (v === 'test') { setTimeout(() => { preparePrint(true); window.print(); }, 60); return; } // straight to printing, no second dialog
       if (v !== 'ok') return;
-      if (dlg.querySelector('.hint-off').checked) { state.printHintOff = true; save(); }
+      if (empty()) { nothing(); return; }
       setTimeout(go, 60);
     },
   });
@@ -804,25 +811,10 @@ function showShortcuts() {
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
   });
 }
-function showPrintTips() {
-  openDialog({
-    title: 'Printing tips',
-    body: `<ol class="checklist">
-        <li>Paper size: <b>Letter</b></li>
-        <li>Scale: <b>100%</b> / <b>Actual size</b> (not “Fit to page”)</li>
-        <li>Margins: <b>None</b> or <b>Default</b></li>
-        <li>Headers and footers: <b>off</b></li>
-      </ol>
-      <p class="muted">Tip: <a href="#" class="test-link">print a test page</a> on plain paper first and hold it against a label sheet to check alignment.</p>`,
-    buttons: [{ label: 'Close', value: 'ok', primary: true }],
-    onReady(dlg) { dlg.querySelector('.test-link').addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); }); },
-    onClose(v) { if (v === 'test') setTimeout(() => { preparePrint(true); window.print(); }, 60); }, // same as the print dialog's link
-  });
-}
 const openLink = (url) => window.open(url, '_blank', 'noopener');
 const helpItems = () => [
     { icon: 'keyboard', label: 'Keyboard shortcuts', run: showShortcuts },
-    { icon: 'print', label: 'Printing tips', run: showPrintTips },
+    { icon: 'print', label: 'Printing tips', run: () => doPrint(false, { always: true }) },
     { icon: 'test', label: 'Print test page', run: () => doPrint(true) },
     '-',
     { icon: 'feedback', label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },

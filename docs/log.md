@@ -16,3 +16,4 @@
 - 2026-12-08: File > Reset… opens one dialog with the three choices (radio list, red button follows the choice) instead of a submenu; app radio style.
 - 2026-12-08: selected label outline sits on the edge line (no double border); Shift/Ctrl+click and double-click on labels no longer select text (drag still does); Reset dialog rows styled like Settings.
 - 2026-12-08: Printing tips has the same "print a test page" link as the print dialog.
+- 2026-12-08: Help > Printing tips opens the Before you print dialog itself (even when turned off); its Don't show again box mirrors the setting and applies at once.
