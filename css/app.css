@@ -380,6 +380,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 
 /* ---------- output views ---------- */
 /* settings dialog */
+.about-ver { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); color: var(--muted); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 40px; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
 label.set-row { justify-content: flex-start; gap: var(--sp-8); }

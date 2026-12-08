@@ -6,6 +6,7 @@ import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { openFormat, missingFields } from './format.js';
+import { VERSION } from './version.js';
 import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, trimRows, undo, redo, breakCoalesce, coalesceNext, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
@@ -849,7 +850,8 @@ function showSettings() {
 function showAbout() {
   openDialog({
     title: 'About Label Print Studio',
-    body: `<p>Print mailing labels, and make email and phone lists, from your contacts.</p>
+    body: `<p class="about-ver">Version ${VERSION} <button type="button" class="btn sm about-check">Check for updates</button></p>
+      <p>Print mailing labels, and make email and phone lists, from your contacts.</p>
       <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
       <p><a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}</a></p>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
@@ -903,6 +905,28 @@ window.addEventListener('pagehide', saveNow);
 
 // Service worker: makes a normal reload pick up new deploys (and works offline).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- updates ----------
+// The server's js/version.js is compared with the loaded VERSION when the window regains focus, every 30 minutes,
+// and from About > Check for updates. A newer one shows a toast with Reload (the service worker is network-first,
+// so a reload picks up the new files).
+async function serverVersion() {
+  try {
+    const t = await (await fetch(`js/version.js?t=${Date.now()}`, { cache: 'no-store' })).text();
+    return t.match(/VERSION = '([^']+)'/)?.[1] || null;
+  } catch { return null; } // offline
+}
+let updateShown = false;
+async function checkForUpdate(manual) {
+  const v = await serverVersion();
+  if (v && v !== VERSION) {
+    if (!updateShown || manual) toast(`A new version is ready (${v})`, { action: 'Reload', run: () => location.reload(), ms: 600000 });
+    updateShown = true;
+  } else if (manual) toast(v ? `You have the latest version (${VERSION})` : 'Could not check for updates (offline?)');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(false); });
+setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
+document.addEventListener('click', (e) => { if (e.target.closest('.about-check')) checkForUpdate(true); });
 
 // Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.
 if ('launchQueue' in window) {

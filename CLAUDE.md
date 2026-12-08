@@ -12,6 +12,7 @@ Contacts + mail merge in the browser: free-form worksheets on the left, outputs 
 - New JS files must be added to the `FILES` list in `sw.js` (offline cache).
 
 ## Workflow
+- Every deploy bumps `VERSION` in `js/version.js` (D24): `YYYY.MM.DD.N`, N restarting at 1 each day. Installed and open copies use it to offer "Reload".
 - Each change: implement, test in headless Chrome over CDP (see docs/notes.md "Testing"), run the regression test, commit (end the message with the Claude-Session trailer), push to `main`, wait for the Pages build, report briefly.
 - Scripted edits: write the edit script with the Write tool and run it; Bash heredocs collapse `\\` and break regexes.
 

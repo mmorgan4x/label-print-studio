@@ -5,7 +5,7 @@ const CACHE = 'label-print-studio';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/model.js', 'js/store.js', 'js/ui.js', 'js/grid.js', 'js/preview.js', 'js/importer.js',
-  'js/outputs.js', 'js/workspace.js', 'js/customsheet.js', 'js/fontpicker.js', 'js/fields.js', 'js/format.js', 'js/icons.js',
+  'js/outputs.js', 'js/workspace.js', 'js/customsheet.js', 'js/fontpicker.js', 'js/fields.js', 'js/format.js', 'js/icons.js', 'js/version.js',
   'vendor/sheetjs/xlsx.full.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 

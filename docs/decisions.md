@@ -68,3 +68,6 @@
 
 ## D23
 **Status and wording.** Labels status bar: "Page N of M · N labels (all worksheets)". Say "worksheet" (not "tab" or "list") and "page" (not "sheet") for printed pages; "Combine all worksheets" became "Source: All worksheets"; the email/phone column picker is "Source field". No em dashes in UI text.
+
+## D24
+**Versions are dates: `YYYY.MM.DD.N`** in `js/version.js`, bumped with every deploy (N counts deploys that day). About shows it with "Check for updates". Open copies (browser tab or installed app) fetch the server's `js/version.js` when the window regains focus, every 30 minutes and on demand; a different version shows a toast with Reload (the service worker is network-first, so a reload gets the new files). Rejected: semver (there are no releases, every push is live); only the browser's service worker update (it never tells the user, and a long-open window keeps the old code).
