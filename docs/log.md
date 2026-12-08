@@ -11,3 +11,4 @@
 - 2026-12-08: label outlines drawn as one SVG path so touching labels share a single line (preview and test page).
 - 2026-12-08: one app icon everywhere: Fluent blue, white label card (PNGs, tab icon, top bar logo); source icons/icon.svg.
 - 2026-12-08: labels multi-select with Ctrl / Shift (D28).
+- 2026-12-08: app icon back to white lines on a blue label, now Fluent blue, the same drawing everywhere.
