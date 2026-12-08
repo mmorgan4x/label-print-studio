@@ -923,13 +923,12 @@ window.addEventListener('pagehide', saveNow);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // ---------- updates ----------
-// The server's js/version.js is compared with the loaded VERSION when the window regains focus, every 30 minutes,
+// The server's version.json (never cached) is compared with the loaded VERSION when the window regains focus, every 30 minutes,
 // and from About > Check for updates. A newer one shows a toast with Reload (the service worker is network-first,
 // so a reload picks up the new files).
 async function serverVersion() {
   try {
-    const t = await (await fetch(`js/version.js?t=${Date.now()}`, { cache: 'no-store' })).text();
-    return t.match(/VERSION = '([^']+)'/)?.[1] || null;
+    return (await (await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' })).json()).version || null;
   } catch { return null; } // offline
 }
 let updateShown = false;
@@ -941,7 +940,14 @@ async function checkForUpdate(manual) {
     updateShown = true;
   } else if (manual) toast(v ? `You have the latest version (${VERSION})` : 'Could not check for updates (offline?)');
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(false); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  checkForUpdate(false);
+  navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {}); // fetch a new worker early
+});
+// Offline is fine (everything is local); just say so once, and when the connection is back.
+window.addEventListener('offline', () => toast('You’re offline. Everything still works; changes are saved on this computer.', { ms: 6000 }));
+window.addEventListener('online', () => toast('Back online', { ms: 2500 }));
 setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
 
 // Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.

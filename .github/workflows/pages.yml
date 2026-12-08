@@ -35,8 +35,14 @@ jobs:
           count=$(git rev-list --count "$since"..HEAD)
           date=$(git log -1 --format=%cs)
           sha=$(git rev-parse --short HEAD)
-          printf "// Written by the deploy workflow (D24). In the repo it says 'dev'.\nexport const VERSION = '%s.%s%s';\nexport const DATE = '%s';\nexport const COMMIT = '%s';\n" "$xy" "$count" "$suffix" "$date" "$sha" > js/version.js
-          cat js/version.js
+          ver="$xy.$count$suffix"
+          printf "// Written by the deploy workflow (D24). In the repo it says 'dev'.\nexport const VERSION = '%s';\nexport const DATE = '%s';\nexport const COMMIT = '%s';\n" "$ver" "$date" "$sha" > js/version.js
+          printf '{"version":"%s"}\n' "$ver" > version.json
+          # Versioned folder (D25): js/ and css/ move to v/<version>/; the page and the service worker point there.
+          mkdir -p "v/$ver" && mv js css "v/$ver/"
+          sed -i "s#href=\"css/#href=\"v/$ver/css/#; s#src=\"js/#src=\"v/$ver/js/#" index.html
+          sed -i "s#^const VERSION = 'dev';#const VERSION = '$ver';#" sw.js
+          grep -n "v/$ver" index.html && grep -n "^const VERSION" sw.js && cat version.json
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

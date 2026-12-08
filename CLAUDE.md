@@ -9,7 +9,7 @@ Contacts + mail merge in the browser: free-form worksheets on the left, outputs 
 - Nothing moves on state changes: no bold (or other size changes) for active, selected, hover or pressed states on tabs, menu items or buttons; show state with color, background or an underline.
 - UI text: no em dashes. Say "worksheet" for the left tabs, "page" for printed pages.
 - Grid fields never get browser autofill (see `noAutofill` in `js/ui.js`); the cell editor is a textarea for that reason.
-- New JS files must be added to the `FILES` list in `sw.js` (offline cache).
+- New JS/CSS files must be added to `APP_FILES` in `sw.js` (precached per version, D25); new root files (icons, vendor) to `SHARED_FILES`.
 
 ## Workflow
 - Versions (D24): the deploy workflow writes `js/version.js` as `x.y.<commits since VERSION last changed><suffix>` from the `VERSION` file (now `0.0-beta`: stays beta until the user says to go 1.0.0); never edit `js/version.js` by hand (it says `dev` in the repo). While in beta, leave `VERSION` alone. After 1.0.0: bump it yourself when warranted, without being asked (y for a change worth announcing such as a new output, import kind or major feature; x per D24) and say so in the report.

@@ -13,6 +13,11 @@
 - Pasting 2+ rows of unique short text into an empty worksheet treats the first row as headers (`hasHeaderRow` heuristic).
 - localStorage writes need `Storage.prototype.setItem = () => {}` before reload in tests that reset state (the page saves on unload).
 
+## Service worker
+- Local dev: `sw.js` keeps `VERSION = 'dev'`, files stay in `js/` and `css/`, everything network-first. The deploy workflow (`.github/workflows/pages.yml`) builds the versioned layout; `build.sh` in the scratchpad mirrors it for local tests (`swtest.mjs` simulates deploys A -> B -> offline -> C).
+- Testing gotcha: a local Python server answers by file time; builds made in the same second look "not modified". Give each simulated build a different mtime.
+- Network throttling in CDP is per target: apply it to the service worker target too, or "slow" and "offline" numbers are fake.
+
 ## Testing
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
 - Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).
