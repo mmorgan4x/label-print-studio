@@ -284,7 +284,7 @@ function openFind(replace) {
   inp.focus();
   inp.select();
 }
-function clearFind() { fq.value = ''; fr.value = ''; onQuery(); grid.focus(); }
+function clearFind() { fq.value = ''; onQuery(); grid.focus(); }
 // Leaving the search with nothing in it also empties the replace field.
 searchBox.addEventListener('focusout', (e) => { if (!searchBox.contains(e.relatedTarget) && !fq.value) fr.value = ''; });
 const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i}/${res.n}` : '0/0') : ''; searchBox.classList.toggle('no-res', !res.n); };
