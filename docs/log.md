@@ -39,3 +39,4 @@
 - 2026-12-08: splitter line uses --border-strong (darker grey).
 - 2026-12-08: search popup: Replace box built like the search box (icon, edges) and the popup widened by its padding, so both fields line up exactly.
 - 2026-12-08: splitter a tad lighter (--border-mid, between --border and --border-strong).
+- 2026-12-08: search popup is a card behind and around the search box (above, sides) with Replace below.

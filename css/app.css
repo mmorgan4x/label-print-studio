@@ -495,9 +495,18 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 .search.no-res #f-prev, .search.no-res #f-next { display: none; } /* nothing to step through */
 .search:not(:focus-within):not(.has-q) .search-n { display: none; }
 .search-pop {
-  position: absolute; top: calc(100% + var(--sp-4)); left: calc(-2px - var(--sp-8)); right: calc(-2px - var(--sp-8)); z-index: 20; /* wider by its padding: the replace box lines up with the search box */ display: none; flex-direction: column; gap: var(--sp-8);
-  padding: var(--sp-8); background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
+  /* A card behind the search box (around it on all sides) with the replace controls below it; the replace box
+     lines up with the search box. The box itself is drawn by ::before above the card, its controls above that. */
+  position: absolute; top: calc(-2px - var(--sp-8)); left: calc(-2px - var(--sp-8)); right: calc(-2px - var(--sp-8)); z-index: 0; display: none; flex-direction: column; gap: var(--sp-8);
+  padding: calc(28px + var(--sp-8) * 2) var(--sp-8) var(--sp-8); background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow);
 }
+.search { isolation: isolate; }
+.search:focus-within { background: transparent; border-color: transparent; box-shadow: none; }
+.search:focus-within::before {
+  content: ""; position: absolute; inset: -1px; z-index: 1; pointer-events: none;
+  background: var(--input-bg); border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.search > :not(.search-pop) { position: relative; z-index: 2; }
 .search:focus-within .search-pop { display: flex; }
 /* Replace box: built like the search box (same edges, icon, padding), so the two texts line up */
 .rep-box { display: flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-8); border: 1px solid var(--border); background: var(--input-bg); }
