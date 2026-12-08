@@ -901,6 +901,7 @@ export function createGrid(root, api) {
         { icon: 'rowBelow', label: 'Insert row below', run: () => insertRows(false) },
         { icon: 'trash', label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
         { icon: 'clear', label: 'Clear contents', kbd: 'Del', run: clearSel },
+        '-',
         { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
       );
