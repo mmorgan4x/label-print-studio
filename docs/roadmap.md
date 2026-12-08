@@ -12,7 +12,7 @@
 ## Done
 - [x] Free-form worksheets, raw import (CSV/Excel), header paste and column matching
 - [x] Mail merge template + Format label dialog (presets, field chips, copies column, record preview, missing-field warning)
-- [x] Outputs: mailing labels (10 Avery sheets + custom sizes), email list, phone list; Source: All worksheets / This worksheet
+- [x] Outputs: mailing labels (10 Avery sheets + custom sizes), email list, phone list; Source: All worksheets / Active worksheet
 - [x] Save/Open .xlsx with Print column, widths, fills, settings
 - [x] Grid: Excel-style selection, move/copy by dragging the border, fill handle, sort from headers, find/replace, fills, autofit
 - [x] Label style: font picker (installed fonts), size, horizontal + vertical align, bold none/title/all, text color

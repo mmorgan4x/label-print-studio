@@ -126,7 +126,7 @@ function updateInfo() {
   for (const x of tabs) for (const r of x.rows) if (r.print !== false && !isEmptyRow(r) && !hasAddress(x, r)) noAddr++;
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
     `${state.allTabs && state.tabs.length > 1 ? ` (all worksheets)` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
-  $('#all-tabs .from-v').textContent = state.allTabs ? 'All worksheets' : 'This worksheet';
+  $('#all-tabs .from-v').textContent = state.allTabs ? 'All worksheets' : 'Active worksheet';
   $('#all-tabs').hidden = state.tabs.length < 2; // nothing to combine with one worksheet
   // Warning dot on Format when a tab in use lacks a field the template needs.
   const miss = missingFields(state.out.format, tabs);
@@ -434,7 +434,7 @@ $('#all-tabs').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showMenu(r.right, r.bottom + 4, [
     { icon: state.allTabs ? 'check' : 'none', label: 'All worksheets (combined)', run: () => setAllTabs(true) },
-    { icon: state.allTabs ? 'none' : 'check', label: 'This worksheet only', run: () => setAllTabs(false) },
+    { icon: state.allTabs ? 'none' : 'check', label: 'Active worksheet only', run: () => setAllTabs(false) },
   ], { right: true });
 });
 $('#start').addEventListener('change', (e) => {
