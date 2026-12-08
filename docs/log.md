@@ -35,3 +35,4 @@
 - 2026-12-08: splitter snaps the pane closed as soon as it passes the edge zone (no release needed).
 - 2026-12-08: light theme: --hover #f1f3f4 and --head-sel #dfe1e5 (cool greys like the rest of the app; header highlight, pressed toggles, hovers).
 - 2026-12-08: splitter snap zone the same on both sides (10% of the window).
+- 2026-12-08: first worksheet tab edge lines up with the grid's checkbox-gutter line.
