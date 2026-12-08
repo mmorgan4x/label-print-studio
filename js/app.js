@@ -316,6 +316,7 @@ $('#f-all').addEventListener('click', () => {
   grid.setHighlight(fq.value, fmc.checked);
 });
 $('#f-x').addEventListener('click', clearFind);
+$('#f-rx').addEventListener('click', () => { fr.value = ''; fr.focus(); });
 // Clicks on the step buttons or on empty parts of the box / replace panel keep focus, so the panel stays open.
 searchBox.addEventListener('mousedown', (e) => { if (e.target.closest('.search-b') || !e.target.closest('input, button')) e.preventDefault(); }); // labels too: they don't take focus
 searchBox.addEventListener('keydown', (e) => {
