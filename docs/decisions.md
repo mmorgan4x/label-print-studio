@@ -7,7 +7,7 @@
 **Contacts + mail merge model.** Worksheets are free-form (any columns, editable headers, typing past the last column adds one). The label side owns one text template (`{First Name} {Last Name}` ...) for all worksheets; tokens resolve by exact header name, then by detected role (first/last/full name, street, city/state/zip and a combined "City State ZIP", email, phone, copies). Empty lines are dropped and stray separators tidied. Import never shows a mapping dialog. Rejected: a fixed address schema with an import mapper (breaks on real-world sheets).
 
 ## D3
-**Outputs on the right: Mailing labels, Email list, Phone list.** One include checkbox per contact feeds all three. Source is chosen with `From: All worksheets / This worksheet` in the output tab row (default all, hidden with one worksheet). History: outputs first combined all worksheets always, then a "Combine all worksheets" checkbox on the label side (default on, disabled with one worksheet), then a toggle by the worksheet tabs, then this dropdown. Rejected: the checkbox (looked label-only); the tab-bar toggle (read as a grid setting).
+**Outputs on the right: Mailing labels, Email list, Phone list.** One include checkbox per contact feeds all three. Source is chosen with `Source: All worksheets / This worksheet` in the output tab row (default all, hidden with one worksheet). History: outputs first combined all worksheets always, then a "Combine all worksheets" checkbox on the label side (default on, disabled with one worksheet), then a toggle by the worksheet tabs, then this dropdown (labelled "From:", renamed "Source:"). Rejected: the checkbox (looked label-only); the tab-bar toggle (read as a grid setting).
 
 ## D4
 **Storage.** localStorage key `label-print-studio:v2`, no migration from older formats. Save/Open is one .xlsx: a sheet per worksheet with a visible first column `Print` (TRUE/FALSE), plus a hidden `_label_print_studio` sheet holding settings, column widths and cell fills as JSON. Rejected: real Excel in-cell checkboxes (SheetJS cannot write the feature part; patching the zip risks "damaged file"); Excel 365 users can select the Print column and use Insert > Checkbox.
@@ -67,4 +67,4 @@
 **No tooltip on the Print split button.** Print sits in the label settings card (changed: first in the output tab row); its arrow opens Print / Print test page. The test page draws faint grey label outlines only.
 
 ## D23
-**Status and wording.** Labels status bar: "Page N of M · N labels (all worksheets)". Say "worksheet" (not "tab" or "list") and "page" (not "sheet") for printed pages; "Combine all worksheets" became "From: All worksheets". No em dashes in UI text.
+**Status and wording.** Labels status bar: "Page N of M · N labels (all worksheets)". Say "worksheet" (not "tab" or "list") and "page" (not "sheet") for printed pages; "Combine all worksheets" became "Source: All worksheets"; the email/phone column picker is "Source field". No em dashes in UI text.

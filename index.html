@@ -73,7 +73,7 @@
       <div class="tab" role="tab" data-view="labels"><span class="tab-name">Mailing labels</span></div>
       <div class="tab" role="tab" data-view="email"><span class="tab-name">Email list</span></div>
       <div class="tab" role="tab" data-view="phone"><span class="tab-name">Phone list</span></div>
-      <button id="all-tabs" class="tb from-btn" aria-haspopup="menu" title="Which worksheets the labels, emails and phone numbers come from">From: <b class="from-v"></b><svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button id="all-tabs" class="tb from-btn" aria-haspopup="menu" title="Which worksheets the labels, emails and phone numbers come from">Source: <b class="from-v"></b><svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
     <div class="out-view" data-view="labels">
     <div class="doc-card">
@@ -118,7 +118,7 @@
 
     <div class="out-view" data-view="email" hidden>
       <div class="doc-card"><div class="toolbar">
-        <label class="num"><span class="muted">Email from</span><select id="em-col" aria-label="Email column"></select></label>
+        <label class="num"><span class="muted">Source field</span><select id="em-col" aria-label="Email column"></select></label>
         <span class="muted">Separator</span>
         <div class="seg text" id="em-sep" role="group" aria-label="Separator">
           <button data-v=";" title="Semicolon (Outlook)">;</button><button data-v="," title="Comma (Gmail, Apple Mail)">,</button><button data-v="&#10;">New line</button>
@@ -134,7 +134,7 @@
 
     <div class="out-view" data-view="phone" hidden>
       <div class="doc-card"><div class="toolbar">
-        <label class="num"><span class="muted">Phone from</span><select id="ph-col" aria-label="Phone column"></select></label>
+        <label class="num"><span class="muted">Source field</span><select id="ph-col" aria-label="Phone column"></select></label>
         <span class="muted">Separator</span>
         <div class="seg text" id="ph-sep" role="group" aria-label="Separator">
           <button data-v="&#10;">New line</button><button data-v=",">,</button><button data-v=";">;</button>
