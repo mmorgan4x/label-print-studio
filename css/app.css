@@ -356,9 +356,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .sheetbar { display: flex; align-items: stretch; height: 38px; flex: none; background: var(--head); border-bottom: 1px solid var(--border); }
 .sheetbar #tabs { flex: 1; min-width: 0; height: auto; align-items: stretch; padding: 0 var(--sp-4); background: transparent; scrollbar-width: none; }
 .sheetbar #tabs::-webkit-scrollbar { display: none; }
-.sb-all { align-self: center; margin: 0 var(--sp-8) 0 var(--sp-4); flex: none; color: var(--muted); border: 1px solid transparent; }
-.sb-all[aria-pressed="true"] { background: var(--head-sel); color: var(--text); border-color: var(--border); }
-.sb-all[hidden] { display: none; }
 #tabs .tab { height: auto; min-width: 90px; border-radius: 0; }
 #tabs .tab::before { top: 8px; bottom: 8px; }
 #tabs .tab.active { background: var(--panel); color: var(--accent); font-weight: 600; box-shadow: 0 1px 0 var(--panel) inset; }
@@ -380,7 +377,12 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 .doc-card { margin: var(--sp-8); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow-sm); flex: none; }
 .doc-card .toolbar { border-bottom: none; }
 .doc-card .toolbar + .toolbar { border-top: 1px solid var(--line); }
+#out-tabs .from-btn { margin-left: auto; align-self: center; margin-right: var(--sp-8); color: var(--muted); }
+#out-tabs .from-btn b { font-weight: 400; color: var(--text); }
+#out-tabs .from-btn .caret { width: 14px; height: 14px; }
+#out-tabs .from-btn[hidden] { display: none; }
 #out-tabs .out-print { margin-left: auto; align-self: center; }
+#out-tabs .from-btn:not([hidden]) + .out-print { margin-left: 0; }
 #out-tabs .out-print[hidden] { display: none; }
 .out-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .out-view[hidden] { display: none; }

@@ -59,7 +59,6 @@
   <section class="pane left" aria-label="Contacts">
     <div class="sheetbar">
       <div class="tabs" id="tabs" role="tablist"></div>
-      <button id="all-tabs" class="tb sb-all" aria-pressed="true" title="Labels, emails and phone numbers from every worksheet (off: only the one you are on)"><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8z M4 4h12v4 M4 4v12h4"/></svg>All worksheets</button>
     </div>
     <div class="grid-wrap" id="grid" role="grid" aria-label="Contacts"></div>
     <div class="status"><span id="gstatus"></span><span class="spacer"></span>
@@ -74,6 +73,7 @@
       <div class="tab" role="tab" data-view="labels"><span class="tab-name">Mailing labels</span></div>
       <div class="tab" role="tab" data-view="email"><span class="tab-name">Email list</span></div>
       <div class="tab" role="tab" data-view="phone"><span class="tab-name">Phone list</span></div>
+      <button id="all-tabs" class="tb from-btn" aria-haspopup="menu" title="Which worksheets the labels, emails and phone numbers come from">From: <b class="from-v"></b><svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="split-btn out-print">
         <button id="btn-print" class="btn sm primary">
           <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button>
