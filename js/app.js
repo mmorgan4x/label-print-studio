@@ -10,6 +10,7 @@ import { VERSION, DATE, COMMIT } from './version.js';
 import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, trimRows, undo, redo, breakCoalesce, coalesceNext, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
+import { icon } from './icons.js';
 import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
 import { showMenu, toast, openDialog, createPicker, enhanceNumbers, showPalette, TEXT_COLORS } from './ui.js';
 
@@ -863,21 +864,26 @@ function showAbout() {
     title: 'About',
     body: `<div class="about-head"><img src="icons/icon-192.png" alt=""><div><div class="about-name">Label Print Studio</div>
         <div class="muted small">Version ${esc(VERSION)}${updated}${COMMIT ? ` · <a href="${REPO}/commit/${COMMIT}" target="_blank" rel="noopener">${COMMIT}${ext}</a>` : ''}</div></div></div>
-      <div class="about-upd" data-s="checking"><span class="au-ico"><svg class="au-ok" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9"/><path d="M5.2 9.3l2.6 2.6 5-5.2"/></svg><svg class="au-new" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9"/><path d="M9 4.5v8M5.6 9.2L9 12.6l3.4-3.4"/></svg></span><span class="au-t">Checking for updates…</span><button type="button" class="btn sm primary au-reload" hidden>Reload</button></div>
+      <div class="about-upd" data-s="checking"><span class="au-ico"><svg class="au-ok" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9"/><path d="M5.2 9.3l2.6 2.6 5-5.2"/></svg><svg class="au-new" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9"/><path d="M9 4.5v8M5.6 9.2L9 12.6l3.4-3.4"/></svg></span><span class="au-t">Checking for updates…</span><button type="button" class="icon-btn au-re" title="Check again" aria-label="Check for updates again" hidden>${icon('refresh')}</button><button type="button" class="btn sm primary au-reload" hidden>Reload</button></div>
       <p>Print mailing labels, and make email and phone lists, from your contacts.</p>
       <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
       <p><span class="muted">GitHub:</span> <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}${ext}</a></p>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
     async onReady(dlg) {
-      const box = dlg.querySelector('.about-upd'), t = dlg.querySelector('.au-t'), reload = dlg.querySelector('.au-reload');
-      const set = (s, text) => { box.dataset.s = s; t.textContent = text; };
+      const box = dlg.querySelector('.about-upd'), t = dlg.querySelector('.au-t'), reload = dlg.querySelector('.au-reload'), again = dlg.querySelector('.au-re');
+      const set = (st, text) => { box.dataset.s = st; t.textContent = text; again.hidden = !(st === 'ok' || st === 'error'); reload.hidden = st !== 'new'; };
       reload.addEventListener('click', () => location.reload());
       if (VERSION === 'dev') { set('dev', 'Development copy (not versioned)'); return; }
-      // Keep the spinner up at least 800 ms so a fast check still reads as "checked".
-      const [v] = await Promise.all([serverVersion(), new Promise((r) => setTimeout(r, 800))]);
-      if (!v) set('error', 'Could not check for updates. Are you offline?');
-      else if (v === VERSION) set('ok', 'Label Print Studio is up to date');
-      else { set('new', `Version ${v} is ready`); reload.hidden = false; }
+      const check = async () => {
+        set('checking', 'Checking for updates…');
+        // Keep the spinner up at least 800 ms so a fast check still reads as "checked".
+        const [v] = await Promise.all([serverVersion(), new Promise((r) => setTimeout(r, 800))]);
+        if (!v) set('error', 'Could not check for updates. Are you offline?');
+        else if (v === VERSION) set('ok', 'Label Print Studio is up to date');
+        else set('new', `Version ${v} is ready`);
+      };
+      again.addEventListener('click', check);
+      check();
     },
   });
 }
