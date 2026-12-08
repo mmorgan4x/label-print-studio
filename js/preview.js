@@ -24,7 +24,7 @@ function sheetCells(out, L, page, { preview, test }) {
       line.push(i);
     } else if (preview) { h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`; faint.push(i); }
   }
-  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/><path class="hov"/><path class="sel"/></svg>`;
+  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/><path class="sel"/><path class="hov"/></svg>`;
   return h;
 }
 
@@ -247,7 +247,7 @@ export function createPreview(root, api) {
   });
   let hov = null;
   root.addEventListener('pointerover', (e) => {
-    const el = e.target.closest('.lbl.full');
+    const el = e.target.closest('.lbl.full:not(.sel)'); // drawn above the selection; not on a selected label
     if (el === hov || !shape) return;
     hov = el;
     outline(el ? [el] : [], 'hov');
