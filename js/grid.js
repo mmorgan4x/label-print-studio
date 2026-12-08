@@ -149,7 +149,7 @@ export function createGrid(root, api) {
     const on = rs.filter((r) => r.print !== false).length;
     box.classList.toggle('on', rs.length > 0 && on === rs.length);
     box.classList.toggle('mixed', on > 0 && on < rs.length);
-    box.style.visibility = rs.length ? 'visible' : 'hidden';
+    box.classList.toggle('off', !rs.length); // no contacts: an empty, disabled box
   }
   function refresh(changed) {
     if (!changed || nDisplay() !== shownRows || DC() !== shownCols) { render(); return; }
@@ -770,6 +770,7 @@ export function createGrid(root, api) {
     if (!t.closest('.g-head') && (e.clientX - inner.getBoundingClientRect().left) / z > colX(DC())) { deselect(); return; }
     if (t.closest('.g-gut')) {
       if (t.classList.contains('all')) {
+        if (t.classList.contains('off')) return;
         const rs = rows().map((r, i) => i).filter((i) => !isEmptyRow(rows()[i]));
         setPrint(rs, !rs.every((i) => rows()[i].print !== false));
       } else if (t.classList.contains('cb')) togglePrint(+t.closest('.g-row').dataset.r);

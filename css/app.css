@@ -95,6 +95,7 @@ input[type="checkbox"]:checked::after, .cb.on::after {
   border: solid var(--on-accent); border-width: 0 1.75px 1.75px 0; transform: rotate(45deg);
 }
 .cb.mixed::after { content: ""; width: 7px; height: 1.75px; background: var(--on-accent); }
+.cb.off { opacity: .5; cursor: default; } /* disabled: like .chk:has(input:disabled) */
 input[type="radio"] {
   appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none; margin: 0; width: 15px; height: 15px;
   border: 1.25px solid var(--muted); border-radius: 50%; background: var(--panel); cursor: pointer;
