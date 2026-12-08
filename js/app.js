@@ -116,7 +116,7 @@ const preview = createPreview($('#preview'), {
   getZoom: () => state.docZoom,
   setZoom(z) { state.docZoom = z; save(); },
   onScale() { syncDocZoom(); },
-  onPage(n, of) { const el = $('#pv-page'); if (el) el.textContent = `Page ${n} of ${of}`; }, // absent while printing (app parked)
+  onPage(n, of) { $('#pv-page').textContent = `Page ${n} of ${of}`; },
 });
 
 function updateStatus() {
@@ -489,24 +489,8 @@ function preparePrint(test) {
   printRoot.innerHTML = printHTML(state.out, scopeTabs(), test);
   printing = true;
 }
-// While Chrome's print dialog is open the app itself (grid + preview, thousands of nodes) is taken out of the page,
-// so Chrome has less to restyle for print media; it goes back, scroll positions and all, when the dialog closes.
-let parked = null;
-function parkApp() {
-  if (parked) return;
-  const m = $('#main'), ph = document.createComment('app (printing)');
-  const scroll = [$('#grid'), $('#preview')].map((el) => [el, el.scrollTop, el.scrollLeft]);
-  m.replaceWith(ph);
-  parked = { m, ph, scroll };
-}
-function unparkApp() {
-  if (!parked) return;
-  parked.ph.replaceWith(parked.m);
-  for (const [el, t, l] of parked.scroll) { el.scrollTop = t; el.scrollLeft = l; }
-  parked = null;
-}
-window.addEventListener('beforeprint', () => { grid.commitEdit(); if (!printing) preparePrint(false); parkApp(); });
-window.addEventListener('afterprint', () => { printing = false; printRoot.innerHTML = ''; unparkApp(); });
+window.addEventListener('beforeprint', () => { grid.commitEdit(); if (!printing) preparePrint(false); });
+window.addEventListener('afterprint', () => { printing = false; printRoot.innerHTML = ''; });
 function paperName() {
   const { w, h } = tmpl(state.out.template).page;
   if (Math.abs(w - 8.5) < 0.01) return h > 12 ? 'Legal' : 'Letter';

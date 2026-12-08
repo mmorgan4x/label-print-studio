@@ -30,9 +30,6 @@
 ## Menu icons
 - `icon: 'check'` is the blue current-choice mark in menus (`ui.js` adds `.ck`). For an action that checks something use `tick` (same drawing, normal color).
 
-## Printing
-- While Chrome's print dialog is open, `#main` (grid + preview) is taken out of the page (`parkApp` / `unparkApp` in app.js, on beforeprint / afterprint) so Chrome restyles less for print media; scroll positions are restored. Trial on 2026-12-08 (measured ~6-16 ms saved in headless; the user judges the dialog stutter). Code that looks up elements inside `#main` by id during printing must allow for them being absent.
-
 ## Testing
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
 - Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).
