@@ -372,7 +372,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 #tabs .tab.active + .tab-add::before, #tabs .tab:hover + .tab-add::before { display: none; }
 #tabs .tab + .tab-add::before { left: calc(var(--sp-4) * -1); top: 4px; bottom: 4px; } /* + is shorter than a tab: same visual line */
 #tabs .tab:not(.active):hover { background: var(--hover-on-canvas); color: var(--text); }
-#tabs .tab.active { z-index: 2; background: var(--panel); color: var(--text); box-shadow: inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 1px 0 var(--border); } /* sits over the card's top border: tab and card read as one */
+#tabs .tab.active { z-index: 2; background: var(--panel); color: var(--text); box-shadow: inset 1px 0 0 var(--border), inset -1px 0 0 var(--border); } /* sides continue the card border; no top line. Sits over the card's top border: tab and card read as one */
 #tabs .tab.active::after { content: ""; position: absolute; left: var(--sp-12); right: var(--sp-12); bottom: 4px; height: 2px; background: var(--accent); }
 .tab-x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: none; background: transparent; color: var(--muted); font-size: var(--fs-xs); cursor: pointer; opacity: 0; }
 #tabs .tab:hover .tab-x, #tabs .tab.active .tab-x { opacity: 1; }
