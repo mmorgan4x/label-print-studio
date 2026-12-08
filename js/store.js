@@ -1,9 +1,12 @@
-// App state, saved to localStorage, plus per-tab undo history (in memory).
+// App state, saved to localStorage, plus per-tab undo history (also saved, under its own key).
 import { DEFAULT_TEMPLATE, isEmptyRow } from './model.js';
 import { DEFAULT_COLUMNS, DEFAULT_TEMPLATE as DEFAULT_FORMAT } from './fields.js';
 
 // v2: free-form columns. Tabs: {id, name, cols: [{id, name}], rows: [{id, print, cells: {colId: text}}], colWidths}.
 const KEY = 'label-print-studio:v2';
+const UNDO_KEY = 'label-print-studio:v2:undo';
+const UNDO_KEEP = 50; // steps per tab that survive a reload
+const UNDO_MAX_CHARS = 2_000_000; // stay well inside the browser's ~5 MB storage
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
@@ -28,7 +31,7 @@ export const defaults = () => ({
 function normalizeTab(t) {
   const out = { ...newTab(t.name || 'List', [], []), ...t, colWidths: { ...(t.colWidths || {}) } };
   out.cols = (t.cols || []).map((c) => ({ id: c.id || uid(), name: String(c.name ?? '') }));
-  out.rows = (t.rows || []).map((r) => ({ id: r.id || uid(), print: r.print !== false, cells: { ...(r.cells || {}) } }));
+  out.rows = (t.rows || []).map((r) => ({ id: r.id || uid(), print: r.print !== false, cells: { ...(r.cells || {}) }, ...(r.fill ? { fill: { ...r.fill } } : {}) }));
   return out;
 }
 
@@ -64,12 +67,14 @@ export function resetAll() {
   wiped = true;
   clearTimeout(timer);
   localStorage.removeItem(KEY);
+  localStorage.removeItem(UNDO_KEY);
 }
 export function saveNow() {
   clearTimeout(timer);
   timer = null;
   if (wiped) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { onError(e); }
+  saveHistory();
 }
 window.addEventListener('pagehide', () => { if (timer) saveNow(); });
 
@@ -81,6 +86,29 @@ export function trimRows(tab) {
 
 // ---- Undo / redo ----
 const hist = new Map();
+// Saved history: the newest UNDO_KEEP steps per tab, trimmed further if it gets too big. Losing it is harmless.
+function saveHistory() {
+  const out = {};
+  for (const t of state.tabs) {
+    const h = hist.get(t.id);
+    if (h && (h.undo.length || h.redo.length)) out[t.id] = { undo: h.undo.slice(-UNDO_KEEP), redo: h.redo.slice(-UNDO_KEEP) };
+  }
+  let json = JSON.stringify(out);
+  while (json.length > UNDO_MAX_CHARS) {
+    const big = Object.values(out).filter((h) => h.undo.length || h.redo.length).sort((a, b) => (b.undo.length + b.redo.length) - (a.undo.length + a.redo.length))[0];
+    if (!big) break;
+    if (big.redo.length) big.redo.shift(); else big.undo.shift();
+    json = JSON.stringify(out);
+  }
+  try { localStorage.setItem(UNDO_KEY, json); } catch { try { localStorage.removeItem(UNDO_KEY); } catch { /* ignore */ } }
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(UNDO_KEY) || '{}');
+  for (const t of state.tabs) {
+    const h = saved[t.id];
+    if (h && Array.isArray(h.undo) && Array.isArray(h.redo)) hist.set(t.id, { undo: h.undo, redo: h.redo, key: null });
+  }
+} catch { /* start with no history */ }
 const H = (tab) => {
   if (!hist.has(tab.id)) hist.set(tab.id, { undo: [], redo: [], key: null });
   return hist.get(tab.id);

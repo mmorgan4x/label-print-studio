@@ -28,7 +28,10 @@ export async function buildWorkbook(state) {
     ws['!cols'] = t.cols.map((c) => ({ wpx: t.colWidths[c.id] || 130 }));
     const n = sheetName(t.name, used);
     X.utils.book_append_sheet(wb, ws, n);
-    meta.push({ sheet: n, name: t.name, widths: t.cols.map((c) => t.colWidths[c.id] || null), off: rows.map((r, i) => (r.print === false ? i : -1)).filter((i) => i >= 0) });
+    // Cell fills as [row, col, color] (data rows, 0-based); Excel itself won't show them, the app restores them.
+    const fills = [];
+    rows.forEach((r, i) => { if (r.fill) t.cols.forEach((c, j) => { if (r.fill[c.id]) fills.push([i, j, r.fill[c.id]]); }); });
+    meta.push({ sheet: n, name: t.name, widths: t.cols.map((c) => t.colWidths[c.id] || null), off: rows.map((r, i) => (r.print === false ? i : -1)).filter((i) => i >= 0), ...(fills.length ? { fills } : {}) });
   }
   const settings = {
     app: 'label-print-studio', version: 2, tabs: meta,
@@ -58,12 +61,16 @@ export async function readWorkspace(file) {
     const m = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
     const cols = (m[0] || []).map((h) => newCol(String(h)));
     const off = new Set(info.off || []);
-    const rows = m.slice(1).map((line, i) => {
+    const all = m.slice(1).map((line, i) => {
       const r = blankRow();
       cols.forEach((c, j) => { const v = String(line[j] ?? ''); if (v) r.cells[c.id] = v; });
       if (off.has(i)) r.print = false;
       return r;
-    }).filter((r) => !isEmptyRow(r));
+    });
+    for (const [i, j, color] of info.fills || []) {
+      if (all[i] && cols[j] && /^#[0-9a-f]{6}$/i.test(color)) (all[i].fill ||= {})[cols[j].id] = color;
+    }
+    const rows = all.filter((r) => !isEmptyRow(r));
     const t = newTab(info.name || info.sheet, rows, cols);
     (info.widths || []).forEach((w, j) => { if (w && cols[j]) t.colWidths[cols[j].id] = w; });
     tabs.push(t);
