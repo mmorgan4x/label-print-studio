@@ -184,9 +184,10 @@ export function toast(msg, { action, run, ms = 4000 } = {}) {
 }
 
 // A modal <dialog>. body: HTML string. Returns {dlg, close}. Resolves via onClose(result).
-export function openDialog({ title, body, buttons = [], wide = false, onReady, onClose }) {
+export function openDialog({ title, body, buttons = [], wide = false, width, onReady, onClose }) {
   const dlg = document.createElement('dialog');
   dlg.className = `dlg${wide ? ' wide' : ''}`;
+  if (width) dlg.style.width = `min(${width}px, 94vw)`;
   dlg.innerHTML = `<form method="dialog">
     <header><h2>${esc(title)}</h2><button type="button" class="icon-btn dlg-x" aria-label="Close">✕</button></header>
     <div class="dlg-body">${body}</div>

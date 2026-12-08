@@ -784,6 +784,7 @@ const SHORTCUTS = [
 function showShortcuts() {
   openDialog({
     title: 'Keyboard shortcuts',
+    width: 680,
     body: `<table class="keys">${SHORTCUTS.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
   });
