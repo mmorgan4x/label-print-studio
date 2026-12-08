@@ -2,7 +2,6 @@
 
 ## Now (resume here)
 - Offered, waiting for a yes:
-  - [ ] Email list and Phone list toolbars in the same floating card as the label settings
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
   - [ ] Bold icons as "B" glyphs instead of thick lines
@@ -20,6 +19,7 @@
 - [x] Office look, design tokens, menu icons, app dropdowns, palettes, Settings dialog (theme)
 - [x] One undo history for everything, kept across reloads
 - [x] PWA (offline, file handler)
+- [x] Both panes on the canvas grey: grid card, label settings card, email/phone toolbar cards and list cards
 
 ## Later
 - [ ] Possible rename (the app is now contacts + outputs, not only labels)

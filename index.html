@@ -117,7 +117,7 @@
     </div>
 
     <div class="out-view" data-view="email" hidden>
-      <div class="toolbar">
+      <div class="doc-card"><div class="toolbar">
         <label class="num"><span class="muted">Email from</span><select id="em-col" aria-label="Email column"></select></label>
         <span class="muted">Separator</span>
         <div class="seg text" id="em-sep" role="group" aria-label="Separator">
@@ -127,13 +127,13 @@
         <span class="spacer"></span>
         <button class="btn sm" id="em-mail"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>Open in mail app<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
         <button class="btn sm primary" id="em-copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
-      </div>
+      </div></div>
       <textarea id="em-text" class="out-text" readonly aria-label="Email list" placeholder="Emails of the checked contacts in all lists show here."></textarea>
       <div class="status"><span id="em-count"></span></div>
     </div>
 
     <div class="out-view" data-view="phone" hidden>
-      <div class="toolbar">
+      <div class="doc-card"><div class="toolbar">
         <label class="num"><span class="muted">Phone from</span><select id="ph-col" aria-label="Phone column"></select></label>
         <span class="muted">Separator</span>
         <div class="seg text" id="ph-sep" role="group" aria-label="Separator">
@@ -142,7 +142,7 @@
         <label class="chk"><input type="checkbox" id="ph-names">Include names</label>
         <span class="spacer"></span>
         <button class="btn sm primary" id="ph-copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button>
-      </div>
+      </div></div>
       <textarea id="ph-text" class="out-text" readonly aria-label="Phone list" placeholder="Phone numbers of the checked contacts in all lists show here."></textarea>
       <div class="status"><span id="ph-count"></span></div>
     </div>
