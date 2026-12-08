@@ -30,3 +30,4 @@
 - 2026-12-08: collapsed-pane tags icon only (no name).
 - 2026-12-08: grid adds spare columns to fill the visible width (wide window, collapsed outputs, zoomed out).
 - 2026-12-08: pane collapse/expand slides the pane off/on screen at full width (D27).
+- 2026-12-08: edge tag grows in with the drawer (tabs slide, no jump at the end); splitter follows the mouse to the window edges (collapse past 12%/90%, else settles in 25-80%).

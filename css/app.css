@@ -336,13 +336,19 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .pane-strip { display: none; }
 @media (min-width: 861px) {
   .pane.collapsed > * { display: none; }
-  /* A collapsed pane takes no width. A tag on the window edge, in the other pane's tab strip, opens it again. */
-  #main:has(.pane.left.collapsed) .pane-strip[data-pane="left"], #main:has(.pane.right.collapsed) .pane-strip[data-pane="right"] {
-    display: grid; place-items: center; align-self: center; flex: none; width: 28px; height: 26px; padding: 0; /* icon only, like the collapse buttons */
-    border: 1px solid var(--border); background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
+  /* A collapsed pane takes no width. A tag on the window edge, in the other pane's tab strip, opens it again.
+     The tag grows in with the drawer animation (width, not a jump), so the tabs beside it slide over smoothly. */
+  .pane-strip {
+    display: grid; place-items: center; align-self: center; flex: none; width: 0; height: 26px; padding: 0; margin: 0; overflow: hidden;
+    border: 0 solid var(--border); background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; box-shadow: none; visibility: hidden;
+    transition: width .2s ease, margin .2s ease, border-width .2s ease, visibility 0s .2s;
   }
-  .pane-strip[data-pane="left"] { margin: 0 var(--sp-8) 0 calc(var(--sp-8) * -1); border-left: none !important; }
-  .pane-strip[data-pane="right"] { margin-left: var(--sp-8); border-right: none !important; }
+  #main.tag-left .pane-strip[data-pane="left"], #main.tag-right .pane-strip[data-pane="right"] {
+    width: 28px; border-width: 1px; box-shadow: var(--shadow-sm); visibility: visible;
+    transition: width .2s ease, margin .2s ease, border-width .2s ease, visibility 0s;
+  }
+  #main.tag-left .pane-strip[data-pane="left"] { margin: 0 var(--sp-8) 0 calc(var(--sp-8) * -1); border-left-width: 0; }
+  #main.tag-right .pane-strip[data-pane="right"] { margin-left: var(--sp-8); border-right-width: 0; }
   .pane-strip:hover { background: var(--hover); color: var(--text); }
   .pane-strip svg { width: 14px; height: 14px; flex: none; }
   .pane-strip span { display: none; }

@@ -917,6 +917,8 @@ const applySplit = (columnsOnly = false) => {
   const c = state.collapsed;
   main.style.setProperty('--split', c === 'left' ? `${STRIP}px` : c === 'right' ? `calc(100% - ${STRIP + 1}px)`
     : state.split ? `${(state.split * 100).toFixed(2)}%` : `max(50%, 100% - ${SHEET_PANE}px)`);
+  main.classList.toggle('tag-left', c === 'left'); // edge tag that opens the collapsed pane
+  main.classList.toggle('tag-right', c === 'right');
   if (columnsOnly) return;
   main.classList.toggle('one-pane', !!c);
   for (const side of ['left', 'right']) {
@@ -970,12 +972,14 @@ $('#splitter').addEventListener('pointerdown', (e) => {
   const before = state.split;
   let raw = null;
   main.classList.add('dragging');
-  const move = (ev) => { raw = (ev.clientX - rc.left) / rc.width; state.split = Math.min(0.8, Math.max(0.25, raw)); applySplit(); };
+  // Follows the mouse to the edges; on release it collapses a pane (edge zones) or settles inside 25-80%.
+  const move = (ev) => { raw = (ev.clientX - rc.left) / rc.width; state.split = Math.min(0.99, Math.max(0.01, raw)); applySplit(); };
   const up = () => {
     sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up);
     main.classList.remove('dragging');
     // Dragged all the way to an edge: collapse that pane and keep the previous split for when it opens again.
-    if (raw != null && (raw < 0.12 || raw > 0.9)) { state.split = before; setCollapsed(raw < 0.12 ? 'left' : 'right'); return; }
+    if (raw != null && (raw < 0.12 || raw > 0.9)) { setCollapsed(raw < 0.12 ? 'left' : 'right'); state.split = before; save(); return; } // slide from where it was dropped; reopen at the old split
+    if (raw != null) { state.split = Math.min(0.8, Math.max(0.25, raw)); applySplit(); }
     save();
   };
   sp.addEventListener('pointermove', move);
