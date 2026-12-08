@@ -97,11 +97,10 @@ input[type="radio"] {
 }
 input[type="radio"]:checked { border-color: var(--accent); }
 input[type="radio"]:checked::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-/* Reset dialog choices */
-.reset-opts { display: flex; flex-direction: column; margin-bottom: var(--sp-12); border: 1px solid var(--line); }
-.reset-opt { display: flex; align-items: flex-start; gap: var(--sp-10); padding: var(--sp-10) var(--sp-12); cursor: pointer; }
+/* Reset dialog choices: rows like the Settings dialog (dividers, no box) */
+.reset-opts { display: flex; flex-direction: column; margin-bottom: var(--sp-8); }
+.reset-opt { display: flex; align-items: flex-start; gap: var(--sp-10); padding: var(--sp-10) 0; cursor: pointer; }
 .reset-opt + .reset-opt { border-top: 1px solid var(--line); }
-.reset-opt:hover { background: var(--hover); }
 .reset-opt input { margin-top: 2px; }
 .reset-opt > span { display: flex; flex-direction: column; gap: var(--sp-2); }
 .chk { display: inline-flex; align-items: center; gap: var(--sp-6); white-space: nowrap; cursor: pointer; user-select: none; }
@@ -577,7 +576,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .sheet .lbl.full { cursor: pointer; }
 .sheet .lbl.full:not(.sel):hover { outline: 1px solid var(--paper-hover); outline-offset: -0.5px; z-index: 1; }
 .sheet .lbl.used { background: repeating-linear-gradient(45deg, var(--paper-used-a) 0 6px, var(--paper-used-b) 6px 12px); }
-.sheet .lbl.sel { background: var(--paper-sel-fill); outline: 1px solid var(--paper-sel); outline-offset: -1px; z-index: 2; }
+.sheet .lbl.sel { background: var(--paper-sel-fill); outline: 1px solid var(--paper-sel); outline-offset: -0.5px; z-index: 2; } /* on the edge line, covering it (no double border) */
 
 /* ---------- label editor popover ---------- */
 .pop {

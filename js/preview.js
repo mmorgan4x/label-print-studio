@@ -200,6 +200,11 @@ export function createPreview(root, api) {
     cur = +focusEl.dataset.p;
     api.onPickMany(rows, splitKey(focusEl.dataset.k)[1]);
   }
+  // Text in labels stays selectable by dragging, but Shift/Ctrl+click (multi-select) and double-click (Format)
+  // must not select text: stop the browser's selection on those mousedowns.
+  root.addEventListener('mousedown', (e) => {
+    if (e.button === 0 && e.target.closest('.lbl') && (e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1)) e.preventDefault();
+  });
   root.addEventListener('click', (e) => {
     const el = e.target.closest('.lbl');
     if (!el) return;
