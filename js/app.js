@@ -777,9 +777,9 @@ const SHORTCUTS = [
   ['Find · replace', 'Ctrl+F · Ctrl+H'],
   ['Fit a column', 'Double-click the header border'],
   ['Zoom grid or sheet', 'Ctrl+mouse wheel · slider in the status bar'],
-  ['Preview: select · edit label', 'Click · double-click or Enter (arrows move)'],
+  ['Preview: select · format label', 'Click · double-click or Enter (arrows move)'],
   ['Preview: start on a used sheet', 'Right-click a label spot → Start printing here'],
-  ['Import · print', 'Ctrl+O · Ctrl+P'],
+  ['Open · save · print', 'Ctrl+O · Ctrl+S · Ctrl+P'],
 ];
 function showShortcuts() {
   openDialog({
