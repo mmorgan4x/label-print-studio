@@ -913,17 +913,51 @@ const main = $('#main');
 if (state.split === 0.58) state.split = null; // the old fixed default
 const SHEET_PANE = 720;
 const STRIP = 0; // collapsed pane width (px): none; a tag in the other pane's tab strip opens it
-const applySplit = () => {
+const applySplit = (columnsOnly = false) => {
   const c = state.collapsed;
   main.style.setProperty('--split', c === 'left' ? `${STRIP}px` : c === 'right' ? `calc(100% - ${STRIP + 1}px)`
     : state.split ? `${(state.split * 100).toFixed(2)}%` : `max(50%, 100% - ${SHEET_PANE}px)`);
+  if (columnsOnly) return;
   main.classList.toggle('one-pane', !!c);
   for (const side of ['left', 'right']) {
     $(`.pane.${side}`).classList.toggle('collapsed', c === side);
   }
 };
-// Collapse / expand a pane (null = both open).
-function setCollapsed(side) { state.collapsed = side; applySplit(); save(); }
+// Collapse / expand a pane (null = both open). The pane slides off (or in) at its full width, like a drawer:
+// it keeps a fixed width and sticks to the moving edge while its column animates; nothing fades or reflows.
+let slideTimer = 0;
+function setCollapsed(side) {
+  const prev = state.collapsed;
+  if (side === prev) return;
+  const animate = main.classList.contains('ready') && !matchMedia('(max-width: 860px)').matches;
+  const panes = { left: $('.pane.left'), right: $('.pane.right') };
+  if (!animate) { state.collapsed = side; applySplit(); save(); return; }
+  clearTimeout(slideTimer);
+  for (const el of Object.values(panes)) el.style.width = el.style.justifySelf = '';
+  // Measure each pane's width before and after (no transition), then go back and animate.
+  const before = { left: panes.left.offsetWidth, right: panes.right.offsetWidth };
+  main.classList.add('dragging');
+  state.collapsed = side; applySplit();
+  const after = { left: panes.left.offsetWidth, right: panes.right.offsetWidth };
+  state.collapsed = prev; applySplit();
+  void main.offsetWidth;
+  main.classList.remove('dragging');
+  state.collapsed = side;
+  for (const k of ['left', 'right']) {
+    if ((prev === k) === (side === k)) continue; // this pane does not open or close
+    const el = panes[k];
+    el.classList.remove('collapsed');
+    el.style.width = `${Math.max(before[k], after[k])}px`; // full width while it slides
+    el.style.justifySelf = k === 'left' ? 'end' : 'start'; // stuck to the edge that moves
+  }
+  main.classList.toggle('one-pane', !!side);
+  applySplit(true);
+  save();
+  slideTimer = setTimeout(() => {
+    for (const el of Object.values(panes)) el.style.width = el.style.justifySelf = '';
+    applySplit();
+  }, 230);
+}
 main.addEventListener('click', (e) => {
   const b = e.target.closest('.pane-col, .pane-strip');
   if (b) setCollapsed(b.classList.contains('pane-col') ? b.dataset.pane : null);
