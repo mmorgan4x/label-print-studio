@@ -338,13 +338,14 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
   .pane.collapsed > * { display: none; }
   /* A collapsed pane takes no width. A tag on the window edge, in the other pane's tab strip, opens it again. */
   #main:has(.pane.left.collapsed) .pane-strip[data-pane="left"], #main:has(.pane.right.collapsed) .pane-strip[data-pane="right"] {
-    display: flex; align-items: center; gap: var(--sp-6); align-self: center; flex: none; height: 26px; padding: 0 var(--sp-10);
+    display: grid; place-items: center; align-self: center; flex: none; width: 28px; height: 26px; padding: 0; /* icon only, like the collapse buttons */
     border: 1px solid var(--border); background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
   }
   .pane-strip[data-pane="left"] { margin: 0 var(--sp-8) 0 calc(var(--sp-8) * -1); border-left: none !important; }
   .pane-strip[data-pane="right"] { margin-left: var(--sp-8); border-right: none !important; }
   .pane-strip:hover { background: var(--hover); color: var(--text); }
   .pane-strip svg { width: 14px; height: 14px; flex: none; }
+  .pane-strip span { display: none; }
 }
 .tb.pane-col { /* same edge tag as the collapsed-pane tag, icon only */
   flex: none; align-self: center; display: grid; place-items: center; width: 28px; height: 26px; padding: 0;

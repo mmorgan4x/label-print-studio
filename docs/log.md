@@ -27,3 +27,4 @@
 - 2026-12-08: collapsed pane: floating edge tag in the other pane's tab strip instead of the vertical strip (D27).
 - 2026-12-08: pane collapse buttons styled as edge tags and always shown (collapsing the open pane swaps) (D27).
 - 2026-12-08: grid: header include-all box shows empty and disabled when there are no contacts.
+- 2026-12-08: collapsed-pane tags icon only (no name).
