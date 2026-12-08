@@ -24,7 +24,7 @@ function sheetCells(out, L, page, { preview, test }) {
       line.push(i);
     } else if (preview) { h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`; faint.push(i); }
   }
-  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/></svg>`;
+  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/><path class="hov"/><path class="sel"/></svg>`;
   return h;
 }
 
@@ -65,6 +65,7 @@ export function createPreview(root, api) {
   root.tabIndex = 0;
   let sig = '';
   let byKey = new Map();
+  let shape = null; // { t, per } of the rendered sheets, for the hover / selection outline paths
   let selKeys = new Set();
   let cur = -1; // focused label position
   const L = () => layout(api.out(), api.tabs());
@@ -112,6 +113,7 @@ export function createPreview(root, api) {
     const top = root.scrollTop;
     root.innerHTML = h;
     root.scrollTop = top;
+    shape = { t, per: lay.per };
     byKey = new Map();
     root.querySelectorAll('.lbl[data-k]').forEach((el) => {
       const k = el.dataset.k;
@@ -157,14 +159,31 @@ export function createPreview(root, api) {
     }
   }
 
+  // Hover and selection outlines are paths in each sheet's outline SVG, drawn exactly like the grey edges, so
+  // they cover them (a CSS outline lands on slightly different pixels and the grey shows beside it).
+  function outline(els, cls) {
+    const bySheet = new Map();
+    for (const el of els) {
+      const sheet = el.parentElement;
+      if (!bySheet.has(sheet)) bySheet.set(sheet, []);
+      bySheet.get(sheet).push(+el.dataset.p % shape.per);
+    }
+    root.querySelectorAll(`.lbl-edges path.${cls}`).forEach((pth) => {
+      const idx = bySheet.get(pth.closest('.sheet'));
+      pth.setAttribute('d', idx ? edgePath(shape.t, idx) : '');
+    });
+  }
   function highlightKeys(keys, scroll = true) {
     root.querySelectorAll('.lbl.sel').forEach((el) => el.classList.remove('sel'));
     selKeys = keys;
     let first = null;
+    const sel = [];
     for (const k of keys) for (const el of byKey.get(k) || []) {
       el.classList.add('sel');
+      sel.push(el);
       if (!first || +el.dataset.p < +first.dataset.p) first = el;
     }
+    if (shape) outline(sel, 'sel');
     // Keep the focused label if it is part of the selection (Ctrl/Shift+click), else focus the first one.
     const focused = lblAt(cur);
     const target = focused?.classList.contains('sel') ? focused : first;
@@ -226,6 +245,14 @@ export function createPreview(root, api) {
     anchor = pos;
     if (el.dataset.k) pick(el);
   });
+  let hov = null;
+  root.addEventListener('pointerover', (e) => {
+    const el = e.target.closest('.lbl.full');
+    if (el === hov || !shape) return;
+    hov = el;
+    outline(el ? [el] : [], 'hov');
+  });
+  root.addEventListener('pointerleave', () => { hov = null; if (shape) outline([], 'hov'); });
   root.addEventListener('dblclick', (e) => {
     const el = e.target.closest('.lbl[data-k]');
     if (el) edit(el);
