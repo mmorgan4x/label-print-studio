@@ -544,6 +544,8 @@ mark.hit { background: color-mix(in srgb, #ffd54f 70%, transparent); color: inhe
 .menu-item:disabled { opacity: .45; cursor: default; }
 .menu-item .mi-ico { display: grid; place-items: center; width: 16px; flex: none; }
 .menu-item .mi-l { flex: 1; }
+.menu-item .mi-ico.ck { color: var(--accent); } /* current choice: blue check, like the sheet and font pickers */
+.menu-item .mi-ico.ck svg { stroke-width: 2; }
 .menu-chev { margin-left: var(--sp-24); color: var(--muted); }
 .menu-item.open { background: var(--hover); }
 .btn.danger { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--on-danger); }

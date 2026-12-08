@@ -130,7 +130,7 @@ function buildMenu(items, isSub) {
     b.className = `menu-item${it.danger ? ' danger' : ''}`;
     b.disabled = !!it.disabled;
     const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
-    b.innerHTML = `${icons ? `<span class="mi-ico">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu || it.palette ? '<span class="menu-chev">›</span>' : ext}`;
+    b.innerHTML = `${icons ? `<span class="mi-ico${it.icon === 'check' ? ' ck' : ''}">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu || it.palette ? '<span class="menu-chev">›</span>' : ext}`;
     if (it.submenu || it.palette) {
       b.setAttribute('aria-haspopup', 'menu');
       const openSub = () => {
