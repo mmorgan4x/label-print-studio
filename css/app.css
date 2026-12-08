@@ -355,21 +355,23 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Worksheet tabs: a strip above the grid on the same grey as the sheet canvas. Inactive tabs are flat with thin
-   separators; the active tab is white, joins the grid below, and has a blue underline. No bold (nothing jumps). */
+   separators (also before +); the active tab is white (no border), joins the grid below, and has a blue underline. No bold (nothing jumps). */
 .sheetbar { display: flex; align-items: stretch; height: 36px; flex: none; background: var(--canvas); border-bottom: 1px solid var(--border); }
 .sheetbar #tabs { flex: 1; min-width: 0; height: auto; padding: 0 0 0 var(--sp-4); scrollbar-width: none; }
 .sheetbar #tabs::-webkit-scrollbar { display: none; }
-#tabs .tab { justify-content: space-between; min-width: 100px; max-width: 220px; padding: 0 var(--sp-4) 0 var(--sp-12); margin-bottom: -1px; border: 1px solid transparent; border-bottom: none; }
-#tabs .tab + .tab::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 1px; background: var(--sep); }
-#tabs .tab.active::before, #tabs .tab.active + .tab::before, #tabs .tab:hover::before, #tabs .tab:hover + .tab::before { display: none; }
+#tabs .tab { justify-content: space-between; min-width: 100px; max-width: 220px; padding: 0 var(--sp-4) 0 var(--sp-12); margin-bottom: -1px; }
+#tabs .tab + .tab::before, #tabs .tab + .tab-add::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 1px; background: var(--sep); }
+#tabs .tab.active::before, #tabs .tab.active + .tab::before, #tabs .tab:hover::before, #tabs .tab:hover + .tab::before,
+#tabs .tab.active + .tab-add::before, #tabs .tab:hover + .tab-add::before { display: none; }
+#tabs .tab + .tab-add::before { left: calc(var(--sp-4) * -1); top: 4px; bottom: 4px; } /* + is shorter than a tab: same visual line */
 #tabs .tab:not(.active):hover { background: var(--hover-on-canvas); color: var(--text); }
-#tabs .tab.active { background: var(--panel); color: var(--text); border-color: var(--border); }
+#tabs .tab.active { background: var(--panel); color: var(--text); }
 #tabs .tab.active::after { content: ""; position: absolute; left: var(--sp-12); right: var(--sp-12); bottom: 4px; height: 2px; background: var(--accent); }
 .tab-x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: none; background: transparent; color: var(--muted); font-size: var(--fs-xs); cursor: pointer; opacity: 0; }
 #tabs .tab:hover .tab-x, #tabs .tab.active .tab-x { opacity: 1; }
 .tab-x:hover { background: var(--hover); color: var(--text); }
 .tab-rename { height: 24px !important; width: 140px; }
-.tab-add { display: grid; place-items: center; align-self: center; width: 26px; height: 26px; margin-left: var(--sp-4); flex: none; border: none; background: transparent; color: var(--muted); font-size: var(--fs-xl); cursor: pointer; }
+.tab-add { position: relative; display: grid; place-items: center; align-self: center; width: 26px; height: 26px; margin-left: var(--sp-4); flex: none; border: none; background: transparent; color: var(--muted); font-size: var(--fs-xl); cursor: pointer; }
 .tab-add:hover { background: var(--hover-on-canvas); color: var(--text); }
 
 /* ---------- output views ---------- */
