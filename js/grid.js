@@ -973,7 +973,7 @@ export function createGrid(root, api) {
     },
     setZoom, zoom: () => z,
     render, refresh, selectedRows, fitAll, findNext, replaceOne, replaceAll,
-    insertRows, deleteRows, sortBy: (dir) => sortBy(last().ac, dir),
+    insertRows, deleteRows, setPrint, sortBy: (dir) => sortBy(last().ac, dir),
     commitEdit: () => endEdit(true, false),
     focus: () => wrap.focus({ preventScroll: true }),
     reset() { endEdit(false, false); setSingle(0, 0); wrap.scrollTop = 0; wrap.scrollLeft = 0; },

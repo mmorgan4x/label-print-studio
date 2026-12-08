@@ -20,3 +20,4 @@
 - 2026-12-08: label hover / selection outlines drawn as paths in the sheet's outline SVG (single crisp line, no grey beside it).
 - 2026-12-08: Printing tips dialog has only Close (no Print).
 - 2026-12-08: label hover outline drawn above the selection outline.
+- 2026-12-08: Delete on labels unchecks their contacts (D29); clicking the app name reloads; selection outline back above hover.

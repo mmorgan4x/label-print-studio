@@ -100,7 +100,11 @@ const preview = createPreview($('#preview'), {
   tabs: scopeTabs,
   activeId: () => tab().id,
   onPick(id, r) { if (id !== tab().id) switchTab(id); grid.selectRows([r]); },
-  onPickMany(rows, focus) { grid.selectRows(rows, focus); }, // Ctrl/Shift+click on labels (active worksheet)
+  onPickMany(rows, focus) { grid.selectRows(rows, focus); },
+  onRemove(rows) { // Delete on labels: uncheck those contacts (not deleted; Undo brings them back)
+    grid.setPrint(rows, false);
+    toast(`${plural(rows.length, 'contact')} unchecked: not printed`, { action: 'Undo', run: doUndo });
+  }, // Ctrl/Shift+click on labels (active worksheet)
   // Double-click / Enter on a label: Format label, previewing that contact.
   onEdit(id, r) {
     if (id !== tab().id) switchTab(id);
@@ -892,6 +896,9 @@ document.addEventListener('keydown', (e) => {
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); }
   else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); doRedo(); }
 });
+
+// App name in the top bar reloads the page.
+$('.brand').addEventListener('click', () => location.reload());
 
 // ---------- splitter ----------
 const main = $('#main');

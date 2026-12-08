@@ -25,7 +25,7 @@
 - One design everywhere: `icons/icon.svg`, a blue label (Fluent blue `#0f6cbd`, rounded) with two white lines. The PNGs (192, 512 on transparent; maskable 512 and apple-touch 180 full-bleed blue with the lines) are rendered by `icons/make-icons.mjs` (headless Chrome over CDP); the tab icon (data URI) and the top bar logo in `index.html` are the same drawing (the logo with `--accent`, so it follows dark mode).
 
 ## Label outlines
-- Sheet preview and test page draw label outlines as one SVG path per sheet (`edgePath` in `js/preview.js`). Separate outlines (CSS outline per label, or one `<rect>` each) draw a shared edge twice, and at fractional zoom/DPI the antialiasing doubles: touching labels look like a thick double line. Hover and selection are two more paths in the same SVG (`outline()` in preview.js; hover drawn above the selection, not on a selected label), not CSS outlines: a CSS outline lands on slightly different pixels and the grey edge shows beside it (a double border).
+- Sheet preview and test page draw label outlines as one SVG path per sheet (`edgePath` in `js/preview.js`). Separate outlines (CSS outline per label, or one `<rect>` each) draw a shared edge twice, and at fractional zoom/DPI the antialiasing doubles: touching labels look like a thick double line. Hover and selection are two more paths in the same SVG (`outline()` in preview.js; selection drawn above hover; no hover on a selected label), not CSS outlines: a CSS outline lands on slightly different pixels and the grey edge shows beside it (a double border).
 
 ## Testing
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.

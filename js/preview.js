@@ -24,7 +24,7 @@ function sheetCells(out, L, page, { preview, test }) {
       line.push(i);
     } else if (preview) { h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`; faint.push(i); }
   }
-  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/><path class="sel"/><path class="hov"/></svg>`;
+  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/><path class="hov"/><path class="sel"/></svg>`;
   return h;
 }
 
@@ -245,9 +245,15 @@ export function createPreview(root, api) {
     anchor = pos;
     if (el.dataset.k) pick(el);
   });
+  // Delete on labels unchecks their contacts (the row stays in the worksheet; undo or tick the box to bring it back).
+  function removeSel() {
+    const id = api.activeId();
+    const rows = [...selKeys].map(splitKey).filter(([t]) => t === id).map(([, r]) => r);
+    if (rows.length) api.onRemove(rows);
+  }
   let hov = null;
   root.addEventListener('pointerover', (e) => {
-    const el = e.target.closest('.lbl.full:not(.sel)'); // drawn above the selection; not on a selected label
+    const el = e.target.closest('.lbl.full:not(.sel)'); // not on a selected label; the selection is drawn above it
     if (el === hov || !shape) return;
     hov = el;
     outline(el ? [el] : [], 'hov');
@@ -265,11 +271,13 @@ export function createPreview(root, api) {
     const { per, start } = L();
     const items = [];
     if (el.dataset.k) {
-      pick(el);
-      items.push({ label: 'Format label…', kbd: 'Enter', run: () => { const e2 = lblAt(pos); if (e2) edit(e2); } }, '-');
+      if (!el.classList.contains('sel')) pick(el); // right-click inside a multi-selection keeps it
+      const n = selKeys.size;
+      items.push({ icon: 'rename', label: 'Format label…', kbd: 'Enter', run: () => { const e2 = lblAt(pos); if (e2) edit(e2); } },
+        { icon: 'close', label: n > 1 ? `Don’t print these ${n} labels` : 'Don’t print this label', kbd: 'Del', run: removeSel }, '-');
     }
-    items.push({ label: 'Start printing here', run: () => api.setStart(pos), disabled: pos >= per });
-    if (start > 0) items.push({ label: 'Start at first label', run: () => api.setStart(0) });
+    items.push({ icon: 'print', label: 'Start printing here', run: () => api.setStart(pos), disabled: pos >= per });
+    if (start > 0) items.push({ icon: 'print', label: 'Start at first label', run: () => api.setStart(0) });
     showMenu(e.clientX, e.clientY, items);
   });
   root.addEventListener('keydown', (e) => {
@@ -281,6 +289,9 @@ export function createPreview(root, api) {
       if (!el?.dataset.k) return;
       if (e.shiftKey && splitKey(el.dataset.k)[0] === api.activeId()) { if (anchor < 0) anchor = cur; pickMany(selectRange(cur + step, false), el); return; }
       cur += step; anchor = cur; pick(el);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      removeSel();
     } else if (e.key === 'Enter' || e.key === 'F2') {
       const el = lblAt(cur);
       if (el?.dataset.k) { e.preventDefault(); edit(el); }

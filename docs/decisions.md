@@ -83,3 +83,6 @@
 
 ## D28
 **Labels multi-select like Explorer / Excel.** Ctrl+click toggles a label, Shift+click selects the run from the anchor (last plain or Ctrl click) in sheet order, Ctrl+Shift+click adds the run, Shift+arrows extend. The grid selects the same rows (labels and rows stay one selection). Only labels of the active worksheet join a multi-selection, because the grid can only select rows of the sheet it shows; with "All worksheets" a Ctrl+click on another worksheet's label is ignored. The view keeps the clicked label in place (no jump to the first selected).
+
+## D29
+**Delete on labels unchecks their contacts, it does not delete them.** Delete / Backspace (or right-click > Don't print this label) on the selected labels clears their contacts' include box: the labels leave the sheet, the rows stay in the worksheet. A toast says how many were unchecked, with Undo. Rejected: deleting the rows (the right pane is an output; deleting data from it is surprising and easy to do by accident). Deleting contacts stays on the grid side.
