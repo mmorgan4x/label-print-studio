@@ -44,3 +44,4 @@
 - 2026-12-08: Replace all shows a toast (Replaced N matches, Undo); single Replace has none.
 - 2026-12-08: search box shows match counts (n/m) after Replace all and after undo/redo, not 'N replaced'.
 - 2026-12-08: Replace box has the same clear (x) button as the search box.
+- 2026-12-08: search / replace clear buttons only show when the field has text.

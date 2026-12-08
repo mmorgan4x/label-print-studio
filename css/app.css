@@ -493,6 +493,7 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 .search-b:hover { background: var(--hover); color: var(--text); }
 .search:focus-within .search-b, .search.has-q .search-b { display: grid; }
 .search.no-res #f-prev, .search.no-res #f-next { display: none; } /* nothing to step through */
+.search #f-q:placeholder-shown ~ #f-x, .search #f-r:placeholder-shown ~ #f-rx { display: none; } /* clear buttons only when there is text */
 .search:not(:focus-within):not(.has-q) .search-n { display: none; }
 .search-pop {
   /* A card behind the search box (around it on all sides) with the replace controls below it; the replace box
