@@ -165,10 +165,13 @@ export function createPreview(root, api) {
       el.classList.add('sel');
       if (!first || +el.dataset.p < +first.dataset.p) first = el;
     }
-    if (first) cur = +first.dataset.p;
-    if (scroll && first) {
-      const a = root.getBoundingClientRect(), b = first.getBoundingClientRect();
-      if (b.top < a.top || b.bottom > a.bottom) first.scrollIntoView({ block: 'center' });
+    // Keep the focused label if it is part of the selection (Ctrl/Shift+click), else focus the first one.
+    const focused = lblAt(cur);
+    const target = focused?.classList.contains('sel') ? focused : first;
+    if (target) cur = +target.dataset.p;
+    if (scroll && target) {
+      const a = root.getBoundingClientRect(), b = target.getBoundingClientRect();
+      if (b.top < a.top || b.bottom > a.bottom) target.scrollIntoView({ block: 'center' });
     }
   }
   // rows: selected row indexes of the active tab.
@@ -178,11 +181,44 @@ export function createPreview(root, api) {
   const pick = (el) => { const [id, r] = splitKey(el.dataset.k); api.onPick(id, r); };
   const edit = (el) => { const [id, r] = splitKey(el.dataset.k); api.onEdit(id, r, +el.dataset.p); };
 
+  // Multi-select like Excel / Explorer: Ctrl+click toggles a label, Shift+click (or Shift+arrows) selects the run
+  // from the anchor, Ctrl+Shift adds the run. Only labels of the active worksheet (the grid selects its rows).
+  let anchor = -1;
+  function selectRange(to, add) {
+    const id = api.activeId();
+    const keys = new Set(add ? selKeys : []);
+    const from = anchor >= 0 ? anchor : to;
+    for (let p = Math.min(from, to); p <= Math.max(from, to); p++) {
+      const x = lblAt(p);
+      if (x?.dataset.k && splitKey(x.dataset.k)[0] === id) keys.add(x.dataset.k);
+    }
+    return keys;
+  }
+  function pickMany(keys, focusEl) {
+    const rows = [...keys].map((k) => splitKey(k)[1]);
+    if (!rows.length) return;
+    cur = +focusEl.dataset.p;
+    api.onPickMany(rows, splitKey(focusEl.dataset.k)[1]);
+  }
   root.addEventListener('click', (e) => {
     const el = e.target.closest('.lbl');
     if (!el) return;
     root.focus({ preventScroll: true });
-    cur = +el.dataset.p;
+    const pos = +el.dataset.p;
+    const ctrl = e.ctrlKey || e.metaKey;
+    const same = el.dataset.k && splitKey(el.dataset.k)[0] === api.activeId();
+    if (same && (ctrl || e.shiftKey) && selKeys.size) {
+      if (e.shiftKey) pickMany(selectRange(pos, ctrl), el);
+      else {
+        const keys = new Set(selKeys);
+        if (keys.has(el.dataset.k)) keys.delete(el.dataset.k); else keys.add(el.dataset.k);
+        anchor = pos;
+        pickMany(keys, el);
+      }
+      return;
+    }
+    cur = pos;
+    anchor = pos;
     if (el.dataset.k) pick(el);
   });
   root.addEventListener('dblclick', (e) => {
@@ -210,7 +246,9 @@ export function createPreview(root, api) {
     if (step) {
       e.preventDefault();
       const el = lblAt(cur + step);
-      if (el?.dataset.k) { cur += step; pick(el); }
+      if (!el?.dataset.k) return;
+      if (e.shiftKey && splitKey(el.dataset.k)[0] === api.activeId()) { if (anchor < 0) anchor = cur; pickMany(selectRange(cur + step, false), el); return; }
+      cur += step; anchor = cur; pick(el);
     } else if (e.key === 'Enter' || e.key === 'F2') {
       const el = lblAt(cur);
       if (el?.dataset.k) { e.preventDefault(); edit(el); }

@@ -10,3 +10,4 @@
 - 2026-12-08: About: update row keeps its height when Reload appears; check / new-version icons redrawn as SVG.
 - 2026-12-08: label outlines drawn as one SVG path so touching labels share a single line (preview and test page).
 - 2026-12-08: one app icon everywhere: Fluent blue, white label card (PNGs, tab icon, top bar logo); source icons/icon.svg.
+- 2026-12-08: labels multi-select with Ctrl / Shift (D28).

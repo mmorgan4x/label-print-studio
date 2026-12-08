@@ -100,6 +100,7 @@ const preview = createPreview($('#preview'), {
   tabs: scopeTabs,
   activeId: () => tab().id,
   onPick(id, r) { if (id !== tab().id) switchTab(id); grid.selectRows([r]); },
+  onPickMany(rows, focus) { grid.selectRows(rows, focus); }, // Ctrl/Shift+click on labels (active worksheet)
   // Double-click / Enter on a label: Format label, previewing that contact.
   onEdit(id, r) {
     if (id !== tab().id) switchTab(id);

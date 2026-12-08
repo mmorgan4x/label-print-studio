@@ -977,12 +977,12 @@ export function createGrid(root, api) {
     commitEdit: () => endEdit(true, false),
     focus: () => wrap.focus({ preventScroll: true }),
     reset() { endEdit(false, false); setSingle(0, 0); wrap.scrollTop = 0; wrap.scrollLeft = 0; },
-    selectRows(list) {
+    selectRows(list, focus) {
       if (editing) endEdit(true, false);
       const rs = [...list].sort((a, b) => a - b);
       if (!rs.length) return;
       sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: lastDataC(), wr: true })) };
-      centerRow(rs[0]);
+      centerRow(focus ?? rs[0]);
       if (wrap.scrollLeft) wrap.scrollLeft = 0;
       drawSel();
     },
