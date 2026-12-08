@@ -895,6 +895,7 @@ export function createGrid(root, api) {
     const { c } = colh ? { c: +colh.dataset.c } : cellAt(e.clientX, e.clientY);
     const rowsSel = selectedRows().size;
     const rowWord = rowsSel > 1 ? `${rowsSel} rows` : 'row';
+    const contactRows = [...selectedRows()].filter((r) => rows()[r] && !isEmptyRow(rows()[r]));
     const isCol = c < NC();
     const colName = isCol ? (cols()[c].name || `Column ${colLetter(c)}`) : '';
     const items = [];
@@ -908,6 +909,10 @@ export function createGrid(root, api) {
         { icon: 'rowBelow', label: 'Insert row below', run: () => insertRows(false) },
         { icon: 'trash', label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
         { icon: 'clear', label: 'Clear contents', kbd: 'Del', run: clearSel },
+        '-',
+        // Include boxes of the selected rows (contacts only).
+        { icon: 'check', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true), disabled: !contactRows.some((r) => rows()[r].print === false) },
+        { icon: 'close', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false), disabled: !contactRows.some((r) => rows()[r].print !== false) },
         '-',
         { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
