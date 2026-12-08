@@ -9,14 +9,18 @@ export function closeMenu() {
   if (menuEl) { menuEl.remove(); menuEl = null; }
 }
 // Color palettes, shared by the cell Fill color submenu and the label Text color button.
-// Standard colors in rainbow order, like Excel's "Standard Colors" row.
+// Standard colors: one column per hue (red, orange, yellow, green, teal, blue, purple, gray), lighter row on top.
 export const FILL_COLORS = [
-  ['#ffc7ce', 'Red'], ['#fce4d6', 'Orange'], ['#fff2cc', 'Yellow'], ['#e2efda', 'Light green'], ['#c6efce', 'Green'],
-  ['#ddf3f8', 'Light blue'], ['#ddebf7', 'Blue'], ['#d9e1f2', 'Dark blue'], ['#e4dfec', 'Purple'], ['#ededed', 'Gray'],
+  ['#fde2e2', 'Light red'], ['#fde9d9', 'Light orange'], ['#fff2cc', 'Light yellow'], ['#e2efda', 'Light green'],
+  ['#dbf1f7', 'Light teal'], ['#ddebf7', 'Light blue'], ['#ece4f4', 'Light purple'], ['#f2f2f2', 'Light gray'],
+  ['#f8b4b4', 'Red'], ['#f8cbad', 'Orange'], ['#ffe699', 'Yellow'], ['#c6e0b4', 'Green'],
+  ['#b4e2ef', 'Teal'], ['#bdd7ee', 'Blue'], ['#d4c4e8', 'Purple'], ['#d9d9d9', 'Gray'],
 ];
 export const TEXT_COLORS = [
-  ['#c00000', 'Dark red'], ['#ff0000', 'Red'], ['#ffc000', 'Orange'], ['#00b050', 'Green'], ['#00b0f0', 'Light blue'],
-  ['#0070c0', 'Blue'], ['#002060', 'Dark blue'], ['#7030a0', 'Purple'], ['#595959', 'Gray'], ['#000000', 'Black'],
+  ['#ff0000', 'Red'], ['#ed7d31', 'Orange'], ['#ffc000', 'Gold'], ['#00b050', 'Green'],
+  ['#00b0f0', 'Teal'], ['#0070c0', 'Blue'], ['#7030a0', 'Purple'], ['#7f7f7f', 'Gray'],
+  ['#c00000', 'Dark red'], ['#c55a11', 'Dark orange'], ['#bf8f00', 'Dark gold'], ['#375623', 'Dark green'],
+  ['#0b6e8a', 'Dark teal'], ['#002060', 'Dark blue'], ['#3f1f5f', 'Dark purple'], ['#000000', 'Black'],
 ];
 const HEX = /^#[0-9a-f]{6}$/i;
 const hsv2hex = (h, s, v) => {
@@ -38,7 +42,7 @@ function buildPalette(opts) {
   const isPreset = !v || opts.colors.some(([c]) => c === v);
   el.innerHTML = `<div class="pal-tabs" role="tablist"><button role="tab" data-t="sw">Standard</button><button role="tab" data-t="cu">Custom</button></div>
     <div class="pal-pane" data-p="sw">` +
-    (opts.none ? `<button class="menu-item pal-none${!v ? ' cur' : ''}" data-c=""><span class="pal-sw none"></span><span class="mi-l">${esc(opts.none)}</span></button>` : '') +
+    (opts.none ? `<button class="btn sm pal-none${!v ? ' cur' : ''}" data-c=""><span class="pal-sw none"></span>${esc(opts.none)}</button>` : '') +
     `<div class="pal-grid">${opts.colors.map(([c, n]) => `<button class="pal-sw${c === v ? ' cur' : ''}" data-c="${c}" title="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div></div>
     <div class="pal-pane" data-p="cu">
       <div class="pal-sv"><span class="pal-dot"></span></div>
