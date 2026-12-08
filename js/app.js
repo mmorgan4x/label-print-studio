@@ -858,7 +858,7 @@ function showAbout() {
       <div class="about-upd" data-s="checking"><span class="au-ico"></span><span class="au-t">Checking for updates…</span><button type="button" class="btn sm primary au-reload" hidden>Reload</button></div>
       <p>Print mailing labels, and make email and phone lists, from your contacts.</p>
       <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
-      <p><a href="${REPO}" target="_blank" rel="noopener">View on GitHub${ext}</a></p>`,
+      <p><span class="muted">GitHub:</span> <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}${ext}</a></p>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
     async onReady(dlg) {
       const box = dlg.querySelector('.about-upd'), t = dlg.querySelector('.au-t'), reload = dlg.querySelector('.au-reload');
