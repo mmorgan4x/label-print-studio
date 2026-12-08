@@ -334,14 +334,16 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 #main.one-pane .splitter::before { display: none; }
 .pane-strip { display: none; }
 @media (min-width: 861px) {
-  .pane.collapsed > :not(.pane-strip) { display: none; }
-  .pane.collapsed > .pane-strip {
-    display: flex; flex-direction: column; align-items: center; gap: var(--sp-8); width: 100%; height: 100%; padding: var(--sp-8) 0;
-    border: none; background: var(--canvas); color: var(--muted); font: inherit; cursor: pointer; overflow: hidden;
+  .pane.collapsed > * { display: none; }
+  /* A collapsed pane takes no width. A tag on the window edge, in the other pane's tab strip, opens it again. */
+  #main:has(.pane.left.collapsed) .pane-strip[data-pane="left"], #main:has(.pane.right.collapsed) .pane-strip[data-pane="right"] {
+    display: flex; align-items: center; gap: var(--sp-6); align-self: center; flex: none; height: 26px; padding: 0 var(--sp-10);
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted); font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
   }
-  .pane-strip:hover { background: var(--hover-on-canvas); color: var(--text); }
-  .pane-strip svg { width: 16px; height: 16px; flex: none; }
-  .pane-strip span { writing-mode: vertical-rl; white-space: nowrap; }
+  .pane-strip[data-pane="left"] { margin: 0 var(--sp-8) 0 calc(var(--sp-8) * -1); border-left: none !important; }
+  .pane-strip[data-pane="right"] { margin-left: var(--sp-8); border-right: none !important; }
+  .pane-strip:hover { background: var(--hover); color: var(--text); }
+  .pane-strip svg { width: 14px; height: 14px; flex: none; }
 }
 .pane-col { flex: none; align-self: center; width: 26px; height: 26px; color: var(--muted); }
 .pane-col svg { width: 16px; height: 16px; }

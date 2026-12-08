@@ -912,7 +912,7 @@ const main = $('#main');
 // (at least half). Dragging the splitter sets a fixed share; double-click goes back to auto.
 if (state.split === 0.58) state.split = null; // the old fixed default
 const SHEET_PANE = 720;
-const STRIP = 28; // collapsed pane width (px)
+const STRIP = 0; // collapsed pane width (px): none; a tag in the other pane's tab strip opens it
 const applySplit = () => {
   const c = state.collapsed;
   main.style.setProperty('--split', c === 'left' ? `${STRIP}px` : c === 'right' ? `calc(100% - ${STRIP + 1}px)`
