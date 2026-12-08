@@ -8,7 +8,58 @@ export function closeMenu() {
   closeSub();
   if (menuEl) { menuEl.remove(); menuEl = null; }
 }
-// items: [{label, kbd, run, disabled, danger, ext, submenu: [items]}] or '-' for a separator.
+// Color palettes, shared by the cell Fill color submenu and the label Text color button.
+export const FILL_COLORS = [
+  ['#fff2cc', 'Yellow'], ['#fce4d6', 'Orange'], ['#f8d7da', 'Red'], ['#e8e0f0', 'Purple'], ['#ddebf7', 'Blue'],
+  ['#d9f2f0', 'Teal'], ['#e2efda', 'Green'], ['#ededed', 'Gray'], ['#ffe699', 'Gold'], ['#c6e0b4', 'Lime'],
+];
+export const TEXT_COLORS = [
+  ['#000000', 'Black'], ['#595959', 'Dark gray'], ['#1f3864', 'Navy'], ['#0f6cbd', 'Blue'], ['#00666e', 'Teal'],
+  ['#376e37', 'Green'], ['#a4262c', 'Dark red'], ['#ca5010', 'Orange'], ['#5c2e91', 'Purple'], ['#8e562e', 'Brown'],
+];
+let colorInput = null;
+// opts: { colors: [[hex, name]], value, onPick(hex|null), none: 'No fill' (adds a reset row that picks null) }
+function buildPalette(opts) {
+  const el = document.createElement('div');
+  el.className = 'pal';
+  const v = (opts.value || '').toLowerCase();
+  el.innerHTML = (opts.none ? `<button class="menu-item pal-none${!v ? ' cur' : ''}" data-c=""><span class="pal-sw none"></span><span class="mi-l">${esc(opts.none)}</span></button>` : '') +
+    `<div class="pal-grid">${opts.colors.map(([c, n]) => `<button class="pal-sw${c === v ? ' cur' : ''}" data-c="${c}" title="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div>` +
+    `<div class="menu-sep"></div><button class="menu-item pal-custom"><span class="pal-sw custom"${v && !opts.colors.some(([c]) => c === v) ? ` style="background:${esc(v)}"` : ''}></span><span class="mi-l">Custom color…</span></button>`;
+  el.addEventListener('click', (e) => {
+    const sw = e.target.closest('[data-c]');
+    if (sw) { closeMenu(); opts.onPick(sw.dataset.c || null); return; }
+    const cu = e.target.closest('.pal-custom');
+    if (!cu) return;
+    // The native picker opens next to its input, so park a hidden one where the user clicked.
+    if (!colorInput) {
+      colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.className = 'pal-input';
+      colorInput.tabIndex = -1;
+      document.body.appendChild(colorInput);
+    }
+    const r = cu.getBoundingClientRect();
+    Object.assign(colorInput.style, { left: `${r.left}px`, top: `${r.bottom}px` });
+    colorInput.value = /^#[0-9a-f]{6}$/i.test(v) ? v : '#000000';
+    colorInput.onchange = () => opts.onPick(colorInput.value);
+    closeMenu();
+    colorInput.click();
+  });
+  return el;
+}
+// A palette as a dropdown under a button.
+export function showPalette(anchor, opts) {
+  closeMenu();
+  menuEl = document.createElement('div');
+  menuEl.className = 'menu pal-menu';
+  menuEl.appendChild(buildPalette(opts));
+  menuEl.addEventListener('mousedown', (e) => e.preventDefault());
+  document.body.appendChild(menuEl);
+  const r = anchor.getBoundingClientRect();
+  place(menuEl, r.left, r.bottom + 4);
+}
+// items: [{label, kbd, run, disabled, danger, ext, submenu: [items], palette: {see buildPalette}}] or '-' for a separator.
 // opts.right: x is the menu's right edge (for menus under right-aligned buttons).
 export function showMenu(x, y, items, opts = {}) {
   closeMenu();
@@ -31,13 +82,19 @@ function buildMenu(items, isSub) {
     b.className = `menu-item${it.danger ? ' danger' : ''}`;
     b.disabled = !!it.disabled;
     const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
-    b.innerHTML = `${icons ? `<span class="mi-ico">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu ? '<span class="menu-chev">›</span>' : ext}`;
-    if (it.submenu) {
+    b.innerHTML = `${icons ? `<span class="mi-ico">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu || it.palette ? '<span class="menu-chev">›</span>' : ext}`;
+    if (it.submenu || it.palette) {
       b.setAttribute('aria-haspopup', 'menu');
       const openSub = () => {
         if (subEl?.dataset.for === it.label) return;
         closeSub();
-        subEl = buildMenu(it.submenu, true);
+        if (it.palette) {
+          subEl = document.createElement('div');
+          subEl.className = 'menu pal-menu';
+          subEl.appendChild(buildPalette(it.palette));
+          subEl.addEventListener('mousedown', (e) => e.preventDefault());
+          document.body.appendChild(subEl);
+        } else subEl = buildMenu(it.submenu, true);
         subEl.dataset.for = it.label;
         const br = b.getBoundingClientRect(), mr = m.getBoundingClientRect(), w = subEl.getBoundingClientRect().width;
         place(subEl, mr.right + w + 4 < innerWidth ? mr.right - 2 : mr.left - w + 2, br.top - 5);

@@ -2,7 +2,7 @@
 // editable headers, and spare rows/columns that become real ones when you type in them.
 import { esc, parseDelimited, toTSV, isEmptyRow, normalizeZip, sortCompare } from './model.js';
 import { roleOf } from './fields.js';
-import { showMenu, toast } from './ui.js';
+import { showMenu, toast, FILL_COLORS } from './ui.js';
 import { blankRow, newCol } from './store.js';
 
 // The include checkbox lives in a plain gutter left of the row numbers.
@@ -94,7 +94,8 @@ export function createGrid(root, api) {
     const cs = cols();
     for (let c = 0; c < DC(); c++) {
       const v = row && cs[c] ? row.cells[cs[c].id] : '';
-      h += `<div class="g-c" data-c="${c}">${v ? (hq ? hiText(v) : esc(v)) : ''}</div>`;
+      const fill = row?.fill && cs[c] ? row.fill[cs[c].id] : '';
+      h += `<div class="g-c${fill ? ' filled' : ''}" data-c="${c}"${fill ? ` style="background:${esc(fill)}"` : ''}>${v ? (hq ? hiText(v) : esc(v)) : ''}</div>`;
     }
     return h + '</div>';
   }
@@ -327,6 +328,27 @@ export function createGrid(root, api) {
     const ch = [];
     forEachSelCell((r, c) => { if (c < NC()) ch.push({ r, c, v: '' }); });
     api.mutate((t) => { for (const x of ch) if (t.rows[x.r]) delete t.rows[x.r].cells[t.cols[x.c].id]; }, { rows: new Set(ch.map((x) => x.r)) });
+  }
+
+  // Cell background for the selection (null clears it). Stored per row: row.fill = { colId: '#hex' }.
+  function setFill(color) {
+    const ch = [];
+    forEachSelCell((r, c) => { if (c < NC()) ch.push({ r, c }); });
+    if (!ch.length) return;
+    api.mutate((t) => {
+      for (const { r, c } of ch) {
+        const row = t.rows[r];
+        if (!row) continue;
+        const id = t.cols[c].id;
+        if (color) (row.fill ||= {})[id] = color;
+        else if (row.fill) { delete row.fill[id]; if (!Object.keys(row.fill).length) delete row.fill; }
+      }
+    }, { rows: new Set(ch.map((x) => x.r)) });
+  }
+  function selFill() {
+    const L = last();
+    const row = rows()[L.ar], col = cols()[L.ac];
+    return (row?.fill && col && row.fill[col.id]) || '';
   }
 
   // Toggle one row's include checkbox (bulk changes go through the context menu).
@@ -873,6 +895,7 @@ export function createGrid(root, api) {
         { icon: 'rowBelow', label: 'Insert row below', run: () => insertRows(false) },
         { icon: 'trash', label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
         { icon: 'clear', label: 'Clear contents', kbd: 'Del', run: clearSel },
+        { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
       );
     } else {

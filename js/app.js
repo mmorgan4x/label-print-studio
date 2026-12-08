@@ -10,7 +10,7 @@ import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
-import { showMenu, toast, openDialog, createPicker, enhanceNumbers } from './ui.js';
+import { showMenu, toast, openDialog, createPicker, enhanceNumbers, showPalette, TEXT_COLORS } from './ui.js';
 
 const $ = (s) => document.querySelector(s);
 const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[0];
@@ -405,7 +405,6 @@ function syncControls() {
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === s.align)));
   document.querySelectorAll('#valign button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === valignOf(s))));
   document.querySelectorAll('#bold button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === boldOf(s))));
-  $('#color').value = s.color || '#000000';
   $('#color-bar').style.background = s.color || '#000000';
 }
 function setStyle(k, v) { state.out.style[k] = v; preview.render(); syncControls(); save(); }
@@ -416,8 +415,7 @@ $('#size').addEventListener('change', (e) => {
 $('#align').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('align', b.dataset.v); });
 $('#valign').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('valign', b.dataset.v); });
 $('#bold').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('bold', b.dataset.v); });
-$('#color').addEventListener('input', (e) => { $('#color-bar').style.background = e.target.value; });
-$('#color').addEventListener('change', (e) => setStyle('color', e.target.value));
+$('#color').addEventListener('click', (e) => showPalette(e.currentTarget, { colors: TEXT_COLORS, value: state.out.style.color || '#000000', onPick: (c) => setStyle('color', c || '#000000') }));
 $('#btn-format').addEventListener('click', () => {
   grid.commitEdit();
   openFormat({

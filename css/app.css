@@ -113,6 +113,25 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .cs-f .nstep { width: 100%; }
 
 /* text color: an "A" with a color bar; the native color picker opens on click */
+.g-c.filled { color: #202124; }
+/* color palette (cell Fill color submenu, label Text color dropdown) */
+.pal-menu { min-width: 0; }
+.pal { display: flex; flex-direction: column; width: 172px; }
+.pal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-6); padding: var(--sp-6) var(--sp-8); }
+.pal-sw { width: 26px; height: 22px; padding: 0; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); cursor: pointer; flex: none; }
+.pal-grid .pal-sw:hover { outline: 1px solid var(--text); outline-offset: 1px; }
+.pal-grid .pal-sw.cur { outline: 2px solid var(--text); outline-offset: 1px; }
+.pal .menu-item { justify-content: flex-start; gap: var(--sp-10); }
+.pal .menu-item .pal-sw { width: 16px; height: 16px; }
+.pal-sw.none { background: linear-gradient(to top right, transparent 46%, var(--danger) 46%, var(--danger) 54%, transparent 54%), var(--panel); }
+.pal-sw.custom { background: conic-gradient(#e81123, #ffb900, #16c60c, #0078d4, #886ce4, #e81123); }
+.pal-input { position: fixed; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
+.color-btn { display: inline-flex; align-items: center; gap: var(--sp-2); height: 28px; padding: 0 var(--sp-4) 0 var(--sp-6); border: 1px solid var(--border); background: var(--input-bg); cursor: pointer; }
+.color-btn:hover { border-color: var(--muted); }
+.color-btn .cp-swatch { position: relative; display: grid; place-items: center; width: 18px; height: 22px; }
+.color-btn .cp-a { margin-top: -4px; }
+.color-btn .cp-bar { left: 1px; right: 1px; bottom: 1px; }
+.color-btn .p-caret { width: 12px; height: 12px; color: var(--muted); }
 .color-pick { position: relative; display: inline-grid; place-items: center; width: 30px; height: 28px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--input-bg); cursor: pointer; }
 .color-pick:hover { border-color: var(--muted); }
 .color-pick:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
