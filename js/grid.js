@@ -6,7 +6,7 @@ import { showMenu, toast, FILL_COLORS } from './ui.js';
 import { blankRow, newCol } from './store.js';
 
 // The include checkbox lives in a plain gutter left of the row numbers.
-const ROW_H = 26, HEAD_H = 28, GUT_W = 28, RN_W = 46, RH_W = GUT_W + RN_W;
+const ROW_H = 26, HEAD_H = 28, GUT_W = 28, RN_W = 34, RH_W = GUT_W + RN_W;
 const SPARE = 40, MIN_ROWS = 60, SPARE_COLS = 3, COL_W = 130, SPARE_W = 100;
 const GRID_FONT = '13px "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
 export const colLetter = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
