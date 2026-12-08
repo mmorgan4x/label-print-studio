@@ -911,8 +911,9 @@ export function createGrid(root, api) {
         { icon: 'clear', label: 'Clear contents', kbd: 'Del', run: clearSel },
         '-',
         // Include boxes of the selected rows (contacts only).
-        { icon: 'check', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true), disabled: !contactRows.some((r) => rows()[r].print === false) },
-        { icon: 'close', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false), disabled: !contactRows.some((r) => rows()[r].print !== false) },
+        // Only the ones that would change something are shown.
+        ...(contactRows.some((r) => rows()[r].print === false) ? [{ icon: 'boxOn', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true) }] : []),
+        ...(contactRows.some((r) => rows()[r].print !== false) ? [{ icon: 'boxOff', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false) }] : []),
         '-',
         { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
@@ -933,7 +934,7 @@ export function createGrid(root, api) {
       if (isCol) items.push('-', { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } });
     }
     while (items.at(-1) === '-') items.pop();
-    showMenu(e.clientX, e.clientY, items);
+    showMenu(e.clientX, e.clientY, items.filter((x, i, a) => !(x === '-' && a[i - 1] === '-'))); // no double dividers
   });
 
   // ---------- find / replace ----------

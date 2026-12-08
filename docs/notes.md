@@ -27,6 +27,9 @@
 ## Label outlines
 - Sheet preview and test page draw label outlines as one SVG path per sheet (`edgePath` in `js/preview.js`). Separate outlines (CSS outline per label, or one `<rect>` each) draw a shared edge twice, and at fractional zoom/DPI the antialiasing doubles: touching labels look like a thick double line. Hover and selection are two more paths in the same SVG (`outline()` in preview.js; selection drawn above hover; no hover on a selected label), not CSS outlines: a CSS outline lands on slightly different pixels and the grey edge shows beside it (a double border).
 
+## Menu icons
+- `icon: 'check'` is the blue current-choice mark in menus (`ui.js` adds `.ck`). For an action that checks something use another icon (`boxOn` / `boxOff`).
+
 ## Testing
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
 - Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).
