@@ -52,3 +52,4 @@
 - 2026-12-08: Check/Uncheck menu icons: tick and x again, in the normal menu color.
 - 2026-12-08: Settings: All settings > Reset… opens the Reset dialog with All settings picked.
 - 2026-12-08: Open in mail app is a real mailto link (shows in the status bar). Checked print-media switch cost: ~6-16 ms with the app in the DOM vs ~2-3 ms detached; not worth detaching, the print dialog stutter is Chrome's preview.
+- 2026-12-08: trial: app taken out of the page while the print dialog is open (parkApp).
