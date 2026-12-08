@@ -107,6 +107,7 @@ export function createOutputs({ state, save, toast, tabs: scoped }) {
       b.setAttribute('aria-selected', String(on));
     });
     document.querySelectorAll('.out-view').forEach((v) => { v.hidden = v.dataset.view !== state.view; });
+    $('#strip-out').textContent = document.querySelector(`#out-tabs .tab[data-view="${state.view}"] .tab-name`).textContent; // collapsed pane label
     refresh();
     save();
   }

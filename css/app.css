@@ -309,6 +309,29 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 #main { display: grid; grid-template-columns: var(--split, 56%) 1px minmax(0, 1fr); min-height: 0; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
 .splitter { position: relative; z-index: 10; background: var(--border); }
+/* Pane drawers: either pane can collapse to a thin strip (one always stays open). The first column animates;
+   no animation on first paint or while dragging the splitter. */
+#main.ready { transition: grid-template-columns .2s ease; }
+#main.ready.dragging { transition: none; }
+#main.one-pane .splitter::before { display: none; }
+.pane-strip { display: none; }
+@media (min-width: 861px) {
+  .pane.collapsed > :not(.pane-strip) { display: none; }
+  .pane.collapsed > .pane-strip {
+    display: flex; flex-direction: column; align-items: center; gap: var(--sp-8); width: 100%; height: 100%; padding: var(--sp-8) 0;
+    border: none; background: var(--canvas); color: var(--muted); font: inherit; cursor: pointer; overflow: hidden;
+  }
+  .pane-strip:hover { background: var(--hover-on-canvas); color: var(--text); }
+  .pane-strip svg { width: 16px; height: 16px; flex: none; }
+  .pane-strip span { writing-mode: vertical-rl; white-space: nowrap; }
+}
+.pane-col { flex: none; align-self: center; width: 26px; height: 26px; color: var(--muted); }
+.pane-col svg { width: 16px; height: 16px; }
+.pane-col:hover:not(:disabled) { background: var(--hover-on-canvas); color: var(--text); }
+.pane-col:disabled { visibility: hidden; }
+.sheetbar .pane-col { margin-left: var(--sp-4); }
+#out-tabs .pane-col { margin-right: calc(var(--sp-8) * -1 + var(--sp-4)); }
+#out-tabs .from-btn[hidden] + .pane-col { margin-left: auto; }
 /* Thin 1px line, wide invisible hit area for dragging. */
 .splitter::before { content: ""; position: absolute; top: 0; bottom: 0; left: -5px; right: -5px; cursor: col-resize; }
 .splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; right: 0; background: var(--accent); opacity: 0; transition: opacity .12s; pointer-events: none; }
@@ -626,7 +649,7 @@ body.dropping .drop-hint { display: grid; }
 @media (max-width: 860px) {
   body { overflow: auto; grid-template-rows: auto auto; }
   #main { grid-template-columns: minmax(0, 1fr); }
-  .splitter { display: none; }
+  .splitter, .pane-col { display: none; }
   .pane.left { height: 62vh; }
   .pane.right { height: 85vh; border-top: 1px solid var(--border); }
   .brand span { display: none; }

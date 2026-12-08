@@ -6,3 +6,4 @@
 - 2026-12-08: versions via a Deploy workflow (D24, 0.0.x-beta); versioned cache (D25) measured before/after (hours-later slow start 1751 -> 356 ms, next visit 176 -> 73 ms); About redesign; toasts above dialogs; offline/online toasts.
 - 2026-12-08: installed app: top bar as the title bar (window controls overlay), jump list shortcuts, title bar color follows the chosen theme (D26).
 - 2026-12-08: removed the title bar overlay and jump list again (D26); title bar color still follows the theme.
+- 2026-12-08: pane drawers with animation (D27); pop-out window planned.

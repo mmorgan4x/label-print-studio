@@ -843,6 +843,7 @@ function showSettings() {
       dlg.querySelector('[data-k="hint"]').addEventListener('change', (e) => { state.printHintOff = !e.target.checked; save(); });
       dlg.querySelector('[data-k="layout"]').addEventListener('click', () => {
         state.split = null;
+        state.collapsed = null;
         applySplit();
         grid.setZoom(1);
         preview.zoomTo(0.8);
@@ -900,14 +901,39 @@ const main = $('#main');
 // (at least half). Dragging the splitter sets a fixed share; double-click goes back to auto.
 if (state.split === 0.58) state.split = null; // the old fixed default
 const SHEET_PANE = 720;
-const applySplit = () => main.style.setProperty('--split', state.split ? `${(state.split * 100).toFixed(2)}%` : `max(50%, 100% - ${SHEET_PANE}px)`);
+const STRIP = 28; // collapsed pane width (px)
+const applySplit = () => {
+  const c = state.collapsed;
+  main.style.setProperty('--split', c === 'left' ? `${STRIP}px` : c === 'right' ? `calc(100% - ${STRIP + 1}px)`
+    : state.split ? `${(state.split * 100).toFixed(2)}%` : `max(50%, 100% - ${SHEET_PANE}px)`);
+  main.classList.toggle('one-pane', !!c);
+  for (const side of ['left', 'right']) {
+    $(`.pane.${side}`).classList.toggle('collapsed', c === side);
+    $(`.pane-col[data-pane="${side}"]`).disabled = !!c; // one pane always stays open
+  }
+};
+// Collapse / expand a pane (null = both open).
+function setCollapsed(side) { state.collapsed = side; applySplit(); save(); }
+main.addEventListener('click', (e) => {
+  const b = e.target.closest('.pane-col, .pane-strip');
+  if (b) setCollapsed(b.classList.contains('pane-col') ? b.dataset.pane : null);
+});
 $('#splitter').addEventListener('dblclick', () => { state.split = null; applySplit(); save(); });
 $('#splitter').addEventListener('pointerdown', (e) => {
   const sp = e.currentTarget;
   sp.setPointerCapture(e.pointerId);
   const rc = main.getBoundingClientRect();
-  const move = (ev) => { state.split = Math.min(0.8, Math.max(0.25, (ev.clientX - rc.left) / rc.width)); applySplit(); };
-  const up = () => { sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up); save(); };
+  const before = state.split;
+  let raw = null;
+  main.classList.add('dragging');
+  const move = (ev) => { raw = (ev.clientX - rc.left) / rc.width; state.split = Math.min(0.8, Math.max(0.25, raw)); applySplit(); };
+  const up = () => {
+    sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up);
+    main.classList.remove('dragging');
+    // Dragged all the way to an edge: collapse that pane and keep the previous split for when it opens again.
+    if (raw != null && (raw < 0.12 || raw > 0.9)) { state.split = before; setCollapsed(raw < 0.12 ? 'left' : 'right'); return; }
+    save();
+  };
   sp.addEventListener('pointermove', move);
   sp.addEventListener('pointerup', up);
 });
@@ -916,6 +942,7 @@ $('#splitter').addEventListener('pointerdown', (e) => {
 enhanceNumbers();
 applyTheme();
 applySplit();
+requestAnimationFrame(() => requestAnimationFrame(() => main.classList.add('ready'))); // animate pane changes, not the first layout
 grid.setZoom(state.gridZoom || 1);
 renderTabs();
 fullRender();

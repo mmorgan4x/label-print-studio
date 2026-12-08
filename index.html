@@ -57,7 +57,9 @@
 
 <main id="main">
   <section class="pane left" aria-label="Contacts">
+    <button class="pane-strip" type="button" data-pane="left" title="Show worksheets"><svg viewBox="0 0 24 24"><path d="M13 7l5 5-5 5M6 7l5 5-5 5"/></svg><span>Worksheets</span></button>
     <div class="sheetbar">
+      <button class="tb pane-col" type="button" data-pane="left" title="Hide worksheets" aria-label="Hide worksheets"><svg viewBox="0 0 24 24"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></svg></button>
       <div class="tabs" id="tabs" role="tablist"></div>
     </div>
     <div class="grid-card"><div class="grid-wrap" id="grid" role="grid" aria-label="Contacts"></div></div>
@@ -69,11 +71,13 @@
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" title="Drag to resize, double-click to reset"></div>
 
   <section class="pane right" aria-label="Outputs">
+    <button class="pane-strip" type="button" data-pane="right" title="Show outputs"><svg viewBox="0 0 24 24"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></svg><span id="strip-out">Mailing labels</span></button>
     <div class="tabs" id="out-tabs" role="tablist">
       <div class="tab" role="tab" data-view="labels"><span class="tab-name">Mailing labels</span></div>
       <div class="tab" role="tab" data-view="email"><span class="tab-name">Email list</span></div>
       <div class="tab" role="tab" data-view="phone"><span class="tab-name">Phone list</span></div>
       <button id="all-tabs" class="tb from-btn" aria-haspopup="menu" title="Which worksheets the labels, emails and phone numbers come from">Source: <b class="from-v"></b><svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="tb pane-col" type="button" data-pane="right" title="Hide outputs" aria-label="Hide outputs"><svg viewBox="0 0 24 24"><path d="M13 7l5 5-5 5M6 7l5 5-5 5"/></svg></button>
     </div>
     <div class="out-view" data-view="labels">
     <div class="doc-card">

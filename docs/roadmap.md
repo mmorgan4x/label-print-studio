@@ -1,11 +1,12 @@
 # Roadmap
 
 ## Now (resume here)
-- Last done (2026-12-08): tried and removed the installed app title bar overlay and jump list (D26); native app noted under Later; before that the versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
+- Last done (2026-12-08): pane drawers (D27). Before: title bar overlay and jump list tried and removed (D26); versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
 - Offered, waiting for a yes:
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
   - [ ] Bold icons as "B" glyphs instead of thick lines
+  - [ ] Pop out the outputs pane to its own window (second monitor): move the pane's DOM into a same-origin pop-up so both windows share one state, undo and save; menus, dialogs, toasts and shortcuts must open in the pane's window; main window shows the collapsed strip "in another window · Bring back"; closing the main window closes the pop-out
   - [ ] Installed app: reuse the open window when a file is opened (`launch_handler`), share target, warn on close with unsaved file changes
 - Open questions from the transcript review:
   - [ ] Reset menu items were asked to be red (2026-12-07); the Office restyle made all menu text neutral. Keep neutral or bring red back for Reset?
