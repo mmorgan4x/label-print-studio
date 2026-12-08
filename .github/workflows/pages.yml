@@ -1,0 +1,43 @@
+# Deploys the site to GitHub Pages and stamps the version (D24): <x.y from the VERSION file>.<commit count>.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, for the commit count
+
+      - name: Stamp version
+        run: |
+          base=$(tr -d ' \r\n' < VERSION)
+          count=$(git rev-list --count HEAD)
+          date=$(git log -1 --format=%cs)
+          sha=$(git rev-parse --short HEAD)
+          printf "// Written by the deploy workflow (D24). In the repo it says 'dev'.\nexport const VERSION = '%s.%s';\nexport const DATE = '%s';\nexport const COMMIT = '%s';\n" "$base" "$count" "$date" "$sha" > js/version.js
+          cat js/version.js
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

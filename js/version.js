@@ -1,2 +1,4 @@
-// Bumped with every deploy (YYYY.MM.DD.N). The app compares it with the server's copy to offer updates.
-export const VERSION = '2026.12.08.2';
+// Written by the deploy workflow (D24). In the repo it says 'dev'.
+export const VERSION = 'dev';
+export const DATE = '';
+export const COMMIT = '';

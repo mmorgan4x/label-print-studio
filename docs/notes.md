@@ -19,5 +19,5 @@
 - Regression: `t40.mjs` (17 checks: import, edit, columns, undo, save/reopen workbook, labels).
 - Syntax check: copy the file to `chk.mjs` and run `node --check`.
 - Clean up: stop processes whose command line matches `lps-profile|http\.server 876`.
-- Deploy wait: `until gh api repos/mmorgan4x/label-print-studio/pages/builds/latest --jq '.status+" "+.commit' | grep -q "^built $h"; do sleep 15; done`.
+- Deploy wait: Pages deploys from the Deploy workflow (not the branch). `id=$(gh run list -w Deploy -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --exit-status`.
 - Gotcha: the worksheet tab strip scrolls sideways (overflow), which clips anything hanging below it. To join the active tab to the grid card, the strip is transparent and stacked above the card, and the card is pulled up 1px so the white active tab covers its top border.

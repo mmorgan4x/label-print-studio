@@ -6,7 +6,7 @@ import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { openFormat, missingFields } from './format.js';
-import { VERSION } from './version.js';
+import { VERSION, DATE, COMMIT } from './version.js';
 import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, trimRows, undo, redo, breakCoalesce, coalesceNext, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
@@ -850,7 +850,7 @@ function showSettings() {
 function showAbout() {
   openDialog({
     title: 'About Label Print Studio',
-    body: `<p class="about-ver">Version ${VERSION} <button type="button" class="btn sm about-check">Check for updates</button></p>
+    body: `<p class="about-ver"><span>Version ${VERSION}${DATE ? ` · Updated ${new Date(`${DATE}T12:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}` : ''}${COMMIT ? ` · <a href="${REPO}/commit/${COMMIT}" target="_blank" rel="noopener">${COMMIT}</a>` : ''}</span><button type="button" class="btn sm about-check">Check for updates</button></p>
       <p>Print mailing labels, and make email and phone lists, from your contacts.</p>
       <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
       <p><a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}</a></p>`,
@@ -918,6 +918,7 @@ async function serverVersion() {
 }
 let updateShown = false;
 async function checkForUpdate(manual) {
+  if (VERSION === 'dev') { if (manual) toast('Development copy: no version to check'); return; }
   const v = await serverVersion();
   if (v && v !== VERSION) {
     if (!updateShown || manual) toast(`A new version is ready (${v})`, { action: 'Reload', run: () => location.reload(), ms: 600000 });
