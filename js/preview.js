@@ -9,31 +9,42 @@ function sheetCells(out, L, page, { preview, test }) {
   const { t, per, labels, start } = L;
   const cache = new Map();
   let h = '';
+  const faint = [], line = []; // label indexes for the outline paths (preview)
   for (let i = 0; i < per; i++) {
     const pos = page * per + i;
     const li = pos - start;
     const { x, y } = cellPos(t, i);
     const st = `left:${x}in;top:${y}in`;
     if (test) { h += `<div class="lbl test" style="${st}"></div>`; continue; }
-    if (pos < start) { if (preview) h += `<div class="lbl used" data-p="${pos}" style="${st}"></div>`; continue; }
+    if (pos < start) { if (preview) { h += `<div class="lbl used" data-p="${pos}" style="${st}"></div>`; line.push(i); } continue; }
     if (li < labels.length) {
       const { key, lines } = labels[li];
       if (!cache.has(key)) cache.set(key, labelHTML(lines, out.style, t));
       h += `<div class="lbl full" data-p="${pos}" data-k="${key}" style="${st}">${cache.get(key)}</div>`;
-    } else if (preview) h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`;
+      line.push(i);
+    } else if (preview) { h += `<div class="lbl empty" data-p="${pos}" style="${st}"></div>`; faint.push(i); }
   }
+  if (preview) h += `<svg class="lbl-edges" viewBox="0 0 ${t.page.w} ${t.page.h}"><path class="faint" d="${edgePath(t, faint)}"/><path d="${edgePath(t, line)}"/></svg>`;
   return h;
 }
 
-// Test page: label outlines as one SVG, so edges shared by touching labels print as a single line.
-function testSVG(t) {
-  const per = t.cols * t.rows;
-  let r = '';
-  for (let i = 0; i < per; i++) {
+// Label outlines as ONE path: a path's stroke is drawn as a single shape, so an edge shared by two touching
+// labels looks exactly like any other edge (separate outlines would draw it twice: darker and thicker).
+function edgePath(t, idx) {
+  const { w, h } = t.label, r = Math.min(t.label.r || 0, w / 2, h / 2);
+  let d = '';
+  for (const i of idx) {
     const { x, y } = cellPos(t, i);
-    r += `<rect x="${x}" y="${y}" width="${t.label.w}" height="${t.label.h}" rx="${t.label.r || 0}"/>`;
+    d += r ? `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
+      : `M${x} ${y}h${w}v${h}h${-w}Z`;
   }
-  return `<svg class="test-svg" width="${t.page.w}in" height="${t.page.h}in" viewBox="0 0 ${t.page.w} ${t.page.h}"><g fill="none" stroke-width="0.007">${r}</g></svg>`;
+  return d;
+}
+
+// Test page: the same single-path outlines, printed.
+function testSVG(t) {
+  const all = Array.from({ length: t.cols * t.rows }, (_, i) => i);
+  return `<svg class="test-svg" width="${t.page.w}in" height="${t.page.h}in" viewBox="0 0 ${t.page.w} ${t.page.h}"><path fill="none" stroke-width="0.007" d="${edgePath(t, all)}"/></svg>`;
 }
 
 export function printHTML(out, tabs, test) {

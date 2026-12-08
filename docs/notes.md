@@ -21,6 +21,9 @@
 ## Installed app
 - The title bar color comes from the `theme-color` meta, which `applyTheme()` sets from `--panel` (so a forced light/dark theme matches). Window controls overlay and jump list shortcuts were tried and removed (D26).
 
+## Label outlines
+- Sheet preview and test page draw label outlines as one SVG path per sheet (`edgePath` in `js/preview.js`). Separate outlines (CSS outline per label, or one `<rect>` each) draw a shared edge twice, and at fractional zoom/DPI the antialiasing doubles: touching labels look like a thick double line. Hover and selection still use a CSS outline on the label.
+
 ## Testing
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
 - Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).

@@ -8,3 +8,4 @@
 - 2026-12-08: removed the title bar overlay and jump list again (D26); title bar color still follows the theme.
 - 2026-12-08: pane drawers with animation (D27); pop-out window planned.
 - 2026-12-08: About: update row keeps its height when Reload appears; check / new-version icons redrawn as SVG.
+- 2026-12-08: label outlines drawn as one SVG path so touching labels share a single line (preview and test page).

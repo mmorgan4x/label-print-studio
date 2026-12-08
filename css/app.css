@@ -556,10 +556,13 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .lt { min-width: 0; }
 .ln { white-space: nowrap; overflow: hidden; line-height: 1.15; }
 .ln.b { font-weight: 700; }
-.sheet .lbl { outline: 1px solid var(--paper-line); outline-offset: -0.5px; } /* centered on the edge, so touching labels share one line */
-.sheet .lbl.empty { outline-color: var(--paper-line-faint); }
+/* Outlines are one SVG path per sheet (js/preview.js edgePath): edges shared by touching labels draw once.
+   Hover and selection draw their own outline above it. */
+.lbl-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.lbl-edges path { fill: none; stroke: var(--paper-line); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.lbl-edges path.faint { stroke: var(--paper-line-faint); }
 .sheet .lbl.full { cursor: pointer; }
-.sheet .lbl.full:not(.sel):hover { outline-color: var(--paper-hover); z-index: 1; }
+.sheet .lbl.full:not(.sel):hover { outline: 1px solid var(--paper-hover); outline-offset: -0.5px; z-index: 1; }
 .sheet .lbl.used { background: repeating-linear-gradient(45deg, var(--paper-used-a) 0 6px, var(--paper-used-b) 6px 12px); }
 .sheet .lbl.sel { background: var(--paper-sel-fill); outline: 1px solid var(--paper-sel); outline-offset: -1px; z-index: 2; }
 
@@ -667,5 +670,5 @@ body.dropping .drop-hint { display: grid; }
   .pp { position: relative; overflow: hidden; color: var(--ink); background: var(--paper); break-after: page; page-break-after: always; }
   .pp:last-child { break-after: auto; page-break-after: auto; }
   .pp .test-svg { display: block; width: 100%; height: 100%; }
-  .pp .test-svg g { stroke: var(--test-line); }
+  .pp .test-svg path { stroke: var(--test-line); }
 }
