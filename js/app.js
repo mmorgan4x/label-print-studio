@@ -490,10 +490,12 @@ function doPrint(test) {
         <li>Margins: <b>None</b> or <b>Default</b></li>
         <li>Headers and footers: <b>off</b></li>
       </ol>
-      <p class="muted">${test ? 'Print on plain paper, then hold it against a label sheet up to the light. The boxes should line up with the labels.' : 'Tip: print the <b>Test page</b> on plain paper first to check alignment.'}</p>
+      <p class="muted">${test ? 'Print on plain paper, then hold it against a label sheet up to the light. The boxes should line up with the labels.' : 'Tip: <a href="#" class="test-link">print a test page</a> on plain paper first to check alignment.'}</p>
       <label class="chk"><input type="checkbox" class="hint-off"> Don’t show this again</label>`,
     buttons: [{ label: 'Cancel', value: 'cancel' }, { label: test ? 'Print test page' : 'Print', value: 'ok', primary: true }],
+    onReady(dlg) { dlg.querySelector('.test-link')?.addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); }); },
     onClose(v, dlg) {
+      if (v === 'test') { setTimeout(() => doPrint(true), 60); return; }
       if (v !== 'ok') return;
       if (dlg.querySelector('.hint-off').checked) { state.printHintOff = true; save(); }
       setTimeout(go, 60);
@@ -501,13 +503,6 @@ function doPrint(test) {
   });
 }
 $('#btn-print').addEventListener('click', () => doPrint(false));
-$('#btn-print-more').addEventListener('click', (e) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  showMenu(r.right, r.bottom + 4, [
-    { icon: 'print', label: 'Print', kbd: 'Ctrl+P', run: () => doPrint(false) },
-    { icon: 'test', label: 'Print test page', run: () => doPrint(true) },
-  ], { right: true });
-});
 
 // ---------- save / open workspace (.xlsx) ----------
 let fileHandle = null; // File System Access handle (Chrome/Edge) for Ctrl+S to the same file
@@ -809,7 +804,7 @@ function showPrintTips() {
         <li>Margins: <b>None</b> or <b>Default</b></li>
         <li>Headers and footers: <b>off</b></li>
       </ol>
-      <p class="muted">Print a <b>test page</b> (Print ▾) on plain paper first and hold it against a label sheet to check alignment.</p>`,
+      <p class="muted">Print a <b>test page</b> (File › Help › Print test page) on plain paper first and hold it against a label sheet to check alignment.</p>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
   });
 }
@@ -817,6 +812,7 @@ const openLink = (url) => window.open(url, '_blank', 'noopener');
 const helpItems = () => [
     { icon: 'keyboard', label: 'Keyboard shortcuts', run: showShortcuts },
     { icon: 'print', label: 'Printing tips', run: showPrintTips },
+    { icon: 'test', label: 'Print test page', run: () => doPrint(true) },
     '-',
     { icon: 'feedback', label: 'Send feedback or report a bug', ext: true, run: () => openLink(`${REPO}/issues/new`) },
   ];

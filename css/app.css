@@ -321,9 +321,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 }
 .right .toolbar { gap: var(--sp-10); padding: var(--sp-4) var(--sp-12); }
 .right .toolbar + .toolbar { min-height: 38px; }
-.split-btn { display: inline-flex; }
-.split-btn .btn:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
-.split-btn .caret { border-radius: 0 var(--r-sm) var(--r-sm) 0; padding: 0 var(--sp-6); margin-left: 1px; }
 .zoom { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .zoom .zb, .zoom .zv { height: 22px; border: none; background: transparent; border-radius: var(--r-xs); cursor: pointer; color: var(--muted); }
 .zoom .zb { width: 22px; font-size: var(--fs-lg); line-height: 1; }
