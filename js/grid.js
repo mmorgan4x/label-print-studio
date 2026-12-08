@@ -917,6 +917,7 @@ export function createGrid(root, api) {
     if (colh) {
       if (isCol) items.push({ icon: 'sortAsc', label: `Sort A → Z by ${colName}`, run: () => sortBy(c, 1) }, { icon: 'sortDesc', label: `Sort Z → A by ${colName}`, run: () => sortBy(c, -1) }, '-', { icon: 'fit', label: 'Fit column width', run: () => autofit(c) });
       items.push({ icon: 'fitAll', label: 'Fit all columns', run: fitAll });
+      if (isCol) items.push('-', { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } });
     }
     while (items.at(-1) === '-') items.pop();
     showMenu(e.clientX, e.clientY, items);
