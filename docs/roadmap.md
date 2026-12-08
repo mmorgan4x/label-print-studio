@@ -26,3 +26,4 @@
 ## Later
 - [ ] Possible rename (the app is now contacts + outputs, not only labels)
 - [ ] More printers / label kinds beyond US Letter Avery sheets
+- [ ] Native desktop app next to the PWA (Electron, or Tauri for ~10 MB): same code plus a small native layer (own title bar at full height, no Chrome buttons, file open/save, native updater; service worker off). Installers on GitHub releases. Signing: SignPath Foundation (free for open source, Windows) or Azure Trusted Signing (~$10/month); Mac needs Apple Developer ($99/yr). Only worth it when something needs it (e.g. printing without the dialog).
