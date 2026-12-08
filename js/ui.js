@@ -36,7 +36,7 @@ function buildPalette(opts) {
   el.className = 'pal';
   const v = (opts.value || '').toLowerCase();
   const isPreset = !v || opts.colors.some(([c]) => c === v);
-  el.innerHTML = `<div class="pal-tabs" role="tablist"><button role="tab" data-t="sw">Colors</button><button role="tab" data-t="cu">Custom</button></div>
+  el.innerHTML = `<div class="pal-tabs" role="tablist"><button role="tab" data-t="sw">Standard</button><button role="tab" data-t="cu">Custom</button></div>
     <div class="pal-pane" data-p="sw">` +
     (opts.none ? `<button class="menu-item pal-none${!v ? ' cur' : ''}" data-c=""><span class="pal-sw none"></span><span class="mi-l">${esc(opts.none)}</span></button>` : '') +
     `<div class="pal-grid">${opts.colors.map(([c, n]) => `<button class="pal-sw${c === v ? ' cur' : ''}" data-c="${c}" title="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div></div>
