@@ -965,6 +965,7 @@ main.addEventListener('click', (e) => {
   if (b) setCollapsed(b.classList.contains('pane-col') ? b.dataset.pane : null);
 });
 $('#splitter').addEventListener('dblclick', () => { state.split = null; applySplit(); save(); });
+const SNAP = 0.1; // the splitter snaps a pane closed within 10% of either window edge (same on both sides)
 $('#splitter').addEventListener('pointerdown', (e) => {
   const sp = e.currentTarget;
   sp.setPointerCapture(e.pointerId);
@@ -981,7 +982,7 @@ $('#splitter').addEventListener('pointerdown', (e) => {
   const move = (ev) => {
     raw = (ev.clientX - rc.left) / rc.width;
     // Past the edge zone the pane snaps closed right away (no need to let go); it reopens at the old split.
-    if (raw < 0.12 || raw > 0.9) { end(); setCollapsed(raw < 0.12 ? 'left' : 'right'); state.split = before; save(); return; }
+    if (raw < SNAP || raw > 1 - SNAP) { end(); setCollapsed(raw < SNAP ? 'left' : 'right'); state.split = before; save(); return; }
     state.split = Math.min(0.99, Math.max(0.01, raw)); applySplit();
   };
   const up = () => {
