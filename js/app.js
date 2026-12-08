@@ -310,6 +310,8 @@ $('#f-rep').addEventListener('click', () => { showN(grid.replaceOne(fq.value, fr
 $('#f-all').addEventListener('click', () => {
   const n = grid.replaceAll(fq.value, fr.value, fmc.checked);
   fn.textContent = n ? `${n} replaced` : '0/0';
+  // Like Excel's "We made N replacements": a toast for Replace all (one Replace shows in the cell itself).
+  toast(n ? `Replaced ${n} ${n === 1 ? 'match' : 'matches'}` : 'Nothing to replace', n ? { action: 'Undo', run: doUndo } : {});
   grid.setHighlight(fq.value, fmc.checked);
 });
 $('#f-x').addEventListener('click', clearFind);

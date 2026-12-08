@@ -41,3 +41,4 @@
 - 2026-12-08: splitter a tad lighter (--border-mid, between --border and --border-strong).
 - 2026-12-08: search popup is a card behind and around the search box (above, sides) with Replace below.
 - 2026-12-08: search: blue focus ring only on the focused field (search or replace).
+- 2026-12-08: Replace all shows a toast (Replaced N matches, Undo); single Replace has none.
