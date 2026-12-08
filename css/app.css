@@ -356,8 +356,8 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 
 /* Worksheet tabs: a strip above the grid on the same grey as the sheet canvas. Inactive tabs are flat with thin
    separators (also before +); the active tab is white (no border), joins the grid below, and has a blue underline. No bold (nothing jumps). */
-.sheetbar { display: flex; align-items: stretch; height: 36px; flex: none; background: var(--canvas); border-bottom: 1px solid var(--border); }
-.sheetbar #tabs { flex: 1; min-width: 0; height: auto; padding: 0 0 0 var(--sp-4); scrollbar-width: none; }
+.sheetbar { display: flex; align-items: stretch; height: 36px; flex: none; background: var(--canvas); }
+.sheetbar #tabs { flex: 1; min-width: 0; height: auto; padding: 0 var(--sp-8); scrollbar-width: none; }
 .sheetbar #tabs::-webkit-scrollbar { display: none; }
 #tabs .tab { justify-content: space-between; min-width: 100px; max-width: 220px; padding: 0 var(--sp-4) 0 var(--sp-12); margin-bottom: -1px; }
 #tabs .tab + .tab::before, #tabs .tab + .tab-add::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 1px; background: var(--sep); }
@@ -365,7 +365,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 #tabs .tab.active + .tab-add::before, #tabs .tab:hover + .tab-add::before { display: none; }
 #tabs .tab + .tab-add::before { left: calc(var(--sp-4) * -1); top: 4px; bottom: 4px; } /* + is shorter than a tab: same visual line */
 #tabs .tab:not(.active):hover { background: var(--hover-on-canvas); color: var(--text); }
-#tabs .tab.active { background: var(--panel); color: var(--text); }
+#tabs .tab.active { z-index: 2; background: var(--panel); color: var(--text); box-shadow: 1px 0 0 var(--border), -1px 0 0 var(--border), 0 -1px 0 var(--border); } /* sits over the card's top border: tab and card read as one */
 #tabs .tab.active::after { content: ""; position: absolute; left: var(--sp-12); right: var(--sp-12); bottom: 4px; height: 2px; background: var(--accent); }
 .tab-x { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: none; background: transparent; color: var(--muted); font-size: var(--fs-xs); cursor: pointer; opacity: 0; }
 #tabs .tab:hover .tab-x, #tabs .tab.active .tab-x { opacity: 1; }
@@ -429,6 +429,9 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 
 /* ---------- grid ---------- */
 .grid-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; outline: none; background: var(--panel); }
+/* The grid sits in a white card floating on the canvas grey (like the label side); the active tab joins its top. */
+.pane.left { background: var(--canvas); }
+.grid-card { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 var(--sp-8) var(--sp-8); padding: var(--sp-6); background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
 .g-inner { position: relative; min-width: 100%; user-select: none; }
 .g-head { position: sticky; top: 0; z-index: 5; display: flex; height: 28px; background: var(--head); }
 .g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--head); border-bottom: 1px solid var(--line); cursor: default; box-shadow: inset -1px 0 0 var(--line); }
@@ -492,7 +495,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
   background: var(--panel) !important; box-shadow: var(--shadow-sm) !important; font: inherit; line-height: 23px;
   margin: 0; resize: none; overflow: hidden; white-space: pre; color: var(--text); outline: none;
 }
-.status { display: flex; align-items: center; height: 26px; padding: 0 var(--sp-10); font-size: var(--fs-sm); color: var(--muted); border-top: 1px solid var(--border); flex: none; }
+.status { display: flex; align-items: center; height: 26px; padding: 0 var(--sp-10); font-size: var(--fs-sm); color: var(--muted); background: var(--panel); border-top: 1px solid var(--border); flex: none; }
 
 /* ---------- preview ---------- */
 .preview { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-14) var(--sp-20) var(--sp-24); background: var(--canvas); outline: none; --s: .6; }
