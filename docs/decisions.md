@@ -64,7 +64,7 @@
 **What lives where (toolbars trimmed).** Import, Export and Reset are in the File menu (no Import / CSV buttons). Sort and Fit columns only in the column header menu (the toolbar buttons were removed). No +/- row buttons. Export is one item (current worksheet as CSV); email/phone CSV export was removed. Clear a worksheet: its tab menu (removed from File). Reset: File › Reset › All data / All settings / All data and settings, each with a confirm where Cancel is the outlined, focused button.
 
 ## D22
-**Print is one plain button** in the label settings card (changed: first a split button in the output tab row with Print / Print test page, then the split button moved into the card, then the split was removed). The test page lives in File › Help › Print test page, and the "Before you print" dialog links straight to it. The test page draws faint grey label outlines only. No tooltip on Print.
+**Print is one plain button** in the label settings card (changed: first a split button in the output tab row with Print / Print test page, then the split button moved into the card, then the split was removed). The test page lives in File › Help › Print test page, and the "Before you print" dialog has a link that prints it right away (no second dialog). The test page draws faint grey label outlines only. No tooltip on Print.
 
 ## D23
 **Status and wording.** Labels status bar: "Page N of M · N labels (all worksheets)". Say "worksheet" (not "tab" or "list") and "page" (not "sheet") for printed pages; "Combine all worksheets" became "Source: All worksheets"; the email/phone column picker is "Source field". No em dashes in UI text.

@@ -496,7 +496,7 @@ function doPrint(test) {
     buttons: [{ label: 'Cancel', value: 'cancel' }, { label: test ? 'Print test page' : 'Print', value: 'ok', primary: true }],
     onReady(dlg) { dlg.querySelector('.test-link')?.addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); }); },
     onClose(v, dlg) {
-      if (v === 'test') { setTimeout(() => doPrint(true), 60); return; }
+      if (v === 'test') { setTimeout(() => { preparePrint(true); window.print(); }, 60); return; } // straight to printing, no second dialog
       if (v !== 'ok') return;
       if (dlg.querySelector('.hint-off').checked) { state.printHintOff = true; save(); }
       setTimeout(go, 60);
