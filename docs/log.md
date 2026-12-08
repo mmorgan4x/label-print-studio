@@ -18,3 +18,4 @@
 - 2026-12-08: Printing tips has the same "print a test page" link as the print dialog.
 - 2026-12-08: Help > Printing tips opens the Before you print dialog itself (even when turned off); its Don't show again box mirrors the setting and applies at once.
 - 2026-12-08: label hover / selection outlines drawn as paths in the sheet's outline SVG (single crisp line, no grey beside it).
+- 2026-12-08: Printing tips dialog has only Close (no Print).

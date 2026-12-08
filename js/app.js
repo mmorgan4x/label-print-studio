@@ -497,7 +497,8 @@ function doPrint(test, { always = false } = {}) {
       </ol>
       <p class="muted">${test ? 'Print on plain paper, then hold it against a label sheet up to the light. The boxes should line up with the labels.' : 'Tip: <a href="#" class="test-link">print a test page</a> on plain paper first to check alignment.'}</p>
       <label class="chk"><input type="checkbox" class="hint-off"${state.printHintOff ? ' checked' : ''}> Don’t show this again</label>`,
-    buttons: [{ label: 'Cancel', value: 'cancel' }, { label: test ? 'Print test page' : 'Print', value: 'ok', primary: true }],
+    buttons: always ? [{ label: 'Close', value: 'cancel', primary: true }] // Help > Printing tips: read only, no Print
+      : [{ label: 'Cancel', value: 'cancel' }, { label: test ? 'Print test page' : 'Print', value: 'ok', primary: true }],
     onReady(dlg) {
       dlg.querySelector('.test-link')?.addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); });
       // Same setting as Settings > "Show the print checklist": applies at once.
