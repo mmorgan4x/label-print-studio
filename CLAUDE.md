@@ -12,7 +12,7 @@ Contacts + mail merge in the browser: free-form worksheets on the left, outputs 
 - New JS files must be added to the `FILES` list in `sw.js` (offline cache).
 
 ## Workflow
-- Versions (D24): the deploy workflow writes `js/version.js` as `<x.y from the VERSION file>.<commit count>`; never edit `js/version.js` by hand (it says `dev` in the repo). Bump `VERSION` (x.y) only when asked or when something worth announcing ships.
+- Versions (D24): the deploy workflow writes `js/version.js` as `<x.y from the VERSION file>.<commit count>`; never edit `js/version.js` by hand (it says `dev` in the repo). Bump `VERSION` yourself when it is warranted, without being asked: y for a change worth announcing (a new output, import kind or major feature), x per D24; say so in the report.
 - Each change: implement, test in headless Chrome over CDP (see docs/notes.md "Testing"), run the regression test, commit (end the message with the Claude-Session trailer), push to `main`, wait for the Deploy workflow (`gh run watch` on the latest run, or the deploy-wait loop in docs/notes.md), report briefly.
 - Scripted edits: write the edit script with the Write tool and run it; Bash heredocs collapse `\\` and break regexes.
 
