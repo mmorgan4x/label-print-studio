@@ -155,7 +155,7 @@ function nextListName() {
   return `List ${i}`;
 }
 function renderTabs() {
-  $('#tabs').innerHTML = state.tabs.map((t) => `<div class="tab${t.id === state.activeId ? ' active' : ''}" role="tab" aria-selected="${t.id === state.activeId}" data-id="${t.id}" title="${esc(t.name)} — double-click to rename">
+  $('#tabs').innerHTML = state.tabs.map((t) => `<div class="tab${t.id === state.activeId ? ' active' : ''}" role="tab" aria-selected="${t.id === state.activeId}" data-id="${t.id}" title="${esc(t.name)} (double-click to rename)">
       <span class="tab-name">${esc(t.name)}</span><button class="tab-x" title="Close list" aria-label="Close ${esc(t.name)}">✕</button></div>`).join('') +
     '<button class="tab-add" title="New list" aria-label="New list">+</button>';
   $('#tabs .tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

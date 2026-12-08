@@ -120,7 +120,7 @@ export function createGrid(root, api) {
         : sorted < 0 ? '<path d="M3 16l4 4 4-4M7 20V4M11 4h10M11 8h7M11 12h4"/>'
         : '<path d="M21 16l-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/>';
       h += col
-        ? `<div class="g-colh${sorted ? ' sorted' : ''}" data-c="${c}" title="${esc(col.name)} — double-click to rename"><span class="g-hn">${esc(col.name) || `<span class="ph">Column ${colLetter(c)}</span>`}</span>` +
+        ? `<div class="g-colh${sorted ? ' sorted' : ''}" data-c="${c}" title="${esc(col.name)} (double-click to rename)"><span class="g-hn">${esc(col.name) || `<span class="ph">Column ${colLetter(c)}</span>`}</span>` +
           `<button type="button" class="g-sort" data-c="${c}" tabindex="-1" aria-label="Sort by ${esc(col.name)}" title="${sorted > 0 ? 'Sorted A → Z (click for Z → A)' : sorted < 0 ? 'Sorted Z → A (click for A → Z)' : 'Sort A → Z'}"><svg viewBox="0 0 24 24">${icon}</svg></button>` +
           `<span class="rz" data-c="${c}"></span></div>`
         : `<div class="g-colh spare" data-c="${c}" title="Type in this column to add it"></div>`;
