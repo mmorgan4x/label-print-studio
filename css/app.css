@@ -28,6 +28,8 @@
   --accent-dim: color-mix(in srgb, var(--accent) 55%, transparent);    /* secondary selection borders */
   --warn-weak: color-mix(in srgb, var(--warn) 15%, transparent);
   --hover-on-bg: color-mix(in srgb, var(--panel) 55%, var(--bg));      /* hover on grey strips */
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, #fff);         /* primary controls: hover */
+  --accent-press: color-mix(in srgb, var(--accent) 85%, #000);         /* primary controls: pressed */
   --hover-on-canvas: color-mix(in srgb, var(--panel) 50%, var(--canvas)); /* hover on the canvas grey (worksheet tabs) */
 }
 /* Theme colors */
@@ -100,7 +102,8 @@ input[type="checkbox"]:checked::after, .cb.on::after {
 }
 .btn:hover { background: var(--hover); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn.primary:hover { filter: brightness(1.08); }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.primary:active { background: var(--accent-press); border-color: var(--accent-press); }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.sm { height: 28px; padding: 0 var(--sp-10); }
 .icon-btn {
@@ -334,6 +337,10 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .zoom input[type="range"]::-moz-range-progress { height: 2px; background: var(--accent); }
 .zoom input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 5px; height: 14px; margin-top: -6px; border: none; border-radius: 0; background: var(--accent); }
 .zoom input[type="range"]::-moz-range-thumb { width: 5px; height: 14px; border: none; border-radius: 0; background: var(--accent); }
+.zoom input[type="range"]:hover::-webkit-slider-thumb { background: var(--accent-hover); }
+.zoom input[type="range"]:active::-webkit-slider-thumb { background: var(--accent-press); }
+.zoom input[type="range"]:hover::-moz-range-thumb { background: var(--accent-hover); }
+.zoom input[type="range"]:active::-moz-range-thumb { background: var(--accent-press); }
 .zoom input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-weak); }
 .zoom input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--accent-weak); }
 .tb {
