@@ -50,3 +50,4 @@
 - 2026-12-08: cell context menu: Check / Uncheck the selected rows.
 - 2026-12-08: cell menu Check/Uncheck: only the applicable one shows; own box icons (the plain check icon is the blue current-choice mark).
 - 2026-12-08: Check/Uncheck menu icons: tick and x again, in the normal menu color.
+- 2026-12-08: Settings: All settings > Reset… opens the Reset dialog with All settings picked.

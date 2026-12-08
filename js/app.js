@@ -666,7 +666,7 @@ function confirmClearTab(t) {
 }
 // Reset dialog: pick what to reset ('data': tabs and contacts, 'settings': label, fonts, custom sheets, list
 // options, view, or 'all'), then confirm with the red button (its label follows the choice).
-function showReset() {
+function showReset(pick = 'data') {
   const n = countContacts(state.tabs);
   const lists = state.tabs.length > 1 ? `all ${state.tabs.length} worksheets` : 'your worksheet';
   const opts = [
@@ -676,9 +676,9 @@ function showReset() {
   ];
   openDialog({
     title: 'Reset',
-    body: `<div class="reset-opts">${opts.map(([v, l, d], i) => `<label class="reset-opt"><input type="radio" name="reset-k" value="${v}"${i ? '' : ' checked'}><span><span>${l}</span><span class="muted small">${d}</span></span></label>`).join('')}</div>
+    body: `<div class="reset-opts">${opts.map(([v, l, d], i) => `<label class="reset-opt"><input type="radio" name="reset-k" value="${v}"${v === pick ? ' checked' : ''}><span><span>${l}</span><span class="muted small">${d}</span></span></label>`).join('')}</div>
       <p class="muted">This can’t be undone. To keep a copy, cancel and use <b>File › Save</b> first.</p>`,
-    buttons: [{ label: 'Cancel', value: 'cancel', focus: true }, { label: opts[0][3], value: 'reset', danger: true }],
+    buttons: [{ label: 'Cancel', value: 'cancel', focus: true }, { label: opts.find((o) => o[0] === pick)[3], value: 'reset', danger: true }],
     onReady(dlg) {
       const btn = dlg.querySelector('button[value="reset"]');
       dlg.querySelector('.reset-opts').addEventListener('change', (e) => { btn.textContent = opts.find((o) => o[0] === e.target.value)[3]; });
@@ -845,9 +845,12 @@ function showSettings() {
     title: 'Settings',
     body: `<div class="set-row"><span>Theme</span><div class="seg text" data-k="theme">${themes.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div></div>
       <label class="chk set-row"><input type="checkbox" data-k="hint"${state.printHintOff ? '' : ' checked'}>Show the printing checklist before printing</label>
-      <div class="set-row"><span>Pane sizes and zoom</span><button type="button" class="btn sm" data-k="layout">Reset</button></div>`,
+      <div class="set-row"><span>Pane sizes and zoom</span><button type="button" class="btn sm" data-k="layout">Reset</button></div>
+      <div class="set-row"><span>All settings</span><button type="button" class="btn sm" data-k="all-settings">Reset…</button></div>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
     onReady(dlg) {
+      // Same Reset dialog as File > Reset, with "All settings" picked.
+      dlg.querySelector('[data-k="all-settings"]').addEventListener('click', () => { dlg.close(); showReset('settings'); });
       dlg.querySelector('[data-k="theme"]').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
