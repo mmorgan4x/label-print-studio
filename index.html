@@ -59,6 +59,7 @@
   <section class="pane left" aria-label="Contacts">
     <div class="sheetbar">
       <div class="tabs" id="tabs" role="tablist"></div>
+      <button id="all-tabs" class="tb sb-all" aria-pressed="true" title="Labels, emails and phone numbers from every worksheet (off: only the one you are on)"><svg viewBox="0 0 24 24"><path d="M8 8h12v12H8z M4 4h12v4 M4 4v12h4"/></svg>All worksheets</button>
     </div>
     <div class="grid-wrap" id="grid" role="grid" aria-label="Contacts"></div>
     <div class="status"><span id="gstatus"></span><span class="spacer"></span>
@@ -86,7 +87,6 @@
       <div id="tpl"></div>
       <button id="btn-format" class="btn sm fmt-btn" title="Choose which columns go on the label"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg>Format<span class="warn-dot" hidden></span></button>
       <label class="num" title="Skip labels already used on a partly used sheet">Start at label <input id="start" type="number" min="1" max="30" aria-label="Start at label"> <span id="start-of" class="muted"></span></label>
-      <label class="chk" title="Use the checked contacts from every worksheet (off: only the one you are on)"><input type="checkbox" id="all-tabs">Combine all worksheets</label>
 
     </div>
     <div class="toolbar">

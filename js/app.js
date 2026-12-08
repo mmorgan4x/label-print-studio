@@ -126,8 +126,8 @@ function updateInfo() {
   for (const x of tabs) for (const r of x.rows) if (r.print !== false && !isEmptyRow(r) && !hasAddress(x, r)) noAddr++;
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
     `${state.allTabs && state.tabs.length > 1 ? ` (all worksheets)` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
-  $('#all-tabs').checked = state.allTabs;
-  $('#all-tabs').disabled = state.tabs.length < 2; // nothing to combine with one worksheet
+  $('#all-tabs').setAttribute('aria-pressed', String(!!state.allTabs));
+  $('#all-tabs').hidden = state.tabs.length < 2; // nothing to combine with one worksheet
   // Warning dot on Format when a tab in use lacks a field the template needs.
   const miss = missingFields(state.out.format, tabs);
   const dot = $('#btn-format .warn-dot');
@@ -425,7 +425,7 @@ function showFormat(start) {
   });
 }
 $('#btn-format').addEventListener('click', () => showFormat());
-$('#all-tabs').addEventListener('change', (e) => { state.allTabs = e.target.checked; preview.render(); outputs.refresh(); updateInfo(); save(); });
+$('#all-tabs').addEventListener('click', () => { state.allTabs = !state.allTabs; preview.render(); outputs.refresh(); updateInfo(); save(); });
 $('#start').addEventListener('change', (e) => {
   const per = perSheet(tmpl(state.out.template));
   state.out.start = Math.min(per, Math.max(1, parseInt(e.target.value, 10) || 1)) - 1;
