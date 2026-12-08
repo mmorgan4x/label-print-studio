@@ -564,6 +564,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .menu-sep { height: 1px; margin: var(--sp-4) var(--sp-6); background: var(--border); }
 
 /* ---------- toasts ---------- */
+.toasts[popover] { inset: auto auto 22px 50%; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit; } /* undo the popover defaults */
 .toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1100; display: flex; flex-direction: column; gap: var(--sp-8); align-items: center; }
 .toast {
   display: flex; align-items: center; gap: var(--sp-16); padding: var(--sp-10) var(--sp-14); border-radius: var(--r-sm); max-width: 90vw;

@@ -169,7 +169,12 @@ window.addEventListener('blur', closeMenu);
 
 export function toast(msg, { action, run, ms = 4000 } = {}) {
   let box = document.querySelector('.toasts');
-  if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+  if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.popover = 'manual'; document.body.appendChild(box); }
+  // Toasts live in the top layer (popover), re-shown each time so they sit above any open modal dialog and its backdrop.
+  // An open modal makes the rest of the page inert, so the box moves into it (and back out when it closes).
+  const host = document.querySelector('dialog[open]') || document.body;
+  if (box.parentElement !== host) host.appendChild(box);
+  if (box.showPopover) { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); }
   const t = document.createElement('div');
   t.className = 'toast';
   t.innerHTML = `<span>${esc(msg)}</span>`;
@@ -201,7 +206,12 @@ export function openDialog({ title, body, buttons = [], wide = false, width, onR
   </form>`;
   document.body.appendChild(dlg);
   dlg.querySelector('.dlg-x').addEventListener('click', () => dlg.close('cancel'));
-  dlg.addEventListener('close', () => { onClose?.(dlg.returnValue, dlg); dlg.remove(); });
+  dlg.addEventListener('close', () => {
+    onClose?.(dlg.returnValue, dlg);
+    const box = dlg.querySelector(':scope > .toasts'); // keep toasts that are still showing
+    if (box) { document.body.appendChild(box); if (box.showPopover && !box.matches(':popover-open')) box.showPopover(); }
+    dlg.remove();
+  });
   onReady?.(dlg);
   dlg.showModal();
   return dlg;

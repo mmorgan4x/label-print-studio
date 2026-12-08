@@ -21,3 +21,4 @@
 - Clean up: stop processes whose command line matches `lps-profile|http\.server 876`.
 - Deploy wait: Pages deploys from the Deploy workflow (not the branch). `id=$(gh run list -w Deploy -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --exit-status`.
 - Gotcha: the worksheet tab strip scrolls sideways (overflow), which clips anything hanging below it. To join the active tab to the grid card, the strip is transparent and stacked above the card, and the card is pulled up 1px so the white active tab covers its top border.
+- Toasts: the box is a popover (top layer) and moves into an open modal dialog while one is open (a modal makes the rest of the page inert, so toasts outside it can't be clicked); openDialog moves it back to body on close.
