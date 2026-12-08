@@ -158,18 +158,9 @@ function renderTabs() {
       <span class="tab-name">${esc(t.name)}</span><button class="tab-x" title="Close list" aria-label="Close ${esc(t.name)}">✕</button></div>`).join('') +
     '<button class="tab-add" title="New list" aria-label="New list">+</button>';
   $('#tabs .tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  syncTabNav();
 }
-// Sheet-tab scroll arrows (left of the tabs, like Excel): disabled when there is nothing more that way.
-function syncTabNav() {
-  const t = $('#tabs');
-  const [l, r] = document.querySelectorAll('.sb-nav');
-  l.disabled = t.scrollLeft <= 0;
-  r.disabled = t.scrollLeft + t.clientWidth >= t.scrollWidth - 1;
-}
-document.querySelectorAll('.sb-nav').forEach((b) => b.addEventListener('click', () => $('#tabs').scrollBy({ left: +b.dataset.d * 160, behavior: 'smooth' })));
-$('#tabs').addEventListener('scroll', syncTabNav);
-window.addEventListener('resize', syncTabNav);
+// Mouse wheel scrolls the tab strip sideways when it overflows.
+$('#tabs').addEventListener('wheel', (e) => { const t = e.currentTarget; if (t.scrollWidth > t.clientWidth && !e.shiftKey) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 function switchTab(id) {
   grid.commitEdit();
   closeEditor();

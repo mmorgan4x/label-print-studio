@@ -351,11 +351,8 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .tab-add:hover { background: var(--hover); color: var(--text); }
 
 /* ---------- output views ---------- */
-/* worksheet tabs: a bar above the grid with scroll arrows, Excel style */
+/* worksheet tabs: a bar above the grid, Excel style */
 .sheetbar { display: flex; align-items: stretch; height: 38px; flex: none; background: var(--head); border-bottom: 1px solid var(--border); }
-.sb-nav { display: grid; place-items: center; width: 26px; padding: 0; border: none; background: transparent; color: var(--muted); cursor: pointer; flex: none; }
-.sb-nav:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-.sb-nav:disabled { opacity: .35; cursor: default; }
 .sheetbar #tabs { flex: 1; min-width: 0; height: auto; align-items: stretch; padding: 0 var(--sp-4); background: transparent; scrollbar-width: none; }
 .sheetbar #tabs::-webkit-scrollbar { display: none; }
 #tabs .tab { height: auto; min-width: 90px; border-radius: 0; }
