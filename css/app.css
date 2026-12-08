@@ -6,17 +6,21 @@
   --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 14px; --fs-xl: 16px; --fs-2xl: 20px;
   --r-xs: 0; --r-sm: 0; --r-md: 0; --r-lg: 0; --r-pill: 999px;
   --sp-2: 2px; --sp-4: 4px; --sp-6: 6px; --sp-8: 8px; --sp-10: 10px; --sp-12: 12px; --sp-14: 14px; --sp-16: 16px; --sp-20: 20px; --sp-24: 24px;
-  --paper: #fff; --ink: #000;
+  /* Base colors, named once; everything below refers to these or to the theme colors. */
+  --white: #fff; --black: #000;
+  --blue: #0f6cbd; --blue-light: #479ef5; /* Fluent blue: the accent in light / dark theme (D6) */
+  --red: #d93025; --yellow: #ffd54f;
+  --paper: var(--white); --ink: var(--black);
   --paper-line: #d5d9de; --paper-line-faint: #e4e7eb; --paper-hover: #6fa8dc;
   --paper-used-a: #eef0f3; --paper-used-b: #f8f9fa;
-  --paper-sel: #0f6cbd; --paper-sel-fill: rgba(15, 108, 189, .10);
+  --paper-sel: var(--blue); --paper-sel-fill: color-mix(in srgb, var(--blue) 10%, transparent);
   --test-line: #d4d4d4;
   --shadow-paper: 0 1px 3px rgba(0, 0, 0, .2), 0 4px 14px rgba(0, 0, 0, .08);
-  --danger-solid: #d93025; --on-danger: #fff;
-  --toast-bg: #323232; --toast-text: #fff; --toast-action: #479ef5;
+  --danger-solid: var(--red); --on-danger: var(--white); --on-accent: var(--white);
+  --toast-bg: #323232; --toast-text: var(--white); --toast-action: var(--blue-light); /* the toast is dark in both themes: dark-theme accent */
   --backdrop: rgba(0, 0, 0, .38);
   --paper-label: #d0d4d9; --fill-ink: #202124; --toast-hover: rgba(255, 255, 255, .12);
-  --hit: color-mix(in srgb, #ffd54f 70%, transparent);
+  --hit: color-mix(in srgb, var(--yellow) 70%, transparent); /* search matches */
 }
 /* Derived from the theme colors above, so they follow light/dark. Use these instead of one-off mixes. */
 :root {
@@ -27,25 +31,25 @@
   --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);   /* accent outlines (chips, field marks) */
   --accent-dim: color-mix(in srgb, var(--accent) 55%, transparent);    /* secondary selection borders */
   --warn-weak: color-mix(in srgb, var(--warn) 15%, transparent);
-  --hover-on-bg: color-mix(in srgb, var(--panel) 55%, var(--bg));      /* hover on grey strips */
-  --accent-hover: color-mix(in srgb, var(--accent) 88%, #fff);         /* primary controls: hover */
-  --accent-press: color-mix(in srgb, var(--accent) 85%, #000);         /* primary controls: pressed */
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, var(--white));         /* primary controls: hover */
+  --accent-press: color-mix(in srgb, var(--accent) 85%, var(--black));         /* primary controls: pressed */
   --hover-on-canvas: color-mix(in srgb, var(--panel) 50%, var(--canvas)); /* hover on the canvas grey (worksheet tabs) */
+  --head-spare: color-mix(in srgb, var(--head) 50%, var(--panel));      /* headers of the spare (not yet used) columns */
 }
 /* Theme colors */
 :root, [data-theme="light"] {
   color-scheme: light;
-  --bg: #f1f3f4; --panel: #fff; --canvas: #e8eaed; --border: #dadce0; --line: #e3e5e8;
-  --text: #202124; --muted: #5f6368; --accent: #0f6cbd; --on-accent: #fff; --accent-weak: #ebf3fc;
-  --hover: #f0f0f0; --head: #f8f9fa; --head-hl: #cfe4fa; --head-sel: #e0e0e0; --sel-fill: rgba(15, 108, 189, .10);
-  --input-bg: #fff; --danger: #d93025; --warn: #d97706;
+  --bg: #f1f3f4; --panel: var(--white); --canvas: #e8eaed; --border: #dadce0; --line: #e3e5e8;
+  --text: #202124; --muted: #5f6368; --accent: var(--blue); --accent-weak: #ebf3fc;
+  --hover: #f0f0f0; --head: #f8f9fa; --head-hl: #cfe4fa; --head-sel: #e0e0e0; --sel-fill: color-mix(in srgb, var(--accent) 10%, transparent);
+  --input-bg: var(--white); --danger: var(--red); --warn: #d97706;
   --shadow: 0 4px 12px rgba(0, 0, 0, .16); --shadow-sm: 0 1px 4px rgba(0, 0, 0, .18);
 }
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #1b1c1e; --panel: #232427; --canvas: #151618; --border: #3c3f44; --line: #313438;
-  --text: #e8eaed; --muted: #9aa0a6; --accent: #479ef5; --on-accent: #fff; --accent-weak: rgba(71, 158, 245, .18);
-  --hover: #2d2f33; --head: #2a2b2e; --head-hl: #1d3a5c; --head-sel: #393b40; --sel-fill: rgba(71, 158, 245, .16);
+  --text: #e8eaed; --muted: #9aa0a6; --accent: var(--blue-light); --accent-weak: color-mix(in srgb, var(--accent) 18%, transparent);
+  --hover: #2d2f33; --head: #2a2b2e; --head-hl: #1d3a5c; --head-sel: #393b40; --sel-fill: color-mix(in srgb, var(--accent) 16%, transparent);
   --input-bg: #1b1c1e; --danger: #f28b82; --warn: #f5a524;
   --shadow: 0 6px 24px rgba(0, 0, 0, .5); --shadow-sm: 0 2px 8px rgba(0, 0, 0, .45);
 }
@@ -512,7 +516,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .g-sort:hover { background: var(--line); color: var(--text); }
 .g-colh.sorted .g-sort { opacity: 1; color: var(--accent); }
 .g-colh.sorted { box-shadow: inset 0 -2px 0 var(--accent); color: var(--text); }
-.g-colh.spare { background: color-mix(in srgb, var(--head) 50%, var(--panel)); }
+.g-colh.spare { background: var(--head-spare); }
 .g-colh .ph { color: var(--muted); font-weight: 400; opacity: .7; }
 .g-editor.hdr { z-index: 7; font-weight: 600; line-height: 25px; }
 .g-colh.hl, .g-rh.hl { background: var(--head-sel); color: var(--text); }

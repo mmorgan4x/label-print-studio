@@ -23,3 +23,4 @@
 - 2026-12-08: Delete on labels unchecks their contacts (D29); clicking the app name reloads; selection outline back above hover.
 - 2026-12-08: About: Check again icon button on the up to date / offline line.
 - 2026-12-08: labels: drag from empty label area selects a run (Ctrl+drag adds); I-beam and text selection over the text (D28).
+- 2026-12-08: token cleanup: base colors named once (--white, --black, --blue, --blue-light, --red, --yellow), toast action and accents refer to them, selection fills as mixes of the accent, unused --hover-on-bg removed, spare-column header mix made a token. Computed colors unchanged.
