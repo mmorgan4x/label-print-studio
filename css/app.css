@@ -396,7 +396,7 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 /* label settings: a card floating over the sheet canvas */
 .pane.right { background: var(--canvas); } /* grey behind the output tabs and the label settings card */
 .out-view[data-view="labels"] { background: transparent; }
-.doc-card { margin: var(--sp-8); background: var(--panel); border: 1px solid var(--border); flex: none; }
+.doc-card { margin: 0 var(--sp-8); background: var(--panel); border: 1px solid var(--border); flex: none; }
 .doc-card .toolbar { border-bottom: none; }
 .doc-card .toolbar + .toolbar { border-top: 1px solid var(--line); }
 #out-tabs .from-btn { margin-left: auto; align-self: center; margin-right: var(--sp-8); color: var(--muted); }
@@ -409,7 +409,7 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 .seg.text button { width: auto; padding: 0 var(--sp-10); font-size: var(--fs-md); color: var(--text); }
 /* email / phone text: a card on the canvas grey, like the grid */
 .out-text {
-  flex: 1; min-height: 0; margin: 0 var(--sp-8) var(--sp-8); padding: var(--sp-12) var(--sp-14); border: 1px solid var(--border); resize: none; outline: none;
+  flex: 1; min-height: 0; margin: -1px var(--sp-8) var(--sp-8); padding: var(--sp-12) var(--sp-14); border: 1px solid var(--border); resize: none; outline: none;
   background: var(--panel); color: var(--text); font: var(--fs-md)/1.6 var(--font-mono);
 }
 
