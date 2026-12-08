@@ -861,7 +861,7 @@ function showAbout() {
     title: 'About',
     body: `<div class="about-head"><img src="icons/icon-192.png" alt=""><div><div class="about-name">Label Print Studio</div>
         <div class="muted small">Version ${esc(VERSION)}${updated}${COMMIT ? ` · <a href="${REPO}/commit/${COMMIT}" target="_blank" rel="noopener">${COMMIT}${ext}</a>` : ''}</div></div></div>
-      <div class="about-upd" data-s="checking"><span class="au-ico"></span><span class="au-t">Checking for updates…</span><button type="button" class="btn sm primary au-reload" hidden>Reload</button></div>
+      <div class="about-upd" data-s="checking"><span class="au-ico"><svg class="au-ok" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9"/><path d="M5.2 9.3l2.6 2.6 5-5.2"/></svg><svg class="au-new" viewBox="0 0 18 18"><circle cx="9" cy="9" r="9"/><path d="M9 4.5v8M5.6 9.2L9 12.6l3.4-3.4"/></svg></span><span class="au-t">Checking for updates…</span><button type="button" class="btn sm primary au-reload" hidden>Reload</button></div>
       <p>Print mailing labels, and make email and phone lists, from your contacts.</p>
       <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
       <p><span class="muted">GitHub:</span> <a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}${ext}</a></p>`,

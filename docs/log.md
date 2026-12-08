@@ -7,3 +7,4 @@
 - 2026-12-08: installed app: top bar as the title bar (window controls overlay), jump list shortcuts, title bar color follows the chosen theme (D26).
 - 2026-12-08: removed the title bar overlay and jump list again (D26); title bar color still follows the theme.
 - 2026-12-08: pane drawers with animation (D27); pop-out window planned.
+- 2026-12-08: About: update row keeps its height when Reload appears; check / new-version icons redrawn as SVG.
