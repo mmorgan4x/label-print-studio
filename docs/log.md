@@ -32,3 +32,4 @@
 - 2026-12-08: pane collapse/expand slides the pane off/on screen at full width (D27).
 - 2026-12-08: edge tag grows in with the drawer (tabs slide, no jump at the end); splitter follows the mouse to the window edges (collapse past 12%/90%, else settles in 25-80%).
 - 2026-12-08: app name: pointer cursor only, no hover box.
+- 2026-12-08: splitter snaps the pane closed as soon as it passes the edge zone (no release needed).

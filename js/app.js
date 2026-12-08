@@ -973,13 +973,20 @@ $('#splitter').addEventListener('pointerdown', (e) => {
   let raw = null;
   main.classList.add('dragging');
   // Follows the mouse to the edges; on release it collapses a pane (edge zones) or settles inside 25-80%.
-  const move = (ev) => { raw = (ev.clientX - rc.left) / rc.width; state.split = Math.min(0.99, Math.max(0.01, raw)); applySplit(); };
-  const up = () => {
+  const end = () => {
     sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up);
+    if (sp.hasPointerCapture(e.pointerId)) sp.releasePointerCapture(e.pointerId);
     main.classList.remove('dragging');
-    // Dragged all the way to an edge: collapse that pane and keep the previous split for when it opens again.
-    if (raw != null && (raw < 0.12 || raw > 0.9)) { setCollapsed(raw < 0.12 ? 'left' : 'right'); state.split = before; save(); return; } // slide from where it was dropped; reopen at the old split
-    if (raw != null) { state.split = Math.min(0.8, Math.max(0.25, raw)); applySplit(); }
+  };
+  const move = (ev) => {
+    raw = (ev.clientX - rc.left) / rc.width;
+    // Past the edge zone the pane snaps closed right away (no need to let go); it reopens at the old split.
+    if (raw < 0.12 || raw > 0.9) { end(); setCollapsed(raw < 0.12 ? 'left' : 'right'); state.split = before; save(); return; }
+    state.split = Math.min(0.99, Math.max(0.01, raw)); applySplit();
+  };
+  const up = () => {
+    end();
+    if (raw != null) { state.split = Math.min(0.8, Math.max(0.25, raw)); applySplit(); } // settle inside the limits
     save();
   };
   sp.addEventListener('pointermove', move);
