@@ -1,0 +1,24 @@
+# Roadmap
+
+## Now (resume here)
+- Offered, waiting for a yes:
+  - [ ] Email list and Phone list toolbars in the same floating card as the label settings
+  - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
+  - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
+  - [ ] Bold icons as "B" glyphs instead of thick lines
+- Watch: the sheet is clipped at 80% zoom below ~1440 px wide (auto split floor is 50%).
+
+## Done
+- [x] Free-form worksheets, raw import (CSV/Excel), header paste and column matching
+- [x] Mail merge template + Format label dialog (presets, field chips, copies column, record preview, missing-field warning)
+- [x] Outputs: mailing labels (10 Avery sheets + custom sizes), email list, phone list; From: All worksheets / This worksheet
+- [x] Save/Open .xlsx with Print column, widths, fills, settings
+- [x] Grid: Excel-style selection, move/copy by dragging the border, fill handle, sort from headers, find/replace, fills, autofit
+- [x] Label style: font picker (installed fonts), size, horizontal + vertical align, bold none/title/all, text color
+- [x] Office look, design tokens, menu icons, app dropdowns, palettes, Settings dialog (theme)
+- [x] One undo history for everything, kept across reloads
+- [x] PWA (offline, file handler)
+
+## Later
+- [ ] Possible rename (the app is now contacts + outputs, not only labels)
+- [ ] More printers / label kinds beyond US Letter Avery sheets

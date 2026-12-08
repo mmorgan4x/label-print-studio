@@ -1,0 +1,22 @@
+# Notes
+
+## Code map
+- `js/app.js` wiring (menus, toolbar, mutate/afterChange, undo, settings) · `js/grid.js` spreadsheet · `js/preview.js` label sheet + print HTML · `js/format.js` Format label dialog · `js/fields.js` roles + template engine · `js/model.js` sheets, layout, sort helpers · `js/store.js` state, save, undo · `js/outputs.js` email/phone · `js/workspace.js` .xlsx save/open · `js/ui.js` menus, palette, dialogs, toasts, dropdowns, autofill blocking · `js/icons.js` menu icons.
+
+## Gotchas
+- `sw.js` caches a FILES list: add every new JS file there or it breaks offline.
+- All document changes must end in `save()`: that is where undo steps are recorded (D5). Grid changes go through `mutate(fn, { key })`; pass the same `key` for one drag to make one step.
+- Undo/redo replace `state.tabs`, `state.out`, etc. with new objects: read them from `state` each time, never keep references.
+- Menus from inside a modal `<dialog>` must be appended to the dialog (`menuHost()` in ui.js), or they render behind it.
+- Enhanced selects patch the element's `value` setter so code that sets `.value` updates the button.
+- Chrome ignores `autocomplete="off"` when it guesses an address field from nearby text; the grid editor is a one-line textarea because autofill never attaches to textareas.
+- Pasting 2+ rows of unique short text into an empty worksheet treats the first row as headers (`hasHeaderRow` heuristic).
+- localStorage writes need `Storage.prototype.setItem = () => {}` before reload in tests that reset state (the page saves on unload).
+
+## Testing
+- Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
+- Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).
+- Regression: `t40.mjs` (17 checks: import, edit, columns, undo, save/reopen workbook, labels).
+- Syntax check: copy the file to `chk.mjs` and run `node --check`.
+- Clean up: stop processes whose command line matches `lps-profile|http\.server 876`.
+- Deploy wait: `until gh api repos/mmorgan4x/label-print-studio/pages/builds/latest --jq '.status+" "+.commit' | grep -q "^built $h"; do sleep 15; done`.
