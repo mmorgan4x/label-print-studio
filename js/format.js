@@ -42,14 +42,15 @@ export function missingFields(template, tabs) {
 }
 
 // opts: { out (label settings), tabs (in scope), sheet (label template), onSave({format, copies}) }
-export function openFormat({ out, tabs, sheet, onSave }) {
+// start: { tabId, r } opens the preview on that contact instead of the sample.
+export function openFormat({ out, tabs, sheet, onSave, start }) {
   let format = out.format;
   let copies = out.copies;
   // Records to preview: the sample first, then every included contact.
   const records = [{ tab: sampleTab(), row: null, label: 'Sample contact' }];
   for (const tab of tabs) tab.rows.forEach((row, i) => { if (row.print !== false && !isEmptyRow(row)) records.push({ tab, row, label: `${tab.name} · row ${i + 1}` }); });
   records[0].row = records[0].tab.rows[0];
-  let rec = 0;
+  let rec = start ? Math.max(0, records.findIndex((x) => x.tab.id === start.tabId && x.row === x.tab.rows[start.r])) : 0;
 
   // Field list: every column name in scope, then standard names not present.
   const names = [];

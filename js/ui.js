@@ -9,52 +9,94 @@ export function closeMenu() {
   if (menuEl) { menuEl.remove(); menuEl = null; }
 }
 // Color palettes, shared by the cell Fill color submenu and the label Text color button.
+// Standard colors in rainbow order, like Excel's "Standard Colors" row.
 export const FILL_COLORS = [
-  ['#fff2cc', 'Yellow'], ['#fce4d6', 'Orange'], ['#f8d7da', 'Red'], ['#e8e0f0', 'Purple'], ['#ddebf7', 'Blue'],
-  ['#d9f2f0', 'Teal'], ['#e2efda', 'Green'], ['#ededed', 'Gray'], ['#ffe699', 'Gold'], ['#c6e0b4', 'Lime'],
+  ['#ffc7ce', 'Red'], ['#fce4d6', 'Orange'], ['#fff2cc', 'Yellow'], ['#e2efda', 'Light green'], ['#c6efce', 'Green'],
+  ['#ddf3f8', 'Light blue'], ['#ddebf7', 'Blue'], ['#d9e1f2', 'Dark blue'], ['#e4dfec', 'Purple'], ['#ededed', 'Gray'],
 ];
 export const TEXT_COLORS = [
-  ['#000000', 'Black'], ['#595959', 'Dark gray'], ['#1f3864', 'Navy'], ['#0f6cbd', 'Blue'], ['#00666e', 'Teal'],
-  ['#376e37', 'Green'], ['#a4262c', 'Dark red'], ['#ca5010', 'Orange'], ['#5c2e91', 'Purple'], ['#8e562e', 'Brown'],
+  ['#c00000', 'Dark red'], ['#ff0000', 'Red'], ['#ffc000', 'Orange'], ['#00b050', 'Green'], ['#00b0f0', 'Light blue'],
+  ['#0070c0', 'Blue'], ['#002060', 'Dark blue'], ['#7030a0', 'Purple'], ['#595959', 'Gray'], ['#000000', 'Black'],
 ];
-let colorInput = null;
-// opts: { colors: [[hex, name]], value, onPick(hex|null), none: 'No fill' (adds a reset row that picks null) }
+const HEX = /^#[0-9a-f]{6}$/i;
+const hsv2hex = (h, s, v) => {
+  const f = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return `#${[f(5), f(3), f(1)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+};
+const hex2hsv = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  const h = d ? 60 * (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0;
+  return [(h + 360) % 360, mx ? d / mx : 0, mx];
+};
+// opts: { colors: [[hex, name]], value, onPick(hex|null), none: 'No fill' (adds a row that picks null) }
+// Two tabs: preset swatches, and Custom (saturation/brightness square, hue slider, hex field).
 function buildPalette(opts) {
   const el = document.createElement('div');
   el.className = 'pal';
   const v = (opts.value || '').toLowerCase();
-  el.innerHTML = (opts.none ? `<button class="menu-item pal-none${!v ? ' cur' : ''}" data-c=""><span class="pal-sw none"></span><span class="mi-l">${esc(opts.none)}</span></button>` : '') +
-    `<div class="pal-grid">${opts.colors.map(([c, n]) => `<button class="pal-sw${c === v ? ' cur' : ''}" data-c="${c}" title="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div>` +
-    `<div class="menu-sep"></div><button class="menu-item pal-custom"><span class="pal-sw custom"${v && !opts.colors.some(([c]) => c === v) ? ` style="background:${esc(v)}"` : ''}></span><span class="mi-l">Custom color…</span></button>`;
-  el.addEventListener('click', (e) => {
+  const isPreset = !v || opts.colors.some(([c]) => c === v);
+  el.innerHTML = `<div class="pal-tabs" role="tablist"><button role="tab" data-t="sw">Colors</button><button role="tab" data-t="cu">Custom</button></div>
+    <div class="pal-pane" data-p="sw">` +
+    (opts.none ? `<button class="menu-item pal-none${!v ? ' cur' : ''}" data-c=""><span class="pal-sw none"></span><span class="mi-l">${esc(opts.none)}</span></button>` : '') +
+    `<div class="pal-grid">${opts.colors.map(([c, n]) => `<button class="pal-sw${c === v ? ' cur' : ''}" data-c="${c}" title="${esc(n)}" aria-label="${esc(n)}" style="background:${c}"></button>`).join('')}</div></div>
+    <div class="pal-pane" data-p="cu">
+      <div class="pal-sv"><span class="pal-dot"></span></div>
+      <input type="range" class="pal-hue" min="0" max="359" aria-label="Hue">
+      <div class="pal-row"><span class="pal-prev"></span><input class="pal-hex" maxlength="7" spellcheck="false" aria-label="Hex color"><button class="btn sm primary pal-ok">Apply</button></div>
+    </div>`;
+  const show = (t) => {
+    el.querySelectorAll('.pal-tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+    el.querySelectorAll('.pal-pane').forEach((p) => { p.hidden = p.dataset.p !== t; });
+  };
+  show(isPreset ? 'sw' : 'cu');
+  el.querySelector('.pal-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.t); });
+  el.querySelector('[data-p="sw"]').addEventListener('click', (e) => {
     const sw = e.target.closest('[data-c]');
-    if (sw) { closeMenu(); opts.onPick(sw.dataset.c || null); return; }
-    const cu = e.target.closest('.pal-custom');
-    if (!cu) return;
-    // The native picker opens next to its input, so park a hidden one where the user clicked.
-    if (!colorInput) {
-      colorInput = document.createElement('input');
-      colorInput.type = 'color';
-      colorInput.className = 'pal-input';
-      colorInput.tabIndex = -1;
-      document.body.appendChild(colorInput);
-    }
-    const r = cu.getBoundingClientRect();
-    Object.assign(colorInput.style, { left: `${r.left}px`, top: `${r.bottom}px` });
-    colorInput.value = /^#[0-9a-f]{6}$/i.test(v) ? v : '#000000';
-    colorInput.onchange = () => opts.onPick(colorInput.value);
-    closeMenu();
-    colorInput.click();
+    if (sw) { closeMenu(); opts.onPick(sw.dataset.c || null); }
   });
+  // Custom picker
+  let [h, s, b] = hex2hsv(HEX.test(v) ? v : '#0f6cbd');
+  const sv = el.querySelector('.pal-sv'), dot = el.querySelector('.pal-dot'), hue = el.querySelector('.pal-hue');
+  const hexIn = el.querySelector('.pal-hex'), prev = el.querySelector('.pal-prev');
+  const draw = (fromHex) => {
+    const hex = hsv2hex(h, s, b);
+    sv.style.setProperty('--hue', `hsl(${h} 100% 50%)`);
+    dot.style.left = `${s * 100}%`;
+    dot.style.top = `${(1 - b) * 100}%`;
+    hue.value = String(Math.round(h));
+    prev.style.background = hex;
+    if (!fromHex) hexIn.value = hex;
+  };
+  draw();
+  const pickAt = (e) => {
+    const r = sv.getBoundingClientRect();
+    s = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    b = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    draw();
+  };
+  sv.addEventListener('pointerdown', (e) => { sv.setPointerCapture(e.pointerId); pickAt(e); sv.onpointermove = pickAt; });
+  sv.addEventListener('pointerup', () => { sv.onpointermove = null; });
+  hue.addEventListener('input', () => { h = +hue.value; draw(); });
+  hexIn.addEventListener('input', () => {
+    let t = hexIn.value.trim();
+    if (!t.startsWith('#')) t = `#${t}`;
+    if (HEX.test(t)) { [h, s, b] = hex2hsv(t.toLowerCase()); draw(true); }
+  });
+  const apply = () => { closeMenu(); opts.onPick(hsv2hex(h, s, b)); };
+  el.querySelector('.pal-ok').addEventListener('click', apply);
+  hexIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
   return el;
 }
+// Menus keep focus where it was (the grid), except in the palette's own fields.
+const keepFocus = (e) => { if (!e.target.matches('input')) e.preventDefault(); };
 // A palette as a dropdown under a button.
 export function showPalette(anchor, opts) {
   closeMenu();
   menuEl = document.createElement('div');
   menuEl.className = 'menu pal-menu';
   menuEl.appendChild(buildPalette(opts));
-  menuEl.addEventListener('mousedown', (e) => e.preventDefault());
+  menuEl.addEventListener('mousedown', keepFocus);
   document.body.appendChild(menuEl);
   const r = anchor.getBoundingClientRect();
   place(menuEl, r.left, r.bottom + 4);
@@ -92,7 +134,7 @@ function buildMenu(items, isSub) {
           subEl = document.createElement('div');
           subEl.className = 'menu pal-menu';
           subEl.appendChild(buildPalette(it.palette));
-          subEl.addEventListener('mousedown', (e) => e.preventDefault());
+          subEl.addEventListener('mousedown', keepFocus);
           document.body.appendChild(subEl);
         } else subEl = buildMenu(it.submenu, true);
         subEl.dataset.for = it.label;

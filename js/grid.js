@@ -280,6 +280,12 @@ export function createGrid(root, api) {
     return set;
   }
 
+  // Scrolls row r to the middle of the grid if it isn't fully visible.
+  function centerRow(r) {
+    const y = (HEAD_H + r * ROW_H) * z, h = ROW_H * z;
+    if (y - HEAD_H * z >= wrap.scrollTop && y + h <= wrap.scrollTop + wrap.clientHeight) return;
+    wrap.scrollTop = Math.max(0, y + h / 2 - (wrap.clientHeight + HEAD_H * z) / 2);
+  }
   function scrollTo(r, c) {
     // Layout math is in unzoomed px; scroll positions are in zoomed px.
     const x = colX(c) * z, w = width(c) * z, y = (HEAD_H + r * ROW_H) * z, h = ROW_H * z;
@@ -974,7 +980,8 @@ export function createGrid(root, api) {
       const rs = [...list].sort((a, b) => a - b);
       if (!rs.length) return;
       sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: lastDataC(), wr: true })) };
-      scrollTo(rs[0], 0);
+      centerRow(rs[0]);
+      if (wrap.scrollLeft) wrap.scrollLeft = 0;
       drawSel();
     },
     info() { const L = norm(last()); return { cells: (L.r2 - L.r1 + 1) * (L.c2 - L.c1 + 1) }; },

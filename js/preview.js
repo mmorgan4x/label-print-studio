@@ -187,7 +187,7 @@ export function createPreview(root, api) {
     const items = [];
     if (el.dataset.k) {
       pick(el);
-      items.push({ label: 'Edit label…', kbd: 'Enter', run: () => { const e2 = lblAt(pos); if (e2) edit(e2); } }, '-');
+      items.push({ label: 'Format label…', kbd: 'Enter', run: () => { const e2 = lblAt(pos); if (e2) edit(e2); } }, '-');
     }
     items.push({ label: 'Start printing here', run: () => api.setStart(pos), disabled: pos >= per });
     if (start > 0) items.push({ label: 'Start at first label', run: () => api.setStart(0) });

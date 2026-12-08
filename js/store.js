@@ -57,6 +57,7 @@ export const onSaveError = (fn) => { onError = fn; };
 const changeListeners = [];
 export const onChange = (fn) => changeListeners.push(fn);
 export function save() {
+  trackChange();
   for (const fn of changeListeners) fn();
   clearTimeout(timer);
   timer = setTimeout(saveNow, 250);
@@ -85,58 +86,60 @@ export function trimRows(tab) {
 }
 
 // ---- Undo / redo ----
-const hist = new Map();
-// Saved history: the newest UNDO_KEEP steps per tab, trimmed further if it gets too big. Losing it is harmless.
-function saveHistory() {
-  const out = {};
-  for (const t of state.tabs) {
-    const h = hist.get(t.id);
-    if (h && (h.undo.length || h.redo.length)) out[t.id] = { undo: h.undo.slice(-UNDO_KEEP), redo: h.redo.slice(-UNDO_KEEP) };
+// One history for the whole document: worksheets plus label, email and phone settings. Every save() compares
+// the document with the last known version and records a step when it changed, so any change is undoable.
+// View settings (zoom, pane split, theme, active tab) are not part of it.
+const docJSON = () => JSON.stringify({ tabs: state.tabs, out: state.out, email: state.email, phone: state.phone, allTabs: state.allTabs, customSheets: state.customSheets });
+let base = docJSON();
+let undoStack = [], redoStack = [];
+// Changes that pass the same coalesce key back to back (e.g. one drag) make one step.
+let pendingKey = null, lastKey = null;
+export const coalesceNext = (key) => { pendingKey = key || null; };
+function trackChange() {
+  const j = docJSON();
+  const key = pendingKey;
+  pendingKey = null;
+  if (j === base) return;
+  if (!(key && key === lastKey)) {
+    undoStack.push(base);
+    if (undoStack.length > 200) undoStack.shift();
   }
-  let json = JSON.stringify(out);
-  while (json.length > UNDO_MAX_CHARS) {
-    const big = Object.values(out).filter((h) => h.undo.length || h.redo.length).sort((a, b) => (b.undo.length + b.redo.length) - (a.undo.length + a.redo.length))[0];
-    if (!big) break;
-    if (big.redo.length) big.redo.shift(); else big.undo.shift();
-    json = JSON.stringify(out);
+  lastKey = key;
+  redoStack.length = 0;
+  base = j;
+}
+function applyDoc(j) {
+  const d = JSON.parse(j);
+  Object.assign(state, { tabs: d.tabs, out: d.out, email: d.email, phone: d.phone, allTabs: d.allTabs, customSheets: d.customSheets });
+  if (!state.tabs.some((t) => t.id === state.activeId)) state.activeId = state.tabs[0].id;
+}
+function step(from, to) {
+  if (!from.length) return false;
+  to.push(base);
+  base = from.pop();
+  applyDoc(base);
+  lastKey = null;
+  return true;
+}
+export const undo = () => step(undoStack, redoStack);
+export const redo = () => step(redoStack, undoStack);
+export const canUndo = () => undoStack.length > 0;
+export const canRedo = () => redoStack.length > 0;
+// The next change starts a new step even if it comes quickly.
+export const breakCoalesce = () => { lastKey = null; };
+
+// Saved history: the newest UNDO_KEEP steps, trimmed further if too big. Restored only if it matches the saved
+// document, so it can never apply to different data. Losing it is harmless.
+function saveHistory() {
+  const h = { base, undo: undoStack.slice(-UNDO_KEEP), redo: redoStack.slice(-UNDO_KEEP) };
+  let json = JSON.stringify(h);
+  while (json.length > UNDO_MAX_CHARS && (h.undo.length || h.redo.length)) {
+    if (h.redo.length) h.redo.shift(); else h.undo.shift();
+    json = JSON.stringify(h);
   }
   try { localStorage.setItem(UNDO_KEY, json); } catch { try { localStorage.removeItem(UNDO_KEY); } catch { /* ignore */ } }
 }
 try {
-  const saved = JSON.parse(localStorage.getItem(UNDO_KEY) || '{}');
-  for (const t of state.tabs) {
-    const h = saved[t.id];
-    if (h && Array.isArray(h.undo) && Array.isArray(h.redo)) hist.set(t.id, { undo: h.undo, redo: h.redo, key: null });
-  }
+  const h = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null');
+  if (h && h.base === base && Array.isArray(h.undo) && Array.isArray(h.redo)) { undoStack = h.undo; redoStack = h.redo; }
 } catch { /* start with no history */ }
-const H = (tab) => {
-  if (!hist.has(tab.id)) hist.set(tab.id, { undo: [], redo: [], key: null });
-  return hist.get(tab.id);
-};
-const snap = (tab) => ({ rows: structuredClone(tab.rows), cols: structuredClone(tab.cols), sort: tab.sort || null });
-
-// Call before changing a tab's rows. Calls with the same key in a row share one undo step.
-export function record(tab, key) {
-  const h = H(tab);
-  if (key && h.key === key) return;
-  h.undo.push(snap(tab));
-  if (h.undo.length > 200) h.undo.shift();
-  h.redo.length = 0;
-  h.key = key || null;
-}
-export const breakCoalesce = (tab) => { H(tab).key = null; };
-function step(tab, from, to) {
-  const h = H(tab);
-  if (!h[from].length) return false;
-  h[to].push(snap(tab));
-  const s = h[from].pop();
-  tab.rows = s.rows;
-  tab.cols = s.cols;
-  tab.sort = s.sort;
-  h.key = null;
-  return true;
-}
-export const undo = (tab) => step(tab, 'undo', 'redo');
-export const redo = (tab) => step(tab, 'redo', 'undo');
-export const canUndo = (tab) => H(tab).undo.length > 0;
-export const canRedo = (tab) => H(tab).redo.length > 0;

@@ -6,7 +6,7 @@ import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { openFormat, missingFields } from './format.js';
-import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, record, trimRows, undo, redo, breakCoalesce, canUndo, canRedo, uid } from './store.js';
+import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, trimRows, undo, redo, breakCoalesce, coalesceNext, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { createPreview, printHTML } from './preview.js';
 import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
@@ -26,9 +26,9 @@ let changeCount = 0;
 function mutate(fn, { key, rows, noTrim } = {}) {
   changeCount++;
   const t = tab();
-  record(t, key);
   fn(t);
   if (!noTrim) trimRows(t);
+  coalesceNext(key);
   // An edit, paste, insert or move that breaks the order drops the header's sorted mark (full redraw).
   if (t.sort && !sortHolds(t)) { t.sort = null; rows = null; }
   afterChange(rows ? new Set(rows) : null);
@@ -99,11 +99,11 @@ const preview = createPreview($('#preview'), {
   tabs: scopeTabs,
   activeId: () => tab().id,
   onPick(id, r) { if (id !== tab().id) switchTab(id); grid.selectRows([r]); },
-  onEdit(id, r, pos) {
+  // Double-click / Enter on a label: Format label, previewing that contact.
+  onEdit(id, r) {
     if (id !== tab().id) switchTab(id);
     grid.selectRows([r]);
-    const el = preview.labelAt(pos);
-    if (el) openEditor(r, el);
+    showFormat({ tabId: id, r });
   },
   setStart(pos) { state.out.start = pos; preview.render(); updateInfo(); save(); },
   getZoom: () => state.docZoom,
@@ -135,8 +135,8 @@ function updateInfo() {
   $('#start').value = L.start + 1;
   $('#start').max = L.per;
   $('#start-of').textContent = `of ${L.per}`;
-  $('#btn-undo').disabled = !canUndo(t);
-  $('#btn-redo').disabled = !canRedo(t);
+  $('#btn-undo').disabled = !canUndo();
+  $('#btn-redo').disabled = !canRedo();
   updateStatus();
 }
 
@@ -271,8 +271,17 @@ $('#tabs').addEventListener('contextmenu', (e) => {
 });
 
 // ---------- grid toolbar ----------
-function doUndo() { grid.commitEdit(); if (undo(tab())) { fullRender(); save(); } }
-function doRedo() { grid.commitEdit(); if (redo(tab())) { fullRender(); save(); } }
+// Undo/redo restore the whole document, so redraw everything that shows it.
+function afterHistory() {
+  closeEditor(false);
+  setCustomSheets(state.customSheets);
+  tplPicker.setItems(sheetItems());
+  renderTabs();
+  fullRender();
+  save();
+}
+function doUndo() { grid.commitEdit(); if (undo()) afterHistory(); }
+function doRedo() { grid.commitEdit(); if (redo()) afterHistory(); }
 $('#btn-undo').addEventListener('click', doUndo);
 $('#btn-redo').addEventListener('click', doRedo);
 // ---------- search / replace (search box in the grid toolbar) ----------
@@ -416,13 +425,14 @@ $('#align').addEventListener('click', (e) => { const b = e.target.closest('butto
 $('#valign').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('valign', b.dataset.v); });
 $('#bold').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setStyle('bold', b.dataset.v); });
 $('#color').addEventListener('click', (e) => showPalette(e.currentTarget, { colors: TEXT_COLORS, value: state.out.style.color || '#000000', onPick: (c) => setStyle('color', c || '#000000') }));
-$('#btn-format').addEventListener('click', () => {
+function showFormat(start) {
   grid.commitEdit();
   openFormat({
-    out: state.out, tabs: scopeTabs(), sheet: tmpl(state.out.template),
+    out: state.out, tabs: scopeTabs(), sheet: tmpl(state.out.template), start,
     onSave({ format, copies }) { state.out.format = format; state.out.copies = copies; preview.render(); updateInfo(); save(); },
   });
-});
+}
+$('#btn-format').addEventListener('click', () => showFormat());
 $('#all-tabs').addEventListener('change', (e) => { state.allTabs = e.target.checked; preview.render(); outputs.refresh(); updateInfo(); save(); });
 $('#start').addEventListener('change', (e) => {
   const per = perSheet(tmpl(state.out.template));
@@ -432,46 +442,12 @@ $('#start').addEventListener('change', (e) => {
 
 // ---------- label editor popover ----------
 let pop = null;
-function openEditor(r, anchor) {
-  closeEditor();
-  const t = tab();
-  const row = t.rows[r];
-  if (!row) return;
-  const id = row.id;
-  const el = document.createElement('div');
-  el.className = 'pop';
-  el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Edit contact');
-  const fields = t.cols.map((c) => `<label class="full"><span>${esc(c.name || 'Column')}</span><input data-id="${c.id}" value="${esc(row.cells[c.id] ?? '')}" spellcheck="false" autocomplete="off"></label>`).join('');
-  el.innerHTML = `<div class="pop-grid">${fields}</div>
-    <div class="pop-foot"><span class="muted small">Changes apply as you type</span><button class="btn primary sm">Done</button></div>`;
-  document.body.appendChild(el);
-  const a = anchor.getBoundingClientRect();
-  const w = el.offsetWidth, h = el.offsetHeight;
-  let x = a.left - w - 10;
-  if (x < 8) x = Math.min(a.right + 10, innerWidth - w - 8);
-  const y = Math.max(8, Math.min(a.top - 12, innerHeight - h - 8));
-  Object.assign(el.style, { left: `${x}px`, top: `${y}px` });
-  el.addEventListener('input', (e) => {
-    const cid = e.target.dataset.id;
-    const v = e.target.value.replace(/[\t\r\n]+/g, ' ');
-    const idx = tab().rows.findIndex((x) => x.id === id);
-    if (idx < 0 || !cid) return;
-    mutate((tt) => { if (v) tt.rows[idx].cells[cid] = v; else delete tt.rows[idx].cells[cid]; }, { key: `pop:${id}`, rows: [idx], noTrim: true });
-  });
-  el.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); closeEditor(true); }
-  });
-  el.querySelector('.pop-foot button').addEventListener('click', () => closeEditor(true));
-  pop = { el, id };
-  el.querySelector('input').focus();
-}
 function closeEditor(refocus) {
   if (!pop) return;
   pop.el.remove();
   pop = null;
   const t = tab();
-  breakCoalesce(t);
+  breakCoalesce();
   const n = t.rows.length;
   trimRows(t);
   if (t.rows.length !== n) { grid.render(); preview.render(); outputs.refresh(); updateInfo(); save(); }
@@ -546,6 +522,8 @@ function updateFileTitle() {
   });
 }
 onChange(updateFileTitle);
+// Undo/redo buttons follow the history, which save() updates.
+onChange(() => { $('#btn-undo').disabled = !canUndo(); $('#btn-redo').disabled = !canRedo(); });
 function markSaved(name) { fileName = name; savedSig = sigOf(); updateFileTitle(); }
 
 async function saveFile(saveAs) {
@@ -698,7 +676,6 @@ $('#btn-file').addEventListener('click', (e) => {
     '-',
     { icon: 'export', label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
     '-',
-    { icon: 'clear', label: `Clear “${tab().name}”…`, run: () => confirmClearTab(tab()) },
     { icon: 'reset', label: 'Reset', danger: true, submenu: [
       { label: 'All data…', danger: true, run: () => confirmReset('data') },
       { label: 'All settings…', danger: true, run: () => confirmReset('settings') },
@@ -727,7 +704,6 @@ async function importFiles(files) {
       let t;
       if (!first && !cur.rows.some((r) => !isEmptyRow(r))) {
         t = cur; // fill the current tab when it's empty
-        record(t);
         if (/^List \d+$/.test(cur.name)) t.name = uniqueName(name);
         t.cols = cols;
         t.rows = rows;
