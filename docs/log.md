@@ -22,3 +22,4 @@
 - 2026-12-08: label hover outline drawn above the selection outline.
 - 2026-12-08: Delete on labels unchecks their contacts (D29); clicking the app name reloads; selection outline back above hover.
 - 2026-12-08: About: Check again icon button on the up to date / offline line.
+- 2026-12-08: labels: drag from empty label area selects a run (Ctrl+drag adds); I-beam and text selection over the text (D28).

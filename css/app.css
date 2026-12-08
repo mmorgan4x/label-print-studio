@@ -580,6 +580,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .lbl-edges path.hov { stroke: var(--paper-hover); }
 .lbl-edges path.sel { stroke: var(--paper-sel); }
 .sheet .lbl.full { cursor: pointer; }
+.preview.on-text .sheet .lbl.full { cursor: text; } /* over the text itself: drag selects text (elsewhere: drag selects labels) */
 .sheet .lbl.used { background: repeating-linear-gradient(45deg, var(--paper-used-a) 0 6px, var(--paper-used-b) 6px 12px); }
 .sheet .lbl.sel { background: var(--paper-sel-fill); }
 

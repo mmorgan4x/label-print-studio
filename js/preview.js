@@ -203,9 +203,10 @@ export function createPreview(root, api) {
   // Multi-select like Excel / Explorer: Ctrl+click toggles a label, Shift+click (or Shift+arrows) selects the run
   // from the anchor, Ctrl+Shift adds the run. Only labels of the active worksheet (the grid selects its rows).
   let anchor = -1;
-  function selectRange(to, add) {
+  // base: keys to keep (Ctrl), or null.
+  function selectRange(to, base) {
     const id = api.activeId();
-    const keys = new Set(add ? selKeys : []);
+    const keys = new Set(base || []);
     const from = anchor >= 0 ? anchor : to;
     for (let p = Math.min(from, to); p <= Math.max(from, to); p++) {
       const x = lblAt(p);
@@ -221,18 +222,55 @@ export function createPreview(root, api) {
   }
   // Text in labels stays selectable by dragging, but Shift/Ctrl+click (multi-select) and double-click (Format)
   // must not select text: stop the browser's selection on those mousedowns.
+  // Over the text of a label the cursor is an I-beam and dragging selects text; anywhere else on a label,
+  // dragging selects the run of labels (like Shift+click; Ctrl+drag adds it).
+  function overText(el, x, y) {
+    for (const ln of el.querySelectorAll('.ln')) {
+      if (!ln.firstChild) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(ln);
+      for (const r of rg.getClientRects()) if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true;
+    }
+    return false;
+  }
+  let drag = null, dragged = false;
+  root.addEventListener('mousemove', (e) => {
+    if (drag) {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.lbl[data-k]');
+      if (!el || !root.contains(el) || splitKey(el.dataset.k)[0] !== api.activeId()) return;
+      const pos = +el.dataset.p;
+      if (pos === drag.last) return;
+      drag.last = pos;
+      dragged = true;
+      anchor = drag.from;
+      pickMany(selectRange(pos, drag.base), el);
+      return;
+    }
+    const el = e.target.closest('.lbl.full');
+    root.classList.toggle('on-text', !!el && overText(el, e.clientX, e.clientY));
+  });
   root.addEventListener('mousedown', (e) => {
-    if (e.button === 0 && e.target.closest('.lbl') && (e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1)) e.preventDefault();
+    const el = e.target.closest('.lbl');
+    if (e.button !== 0 || !el) return;
+    if (e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1) e.preventDefault(); // no text selection on multi-select / double-click
+    dragged = false;
+    if (e.shiftKey || e.detail > 1 || !el.dataset.k || splitKey(el.dataset.k)[0] !== api.activeId()) return;
+    if (!(e.ctrlKey || e.metaKey) && overText(el, e.clientX, e.clientY)) return; // text: the browser selects it
+    e.preventDefault();
+    drag = { from: +el.dataset.p, last: +el.dataset.p, base: (e.ctrlKey || e.metaKey) ? new Set(selKeys) : null };
+    const up = () => { drag = null; window.removeEventListener('mouseup', up); };
+    window.addEventListener('mouseup', up);
   });
   root.addEventListener('click', (e) => {
     const el = e.target.closest('.lbl');
     if (!el) return;
+    if (dragged) { dragged = false; root.focus({ preventScroll: true }); return; } // the drag already selected
     root.focus({ preventScroll: true });
     const pos = +el.dataset.p;
     const ctrl = e.ctrlKey || e.metaKey;
     const same = el.dataset.k && splitKey(el.dataset.k)[0] === api.activeId();
     if (same && (ctrl || e.shiftKey) && selKeys.size) {
-      if (e.shiftKey) pickMany(selectRange(pos, ctrl), el);
+      if (e.shiftKey) pickMany(selectRange(pos, ctrl ? selKeys : null), el);
       else {
         const keys = new Set(selKeys);
         if (keys.has(el.dataset.k)) keys.delete(el.dataset.k); else keys.add(el.dataset.k);
@@ -287,7 +325,7 @@ export function createPreview(root, api) {
       e.preventDefault();
       const el = lblAt(cur + step);
       if (!el?.dataset.k) return;
-      if (e.shiftKey && splitKey(el.dataset.k)[0] === api.activeId()) { if (anchor < 0) anchor = cur; pickMany(selectRange(cur + step, false), el); return; }
+      if (e.shiftKey && splitKey(el.dataset.k)[0] === api.activeId()) { if (anchor < 0) anchor = cur; pickMany(selectRange(cur + step, null), el); return; }
       cur += step; anchor = cur; pick(el);
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
