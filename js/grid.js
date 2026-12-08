@@ -47,6 +47,7 @@ export function createGrid(root, api) {
     wrap.scrollLeft = cx * z - mx;
     wrap.scrollTop = cy * z - my;
     api.onZoom?.(z);
+    if (neededSpare() > spareCols) render();
   }
   wrap.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
@@ -60,7 +61,8 @@ export function createGrid(root, api) {
   const rows = () => tab().rows;
   const cols = () => tab().cols;
   const NC = () => cols().length;
-  const DC = () => NC() + SPARE_COLS; // displayed columns, including spare ones
+  let spareCols = SPARE_COLS;
+  const DC = () => NC() + spareCols; // displayed columns, including spare ones
   const lastC = () => DC() - 1;
   const nDisplay = () => Math.max(MIN_ROWS, rows().length + SPARE);
   const width = (c) => (c < NC() ? tab().colWidths[cols()[c].id] || COL_W : SPARE_W);
@@ -127,7 +129,11 @@ export function createGrid(root, api) {
     }
     return h;
   }
+  // Enough spare columns to fill the visible width (wide window, collapsed outputs pane, zoomed out).
+  const neededSpare = () => Math.max(SPARE_COLS, Math.ceil((wrap.clientWidth / z - colX(NC())) / SPARE_W) + 1);
+  new ResizeObserver(() => { if (neededSpare() > spareCols) render(); }).observe(wrap);
   function render() {
+    spareCols = neededSpare();
     setWidthVars();
     head.innerHTML = headHTML();
     const n = nDisplay();
