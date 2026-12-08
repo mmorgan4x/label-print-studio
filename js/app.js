@@ -813,8 +813,10 @@ function showPrintTips() {
         <li>Margins: <b>None</b> or <b>Default</b></li>
         <li>Headers and footers: <b>off</b></li>
       </ol>
-      <p class="muted">Print a <b>test page</b> (File › Help › Print test page) on plain paper first and hold it against a label sheet to check alignment.</p>`,
+      <p class="muted">Tip: <a href="#" class="test-link">print a test page</a> on plain paper first and hold it against a label sheet to check alignment.</p>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
+    onReady(dlg) { dlg.querySelector('.test-link').addEventListener('click', (e) => { e.preventDefault(); dlg.close('test'); }); },
+    onClose(v) { if (v === 'test') setTimeout(() => { preparePrint(true); window.print(); }, 60); }, // same as the print dialog's link
   });
 }
 const openLink = (url) => window.open(url, '_blank', 'noopener');
