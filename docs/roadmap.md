@@ -34,4 +34,6 @@
 
 ## Later
 - [ ] More printers / label kinds beyond US Letter Avery sheets
+- [ ] Cloud: optional sign-in, workbooks stored online and synced across devices (local-first stays the default; works offline, syncs when back)
+- [ ] Sharing: private link to a workbook (view or edit), several people on one list
 - [ ] Native desktop app next to the PWA (Electron, or Tauri for ~10 MB): same code plus a small native layer (own title bar at full height, no Chrome buttons, file open/save, native updater; service worker off). Installers on GitHub releases. Signing: SignPath Foundation (free for open source, Windows) or Azure Trusted Signing (~$10/month); Mac needs Apple Developer ($99/yr). Only worth it when something needs it (e.g. printing without the dialog).
