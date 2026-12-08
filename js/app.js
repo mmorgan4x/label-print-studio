@@ -285,7 +285,7 @@ function openFind(replace) {
   inp.select();
 }
 function clearFind() { fq.value = ''; onQuery(); grid.focus(); }
-const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i}/${res.n}` : '0/0') : ''; };
+const showN = (res) => { fn.textContent = fq.value ? (res.n ? `${res.i}/${res.n}` : '0/0') : ''; searchBox.classList.toggle('no-res', !res.n); };
 let hlT = 0;
 function onQuery() {
   searchBox.classList.toggle('has-q', !!fq.value);

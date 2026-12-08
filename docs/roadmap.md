@@ -6,6 +6,8 @@
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
   - [ ] Bold icons as "B" glyphs instead of thick lines
+- Open questions from the transcript review:
+  - [ ] Reset menu items were asked to be red (2026-12-07); the Office restyle made all menu text neutral. Keep neutral or bring red back for Reset?
 - Watch: the sheet is clipped at 80% zoom below ~1440 px wide (auto split floor is 50%).
 
 ## Done
