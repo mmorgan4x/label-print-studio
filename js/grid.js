@@ -1,6 +1,6 @@
 // Spreadsheet-style grid with free-form columns: selection, editing, clipboard, fill, resize, find,
 // editable headers, and spare rows/columns that become real ones when you type in them.
-import { esc, parseDelimited, toTSV, isEmptyRow, normalizeZip } from './model.js';
+import { esc, parseDelimited, toTSV, isEmptyRow, normalizeZip, sortCompare } from './model.js';
 import { roleOf } from './fields.js';
 import { showMenu, toast } from './ui.js';
 import { blankRow, newCol } from './store.js';
@@ -9,7 +9,6 @@ import { blankRow, newCol } from './store.js';
 const ROW_H = 26, HEAD_H = 28, GUT_W = 28, RN_W = 46, RH_W = GUT_W + RN_W;
 const SPARE = 40, MIN_ROWS = 60, SPARE_COLS = 3, COL_W = 130, SPARE_W = 100;
 const GRID_FONT = '13px "Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 export const colLetter = (i) => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 
 export function createGrid(root, api) {
@@ -651,12 +650,7 @@ export function createGrid(root, api) {
       t.sort = { id, dir };
       const full = t.rows.filter((r) => !isEmptyRow(r));
       const empty = t.rows.filter((r) => isEmptyRow(r));
-      const v = (r) => String(r.cells[id] ?? '');
-      full.sort((a, b) => {
-        const x = v(a), y = v(b);
-        if (!x !== !y) return x ? -1 : 1; // blanks last either way
-        return dir * collator.compare(x, y);
-      });
+      full.sort(sortCompare(id, dir));
       t.rows = full.concat(empty);
     });
   }

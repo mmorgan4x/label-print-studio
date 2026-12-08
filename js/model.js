@@ -72,6 +72,31 @@ export const fontStack = (f) => FONTS[f] || (f ? `"${String(f).replace(/["\\]/g,
 const str = (v) => (v == null ? '' : String(v));
 // A row with no text in any cell.
 export const isEmptyRow = (r) => !Object.values(r.cells || {}).some((v) => str(v).trim());
+// Sorting is a one-time reorder; tab.sort only marks the header. These keep the order rule in one place.
+export const COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+export function sortCompare(id, dir) {
+  const v = (r) => String(r.cells[id] ?? '');
+  return (a, b) => {
+    const x = v(a), y = v(b);
+    if (!x !== !y) return x ? -1 : 1; // blanks last either way
+    return dir * COLLATOR.compare(x, y);
+  };
+}
+// True while the rows are still in the tab's sort order (filled rows first, in order; empty rows after).
+export function sortHolds(t) {
+  const s = t.sort;
+  if (!s) return true;
+  if (!t.cols.some((c) => c.id === s.id)) return false;
+  const cmp = sortCompare(s.id, s.dir);
+  let seenEmpty = false, prev = null;
+  for (const r of t.rows) {
+    if (isEmptyRow(r)) { seenEmpty = true; continue; }
+    if (seenEmpty) return false;
+    if (prev && cmp(prev, r) > 0) return false;
+    prev = r;
+  }
+  return true;
+}
 
 // One entry per printed label, in tab order: {tab, r, key, lines}. Contacts without an address are skipped.
 // out: label settings {template (sheet id), format (text template), copies, start, style}.

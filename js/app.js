@@ -1,5 +1,5 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
-import { TEMPLATES, CUSTOM, setCustomSheets, sheetThumb, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf, boldOf } from './model.js';
+import { TEMPLATES, CUSTOM, setCustomSheets, sheetThumb, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf, boldOf, sortHolds } from './model.js';
 import { hasAddress, resolveToken } from './fields.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
@@ -29,6 +29,8 @@ function mutate(fn, { key, rows, noTrim } = {}) {
   record(t, key);
   fn(t);
   if (!noTrim) trimRows(t);
+  // An edit, paste, insert or move that breaks the order drops the header's sorted mark (full redraw).
+  if (t.sort && !sortHolds(t)) { t.sort = null; rows = null; }
   afterChange(rows ? new Set(rows) : null);
 }
 function afterChange(changed) {
