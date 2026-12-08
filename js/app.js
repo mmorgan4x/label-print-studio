@@ -109,7 +109,7 @@ const preview = createPreview($('#preview'), {
   getZoom: () => state.docZoom,
   setZoom(z) { state.docZoom = z; save(); },
   onScale() { syncDocZoom(); },
-  onPage(n, of) { $('#pv-page').textContent = `Sheet ${n} of ${of}`; },
+  onPage(n, of) { $('#pv-page').textContent = `Page ${n} of ${of}`; },
 });
 
 function updateStatus() {
