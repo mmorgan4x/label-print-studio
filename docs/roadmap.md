@@ -18,6 +18,7 @@
 - [ ] Output toolbars redo (labels, email and phone toolbars)
 - [ ] More settings
 - [ ] App rename (the app is now contacts + outputs, not only labels)
+- [ ] PDF output with a library (e.g. jsPDF or pdf-lib): exact label positions in a file to print or share, no browser print-dialog scaling/margin issues
 
 ## Done
 - [x] Free-form worksheets, raw import (CSV/Excel), header paste and column matching
