@@ -847,14 +847,29 @@ function showSettings() {
     },
   });
 }
+// About, laid out like a browser's About page: app, version, and an update check that runs as soon as it opens.
 function showAbout() {
+  const updated = DATE ? ` · Updated ${new Date(`${DATE}T12:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}` : '';
+  const ext = '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
   openDialog({
-    title: 'About Label Print Studio',
-    body: `<p class="about-ver"><span>Version ${VERSION}${DATE ? ` · Updated ${new Date(`${DATE}T12:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}` : ''}${COMMIT ? ` · <a href="${REPO}/commit/${COMMIT}" target="_blank" rel="noopener">${COMMIT}</a>` : ''}</span><button type="button" class="btn sm about-check">Check for updates</button></p>
+    title: 'About',
+    body: `<div class="about-head"><img src="icons/icon-192.png" alt=""><div><div class="about-name">Label Print Studio</div>
+        <div class="muted small">Version ${esc(VERSION)}${updated}${COMMIT ? ` · <a href="${REPO}/commit/${COMMIT}" target="_blank" rel="noopener">${COMMIT}${ext}</a>` : ''}</div></div></div>
+      <div class="about-upd" data-s="checking"><span class="au-ico"></span><span class="au-t">Checking for updates…</span><button type="button" class="btn sm primary au-reload" hidden>Reload</button></div>
       <p>Print mailing labels, and make email and phone lists, from your contacts.</p>
       <p class="muted">Free and open source. Runs in your browser: your contacts stay on this computer and are never uploaded.</p>
-      <p><a href="${REPO}" target="_blank" rel="noopener">${REPO.replace('https://', '')}</a></p>`,
+      <p><a href="${REPO}" target="_blank" rel="noopener">View on GitHub${ext}</a></p>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
+    async onReady(dlg) {
+      const box = dlg.querySelector('.about-upd'), t = dlg.querySelector('.au-t'), reload = dlg.querySelector('.au-reload');
+      const set = (s, text) => { box.dataset.s = s; t.textContent = text; };
+      reload.addEventListener('click', () => location.reload());
+      if (VERSION === 'dev') { set('dev', 'Development copy (not versioned)'); return; }
+      const v = await serverVersion();
+      if (!v) set('error', 'Could not check for updates. Are you offline?');
+      else if (v === VERSION) set('ok', 'Label Print Studio is up to date');
+      else { set('new', `Version ${v} is ready`); reload.hidden = false; }
+    },
   });
 }
 
@@ -927,7 +942,6 @@ async function checkForUpdate(manual) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(false); });
 setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
-document.addEventListener('click', (e) => { if (e.target.closest('.about-check')) checkForUpdate(true); });
 
 // Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.
 if ('launchQueue' in window) {
