@@ -67,6 +67,7 @@ input[type="checkbox"]:checked::after, .cb.on::after {
 }
 .cb.mixed::after { content: ""; width: 7px; height: 1.75px; background: var(--on-accent); }
 .chk { display: inline-flex; align-items: center; gap: var(--sp-6); white-space: nowrap; cursor: pointer; user-select: none; }
+.chk:has(input:disabled) { opacity: .5; cursor: default; }
 .num { display: inline-flex; align-items: center; gap: var(--sp-6); white-space: nowrap; }
 .num input { width: 58px; }
 

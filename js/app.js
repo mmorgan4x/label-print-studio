@@ -127,6 +127,7 @@ function updateInfo() {
   $('#totals').textContent = `${L.labels.length} label${L.labels.length === 1 ? '' : 's'}` +
     `${state.allTabs && state.tabs.length > 1 ? ` (all worksheets)` : ''}${noAddr ? ` · ${noAddr} without address` : ''}`;
   $('#all-tabs').checked = state.allTabs;
+  $('#all-tabs').disabled = state.tabs.length < 2; // nothing to combine with one worksheet
   // Warning dot on Format when a tab in use lacks a field the template needs.
   const miss = missingFields(state.out.format, tabs);
   const dot = $('#btn-format .warn-dot');
