@@ -3,6 +3,8 @@ import { esc } from './model.js';
 import { icon } from './icons.js';
 
 let menuEl = null, subEl = null;
+// Menus opened from a modal dialog must live inside it (modal dialogs sit above everything else).
+const menuHost = () => document.querySelector('dialog[open]') || document.body;
 function closeSub() { if (subEl) { subEl.remove(); subEl = null; } }
 export function closeMenu() {
   closeSub();
@@ -101,7 +103,7 @@ export function showPalette(anchor, opts) {
   menuEl.className = 'menu pal-menu';
   menuEl.appendChild(buildPalette(opts));
   menuEl.addEventListener('mousedown', keepFocus);
-  document.body.appendChild(menuEl);
+  menuHost().appendChild(menuEl);
   const r = anchor.getBoundingClientRect();
   place(menuEl, r.left, r.bottom + 4);
 }
@@ -139,7 +141,7 @@ function buildMenu(items, isSub) {
           subEl.className = 'menu pal-menu';
           subEl.appendChild(buildPalette(it.palette));
           subEl.addEventListener('mousedown', keepFocus);
-          document.body.appendChild(subEl);
+          menuHost().appendChild(subEl);
         } else subEl = buildMenu(it.submenu, true);
         subEl.dataset.for = it.label;
         const br = b.getBoundingClientRect(), mr = m.getBoundingClientRect(), w = subEl.getBoundingClientRect().width;
@@ -157,7 +159,7 @@ function buildMenu(items, isSub) {
   });
   // Keep focus where it was (the grid), so clipboard commands still target it.
   m.addEventListener('mousedown', (e) => e.preventDefault());
-  document.body.appendChild(m);
+  menuHost().appendChild(m);
   return m;
 }
 document.addEventListener('mousedown', (e) => { if (menuEl && !menuEl.contains(e.target) && !subEl?.contains(e.target)) closeMenu(); }, true);
@@ -327,6 +329,56 @@ function noAutofill(el) {
 }
 const tagFields = (root) => root.querySelectorAll?.('input:not([type="checkbox"]):not([type="range"]):not([type="file"]), textarea').forEach(noAutofill);
 tagFields(document);
+
+// Every <select> gets the app's own dropdown: a button showing the choice and a menu like the others.
+// The native select stays (hidden) as the source of truth, so existing code keeps using .value and 'change'.
+const selDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+function enhanceSelect(sel) {
+  if (sel.dataset.enhanced) return;
+  sel.dataset.enhanced = '1';
+  sel.classList.add('sel-native');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'sel-btn';
+  btn.setAttribute('aria-haspopup', 'menu');
+  if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+  btn.innerHTML = '<span class="sel-v"></span><svg class="p-caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+  sel.after(btn);
+  const update = () => {
+    btn.querySelector('.sel-v').textContent = sel.selectedOptions[0]?.textContent ?? '';
+    btn.disabled = sel.disabled;
+  };
+  const choose = (v) => {
+    if (v === sel.value) return;
+    selDesc.set.call(sel, v);
+    update();
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  // Code that sets .value directly still updates the button.
+  Object.defineProperty(sel, 'value', { configurable: true, get() { return selDesc.get.call(this); }, set(v) { selDesc.set.call(this, v); update(); } });
+  new MutationObserver(update).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  btn.addEventListener('click', () => {
+    const r = btn.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, [...sel.options].map((o) => ({ icon: o.value === sel.value ? 'check' : 'none', label: o.textContent, disabled: o.disabled, run: () => choose(o.value) })));
+    if (menuEl) menuEl.style.minWidth = `${r.width}px`;
+  });
+  btn.addEventListener('keydown', (e) => {
+    const opts = [...sel.options].filter((o) => !o.disabled);
+    const i = opts.findIndex((o) => o.value === sel.value);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = opts[Math.min(opts.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (n) choose(n.value);
+    }
+  });
+  update();
+}
+const enhanceSelects = (root) => root.querySelectorAll?.('select').forEach(enhanceSelect);
+enhanceSelects(document);
 new MutationObserver((muts) => {
-  for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('input, textarea')) noAutofill(n); else tagFields(n); }
+  for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) {
+    if (n.matches('input, textarea')) noAutofill(n); else tagFields(n);
+    if (n.matches('select')) enhanceSelect(n); else enhanceSelects(n);
+  }
 }).observe(document.documentElement, { childList: true, subtree: true });

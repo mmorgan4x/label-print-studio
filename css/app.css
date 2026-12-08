@@ -43,6 +43,15 @@ body {
   background: var(--bg); color: var(--text);
 }
 button, input, select { font: inherit; color: inherit; }
+/* app dropdowns (see enhanceSelect in ui.js) */
+select.sel-native { display: none !important; }
+.sel-btn { display: inline-flex; align-items: center; justify-content: space-between; gap: var(--sp-8); min-width: 120px; max-width: 100%; height: 28px; padding: 0 var(--sp-6) 0 var(--sp-8);
+  border: 1px solid var(--border); background: var(--input-bg); cursor: pointer; text-align: left; }
+.sel-btn:hover:not(:disabled) { border-color: var(--muted); }
+.sel-btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sel-btn:disabled { opacity: .5; cursor: default; }
+.sel-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-btn .p-caret { width: 14px; height: 14px; color: var(--muted); flex: none; }
 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: butt; stroke-linejoin: miter; flex: none; }
 .muted { color: var(--muted); }
 svg.ext { width: 13px; height: 13px; opacity: .6; margin-left: var(--sp-2); }
@@ -111,7 +120,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .nstep .st button:first-child svg { transform: translateY(2px); }
 .nstep .st button:last-child svg { transform: translateY(-2px); }
 .num .nstep input { width: 64px; }
-.cs-f .nstep { width: 100%; }
+.cs-f .nstep, .cs-f .sel-btn { width: 100%; }
 
 /* text color: an "A" with a color bar; the native color picker opens on click */
 .g-c.filled { color: #202124; }
@@ -127,7 +136,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .pal .menu-item .pal-sw { width: 16px; height: 16px; }
 .pal-none { justify-content: center; margin: var(--sp-4) var(--sp-8) 0; width: calc(100% - var(--sp-16)); }
 .pal-none .pal-sw { width: 14px; height: 14px; }
-.pal-none.cur { border-color: var(--text); }
+.pal-none.cur { border-color: color-mix(in srgb, var(--text) 35%, var(--border)); background: var(--hover); }
 .pal-sw.none { background: linear-gradient(to top right, transparent 46%, var(--danger) 46%, var(--danger) 54%, transparent 54%), var(--panel); }
 .pal-tabs { display: flex; border-bottom: 1px solid var(--line); margin: 0 var(--sp-4) var(--sp-4); }
 .pal-tabs button { flex: 1; height: 28px; border: none; background: none; color: var(--muted); cursor: pointer; position: relative; }
