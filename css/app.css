@@ -124,6 +124,19 @@ input[type="checkbox"]:checked::after, .cb.on::after {
 /* search centered on the window, like Excel's title bar */
 .top { position: relative; z-index: 30; }
 .top .search, .top .search:focus-within { position: absolute; left: 50%; transform: translateX(-50%); width: 360px; }
+/* Installed app with the title bar hidden (D26): the top bar becomes the title bar, like Excel.
+   It sits between the system buttons; empty space drags the window. */
+@media (display-mode: window-controls-overlay) {
+  .top {
+    height: env(titlebar-area-height, 50px);
+    padding-left: calc(env(titlebar-area-x, 0px) + var(--sp-8));
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+    app-region: drag; -webkit-app-region: drag;
+  }
+  .top button, .top input, .top .search, .top #file-name { app-region: no-drag; -webkit-app-region: no-drag; }
+  .brand { font-size: var(--fs-md); margin-right: var(--sp-4); }
+  .brand svg { width: 18px; height: 18px; }
+}
 /* number inputs: always-visible steppers */
 input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

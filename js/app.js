@@ -733,7 +733,12 @@ document.addEventListener('drop', (e) => {
 
 // ---------- theme (system, light or dark; see Settings) ----------
 const mq = matchMedia('(prefers-color-scheme: dark)');
-const applyTheme = () => { document.documentElement.dataset.theme = state.theme === 'light' || state.theme === 'dark' ? state.theme : mq.matches ? 'dark' : 'light'; };
+const applyTheme = () => {
+  document.documentElement.dataset.theme = state.theme === 'light' || state.theme === 'dark' ? state.theme : mq.matches ? 'dark' : 'light';
+  // The installed app's title bar takes this color: follow the chosen theme, not only the system one.
+  const panel = getComputedStyle(document.documentElement).getPropertyValue('--panel').trim();
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = panel; });
+};
 mq.addEventListener('change', applyTheme);
 
 // ---------- zoom ----------
@@ -949,6 +954,17 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('offline', () => toast('You’re offline. Everything still works; changes are saved on this computer.', { ms: 6000 }));
 window.addEventListener('online', () => toast('Back online', { ms: 2500 }));
 setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
+
+// Installed app: taskbar jump list (manifest "shortcuts") opens ./?do=<action>.
+{
+  const act = new URLSearchParams(location.search).get('do');
+  if (act) {
+    history.replaceState(null, '', location.pathname);
+    if (act === 'new') { const t = addTab(nextListName()); switchTab(t.id); }
+    else if (act === 'print') { outputs.show('labels'); setTimeout(() => doPrint(false), 300); }
+    else if (act === 'email' || act === 'phone') outputs.show(act);
+  }
+}
 
 // Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.
 if ('launchQueue' in window) {

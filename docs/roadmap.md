@@ -1,11 +1,12 @@
 # Roadmap
 
 ## Now (resume here)
-- Last done (2026-12-08): versioned cache (D25) live at 0.0.7-beta, measured (docs/notes.md "Load times"); versions 0.0.x-beta until the user says 1.0.0 (D24).
+- Last done (2026-12-08): installed app title bar (window controls overlay) and taskbar jump list (D26); before that the versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
 - Offered, waiting for a yes:
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
   - [ ] Bold icons as "B" glyphs instead of thick lines
+  - [ ] Installed app: reuse the open window when a file is opened (`launch_handler`), share target, warn on close with unsaved file changes
 - Open questions from the transcript review:
   - [ ] Reset menu items were asked to be red (2026-12-07); the Office restyle made all menu text neutral. Keep neutral or bring red back for Reset?
 - Watch: the sheet is clipped at 80% zoom below ~1440 px wide (auto split floor is 50%).
