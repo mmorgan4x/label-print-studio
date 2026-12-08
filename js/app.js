@@ -865,7 +865,8 @@ function showAbout() {
       const set = (s, text) => { box.dataset.s = s; t.textContent = text; };
       reload.addEventListener('click', () => location.reload());
       if (VERSION === 'dev') { set('dev', 'Development copy (not versioned)'); return; }
-      const v = await serverVersion();
+      // Keep the spinner up at least 800 ms so a fast check still reads as "checked".
+      const [v] = await Promise.all([serverVersion(), new Promise((r) => setTimeout(r, 800))]);
       if (!v) set('error', 'Could not check for updates. Are you offline?');
       else if (v === VERSION) set('ok', 'Label Print Studio is up to date');
       else { set('new', `Version ${v} is ready`); reload.hidden = false; }
