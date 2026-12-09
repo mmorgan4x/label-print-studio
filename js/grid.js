@@ -164,16 +164,16 @@ export function createGrid(root, api) {
       const dpr = devicePixelRatio || 1;
       Object.assign(map.style, { display: 'block', left: `${wrap.offsetLeft + wrap.clientWidth}px`, top: `${wrap.offsetTop}px`, width: `${sbw}px`, height: `${H}px` });
       map.width = Math.round(sbw * dpr); map.height = Math.round(H * dpr);
-      const g = map.getContext('2d');
-      g.scale(dpr, dpr);
+      const g = map.getContext('2d'); // drawn in device pixels, snapped, so the 1px gap stays crisp at 125% / 150% scaling
       // The track runs between the arrow buttons (as tall as the scrollbar is wide), like the thumb.
       const arrow = sbw, track = H - 2 * arrow;
       const k = track / (wrap.scrollHeight / z); // content px (unzoomed) -> map px
       g.fillStyle = getComputedStyle(map).getPropertyValue('--map-sel');
-      // Selection: a 2px lane on the scrollbar's left side, 1px in from its edge.
+      // Selection: a 2px lane on the scrollbar's left edge, leaving a gap before the thumb (which starts ~3-4px in).
       if (!wrap.classList.contains('nosel')) for (const sr of sel.ranges) {
         const n = norm(sr);
-        g.fillRect(1, arrow + Math.floor((HEAD_H + n.r1 * ROW_H) * k), 2, Math.max(2, Math.round((n.r2 - n.r1 + 1) * ROW_H * k)));
+        const y = Math.round((arrow + (HEAD_H + n.r1 * ROW_H) * k) * dpr);
+        g.fillRect(0, y, Math.round(2 * dpr), Math.max(Math.round(2 * dpr), Math.round((n.r2 - n.r1 + 1) * ROW_H * k * dpr)));
       }
     });
   }
