@@ -139,7 +139,7 @@ export function createPreview(root, api) {
     }
   }
   let dupRel = null; // keys of the selected row's direct matches: their marks turn blue
-  function setDupRel(keys) { dupRel = keys; markDupes(); }
+  function setDupRel(keys) { dupRel = keys; root.classList.toggle('has-rel', !!keys); markDupes(); }
 
   // "Sheet N of M" for the sheet nearest the middle of the view.
   let pageRaf = 0;

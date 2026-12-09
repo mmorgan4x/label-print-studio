@@ -1073,7 +1073,7 @@ export function createGrid(root, api) {
     },
     setZoom, zoom: () => z,
     render, refresh, markDupes, selectedRows,
-    setDupRel(keys) { dupRel = keys; markDupes(); }, fitAll, findNext, replaceOne, replaceAll,
+    setDupRel(keys) { dupRel = keys; wrap.classList.toggle('has-rel', !!keys); markDupes(); }, fitAll, findNext, replaceOne, replaceAll,
     insertRows, deleteRows, setPrint, sortBy: (dir) => sortBy(last().ac, dir),
     commitEdit: () => endEdit(true, false),
     focus: () => wrap.focus({ preventScroll: true }),

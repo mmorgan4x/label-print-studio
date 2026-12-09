@@ -30,6 +30,15 @@ function dupes() {
   return dupMemo;
 }
 
+// TEMP: duplicate-match style picker in the header (remove once one is picked).
+{
+  const pick = document.getElementById('dup-style');
+  const v = localStorage.getItem('lps-dupstyle') || 'blue';
+  document.documentElement.dataset.dupstyle = v;
+  pick.value = v;
+  pick.addEventListener('change', () => { document.documentElement.dataset.dupstyle = pick.value; localStorage.setItem('lps-dupstyle', pick.value); });
+}
+
 // Selected rows that are one flagged row plus (some of) its direct matches: that row's match set, else null.
 function dupRelOf(set) {
   const d = dupes();
