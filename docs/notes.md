@@ -34,7 +34,7 @@
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
 - Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).
 - Regression: `t40.mjs` (17 checks: import, edit, columns, undo, save/reopen workbook, labels).
-- Selection: `u_selection.mjs` (plain Node, random selections checked cell by cell against `js/selection.js`) and `t_selsnap.mjs out.json` (105 mouse/key selection cases; `t_fillup.mjs` for the fill handle in all four directions; records overlay, header colors, corner, status, labels, scroll map, data; diff two runs with `snapdiff.mjs` before/after touching selection code).
+- Selection: `u_selection.mjs` (plain Node, random selections checked cell by cell against `js/selection.js`) and `t_selsnap.mjs out.json` (105 mouse/key selection cases; `t_fillup.mjs` for the fill handle in all four directions; `t_edge.mjs` for scrolling while a drag is held past an edge; records overlay, header colors, corner, status, labels, scroll map, data; diff two runs with `snapdiff.mjs` before/after touching selection code).
 - Syntax check: copy the file to `chk.mjs` and run `node --check`.
 - Clean up: stop processes whose command line matches `lps-profile|http\.server 876`.
 - Deploy wait: Pages deploys from the Deploy workflow (not the branch). `id=$(gh run list -w Deploy -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --exit-status`.

@@ -811,13 +811,26 @@ export function createGrid(root, api) {
     while (c < lastC() && px >= colX(c + 1)) c++;
     return { r, c };
   }
-  function autoScroll(e) {
+  // Dragging past an edge keeps scrolling while the button is held, without moving the mouse (Excel); the further
+  // past the edge, the faster. edgeTick scrolls and re-applies the drag at the last pointer position.
+  let edgeTimer = null, lastEv = null;
+  function edgeSpeed(x, y) {
     const rc = wrap.getBoundingClientRect();
-    if (e.clientY > rc.bottom - 8) wrap.scrollTop += 24;
-    else if (e.clientY < rc.top + HEAD_H * z) wrap.scrollTop -= 24;
-    if (e.clientX > rc.right - 8) wrap.scrollLeft += 24;
-    else if (e.clientX < rc.left + RH_W * z) wrap.scrollLeft -= 24;
+    const sp = (d) => Math.round(Math.min(120, 10 + d));
+    const top = rc.top + HEAD_H * z, left = rc.left + RH_W * z;
+    const dy = y > rc.bottom - 8 ? sp(y - rc.bottom + 8) : y < top ? -sp(top - y) : 0;
+    const dx = x > rc.right - 8 ? sp(x - rc.right + 8) : x < left ? -sp(left - x) : 0;
+    // Row-header drags only scroll up/down, column-header drags only sideways (Excel).
+    return [drag?.kind === 'row' ? 0 : dx, drag?.kind === 'col' ? 0 : dy];
   }
+  function edgeTick() {
+    const [dx, dy] = drag && lastEv ? edgeSpeed(lastEv.clientX, lastEv.clientY) : [0, 0];
+    if (!dx && !dy) { stopEdge(); return; }
+    wrap.scrollTop += dy;
+    wrap.scrollLeft += dx;
+    dragTo(lastEv);
+  }
+  function stopEdge() { clearInterval(edgeTimer); edgeTimer = null; }
   function startRange(r, c, e, mode) {
     if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; if (mode === 'cell') { L.wr = false; L.wc = false; } }
     else if (e.ctrlKey || e.metaKey) {
@@ -916,7 +929,11 @@ export function createGrid(root, api) {
       drawGuide(drag.c);
       return;
     }
-    autoScroll(e);
+    lastEv = { clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, metaKey: e.metaKey };
+    if (!edgeTimer && edgeSpeed(e.clientX, e.clientY).some(Boolean)) { edgeTimer = setInterval(edgeTick, 40); edgeTick(); }
+    dragTo(e);
+  });
+  function dragTo(e) {
     const { r, c } = cellAt(e.clientX, e.clientY);
     const L = last();
     if (drag.kind === 'cell') { L.fr = r; L.fc = c; }
@@ -942,8 +959,9 @@ export function createGrid(root, api) {
       return;
     }
     drawSel();
-  });
+  }
   document.addEventListener('mouseup', () => {
+    stopEdge();
     if (!drag) return;
     const d = drag;
     drag = null;
