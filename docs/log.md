@@ -77,3 +77,4 @@
 - 2026-12-09: TEMP header picker "Dupe style" to compare how the selected row's matches stand out: blue, fade others, grow, tint row, hollow others, pulse (remove once one is picked).
 - 2026-12-09: TEMP picker: 9 more match styles (edge bar, row outline, group number, orange row number, count in triangle, gutter bracket, hide others, focus/dim, tint whole row).
 - 2026-12-09: TEMP picker: Square and Square with count.
+- 2026-12-09: select-all corner like Excel: light grey, darker grey on hover/press, blue when everything is selected.

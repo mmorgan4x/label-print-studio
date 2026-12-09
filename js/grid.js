@@ -238,6 +238,7 @@ export function createGrid(root, api) {
     if (wrap.classList.contains('nosel')) return;
     if (editing) endEdit(true, false);
     wrap.classList.add('nosel');
+    head.querySelector('.g-corner')?.classList.remove('all');
     for (const el of prevHl) el.classList.remove('hl', 'hlf');
     api.onSelect(new Set());
     drawMap();
@@ -283,6 +284,15 @@ export function createGrid(root, api) {
           if (c < nc && covered(0, nr - 1, ns.filter((x) => c >= x.c1 && c <= x.c2).map((x) => [x.r1, x.r2]))) full.add(el);
         }
       }
+    }
+    // Select-all corner turns blue when every row and column header is fully selected.
+    const corner = head.querySelector('.g-corner');
+    if (corner) {
+      const nr2 = rows().length, nc2 = NC();
+      let all = nr2 > 0 && nc2 > 0;
+      for (let r = 0; all && r < nr2; r++) all = full.has(body.children[r]?.children[1]);
+      for (let c = 0; all && c < nc2; c++) all = full.has(head.children[c + 2]);
+      corner.classList.toggle('all', all);
     }
     const L = last();
     // Active-cell box only for a single-cell selection; ranges just show their shading and border.
