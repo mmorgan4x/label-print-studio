@@ -166,34 +166,23 @@ function findInTab(tab, format, res) {
   }
 }
 
-// Tooltips: one phrase for all of a row's matches.
-//   "2 duplicates (rows 1, 2)"            every match is exact
-//   "possible duplicate, moved? (row 1)"  every match is the same name at another address
-//   "2 possible duplicates? (rows 3, 4)"  anything else (same address, or a mix of kinds)
-// who(ref) names a match: a row number (grid) or the contact's name (labels); whoMoved for the moved-only phrase.
-function tip(d, who, whoMoved = who) {
-  const all = [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
-  const n = all.length, s = n === 1 ? '' : 's', num = n > 1 ? `${n} ` : '';
-  const moved = d.name.length === n;
-  const names = all.map(moved ? whoMoved : who).join(', '); // all of them, however many
-  const out = d.exact.length === n ? `${num}duplicate${s}` : moved ? `${num}possible duplicate${s}, moved?` : `${num}possible duplicate${s}?`;
-  return `${out.charAt(0).toUpperCase()}${out.slice(1)} (${names})`;
-}
-// Grid row numbers: "rows 3, 4".
-export function rowTip(d) {
-  const t = tip(d, (x) => String(x.r + 1));
-  return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+)\)/g, '(rows $1)');
-}
-// Labels: no row numbers. One match: "Possible duplicate of A?"; several: "4 possible duplicates: A, B and C" (a repeated
-// name is listed once); moved: "Possible duplicate, moved to X?" / "2 possible duplicates, moved to X or Y?".
+// Tooltips, same words on labels and in the grid (the grid adds the row numbers at the end):
+//   one match: "Duplicate of A" / "Possible duplicate of A?"; several: "4 possible duplicates: A, B and C" (a repeated
+//   name is listed once); all moved: "Possible duplicate, moved to X?" / "2 possible duplicates, moved to X or Y?".
 export function labelTip(d) {
   const who = (x) => fieldValue(x.tab, x.tab.rows[x.r], 'Name') || `row ${x.r + 1}`;
   const where = (x) => { const id = colOfRole(x.tab, 'street'); return (id && str(x.tab.rows[x.r].cells[id])) || who(x); };
-  const all = [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
+  const all = matches(d);
   const n = all.length;
   const join = (f, word) => { const u = [...new Set(all.map(f))]; return u.length > 1 ? `${u.slice(0, -1).join(', ')} ${word} ${u.at(-1)}` : u[0]; };
   const exact = d.exact.length === n;
   if (d.name.length === n) return `${n > 1 ? `${n} possible duplicates` : 'Possible duplicate'}, moved to ${join(where, 'or')}?`;
   if (n === 1) return `${exact ? 'Duplicate' : 'Possible duplicate'} of ${join(who, 'and')}${exact ? '' : '?'}`;
   return `${n} ${exact ? 'duplicates' : 'possible duplicates'}: ${join(who, 'and')}`;
+}
+const matches = (d) => [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
+// Grid row numbers: the label words plus "(row 2)" / "(rows 5, 6, 102)".
+export function rowTip(d) {
+  const rs = matches(d).map((x) => x.r + 1);
+  return `${labelTip(d)} (${rs.length > 1 ? 'rows' : 'row'} ${rs.join(', ')})`;
 }
