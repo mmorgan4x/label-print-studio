@@ -92,3 +92,4 @@
 - 2026-12-09: fill handle also drags up and left (Excel): fills the way the pointer is furthest past the selection, repeating the source backwards.
 - 2026-12-09: dragging past the grid's edge keeps scrolling while the button is held (no jiggling), faster further out; row-header drags scroll only vertically, column-header drags only sideways.
 - 2026-12-09: default label font Calibri (was Arial; falls back to Carlito, then Arial).
+- 2026-12-09: About: version links to its commit (plain until hovered); commit link and check-again button removed.
