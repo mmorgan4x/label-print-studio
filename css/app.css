@@ -420,6 +420,13 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .sheetbar { position: relative; z-index: 1; display: flex; align-items: stretch; height: 36px; flex: none; } /* transparent over the pane grey; sits above the grid card so the active tab can cover the card's top border */
 .sheetbar #tabs { flex: 1; min-width: 0; height: auto; padding: 0 var(--sp-8); scrollbar-width: none; }
 .sheetbar #tabs::-webkit-scrollbar { display: none; }
+/* Show (filter) button: right end of the worksheet tab strip, like Source on the outputs side */
+.show-btn { align-self: center; margin: 0 var(--sp-8) 0 var(--sp-4); color: var(--muted); }
+.show-btn svg { width: 16px; height: 16px; }
+.show-btn b { font-weight: 400; color: var(--text); }
+.show-btn .caret { width: 14px; height: 14px; }
+.show-btn.on, .show-btn.on b { color: var(--accent); }
+#main.tag-left .show-btn { display: none; }
 #tabs .tab { justify-content: space-between; min-width: 100px; max-width: 220px; padding: 0 var(--sp-4) 0 var(--sp-12); }
 #tabs .tab + .tab::before, #tabs .tab + .tab-add::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 1px; background: var(--sep); }
 #tabs .tab.active::before, #tabs .tab.active + .tab::before, #tabs .tab:hover::before, #tabs .tab:hover + .tab::before,
@@ -589,6 +596,9 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .g-c.num { text-align: right; }
 .g-c .ph { color: var(--muted); opacity: .55; }
 .g-row.off .g-c:not(.cbx) { color: var(--text-off); }
+/* filtered: row numbers blue (Excel), filler rows below the matches are inert */
+.filtered .g-rh { color: var(--accent); }
+.g-row.fill .g-c, .g-row.fill .g-rh { cursor: default; }
 .g-c.cbx { display: grid; place-items: center; padding: 0; }
 .g-ovl { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .grid-wrap.nosel .g-ovl { display: none; }
@@ -673,6 +683,11 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .btn.danger { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--on-danger); }
 .btn.danger:hover { filter: brightness(1.08); background: var(--danger-solid); }
 .menu-item kbd { margin-left: var(--sp-24); font-family: inherit; font-size: var(--fs-sm); color: var(--muted); }
+.menu-item .mi-alt { display: grid; place-items: center; width: 24px; height: 24px; margin: calc(var(--sp-4) * -1) calc(var(--sp-6) * -1) calc(var(--sp-4) * -1) 0; border-radius: var(--r-xs); color: var(--muted); }
+.menu-item .mi-alt svg { width: 16px; height: 16px; }
+.menu-item .mi-alt:hover { background: var(--head-sel); color: var(--text); }
+.menu-item .mi-alt.off { visibility: hidden; }
+.menu-item:has(.mi-alt) kbd { margin-left: var(--sp-24); min-width: 3ch; text-align: right; }
 .menu-sep { height: 1px; margin: var(--sp-4) var(--sp-6); background: var(--border); }
 
 /* ---------- toasts ---------- */

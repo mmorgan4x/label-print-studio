@@ -60,17 +60,35 @@ export function createGrid(root, api) {
   }, { passive: false });
 
   const tab = () => api.tab();
-  const rows = () => tab().rows;
+  const all = () => tab().rows;
+  // Filter (Show menu): the grid works in view rows; vmap maps them to data rows. The rows shown are kept as
+  // objects, so a row you fix stays in view until the filter is picked again (Excel's Reapply).
+  let filt = null, keep = null, vmap = null, vrows = null, inv = null;
+  const rows = () => vrows || all();
+  const D = (r) => (vmap ? vmap[r] : r); // view row -> data row
+  const V = (d) => (vmap ? inv.get(d) : d); // data row -> view row (undefined when hidden)
+  function syncView(rerun) {
+    if (!filt) { keep = vmap = vrows = inv = null; return; }
+    const a = all();
+    if (rerun || !keep) keep = new Set(a.filter((row, i) => !isEmptyRow(row) && filt(row, i)));
+    vmap = []; vrows = [];
+    a.forEach((row, i) => { if (keep.has(row)) { vmap.push(i); vrows.push(row); } });
+    // Rows replaced as objects (undo/redo, open): pick them again by the filter.
+    if (!rerun && vrows.length < keep.size && a.some((row, i) => !isEmptyRow(row) && !keep.has(row) && filt(row, i))) { syncView(true); return; }
+    inv = new Map(vmap.map((d, v) => [d, v]));
+  }
   const cols = () => tab().cols;
   const NC = () => cols().length;
   let spareCols = SPARE_COLS;
   const DC = () => NC() + spareCols; // displayed columns, including spare ones
   const lastC = () => DC() - 1;
+  // Filtered: blank filler rows below the matches, not selectable (no spare rows to type in).
   const nDisplay = () => Math.max(MIN_ROWS, rows().length + SPARE);
+  const lastR = () => (vmap ? Math.max(0, vmap.length - 1) : nDisplay() - 1);
   const width = (c) => (c < NC() ? tab().colWidths[cols()[c].id] || COL_W : SPARE_W);
   const colX = (c) => { let x = RH_W; for (let i = 0; i < c; i++) x += width(i); return x; };
   const totalW = () => colX(DC());
-  const clampR = (r) => Math.max(0, Math.min(nDisplay() - 1, r));
+  const clampR = (r) => Math.max(0, Math.min(lastR(), r));
   const clampC = (c) => Math.max(0, Math.min(lastC(), c));
   const last = () => sel.ranges[sel.ranges.length - 1];
 
@@ -93,7 +111,8 @@ export function createGrid(root, api) {
     const row = rows()[r];
     const off = row && row.print === false && !isEmptyRow(row);
     const gut = row && !isEmptyRow(row) ? `<span class="cb${row.print !== false ? ' on' : ''}" title="Include this contact"></span>` : '';
-    let h = `<div class="g-row${off ? ' off' : ''}" data-r="${r}"><div class="g-gut">${gut}</div><div class="g-rh">${r + 1}</div>`;
+    const num = vmap ? (r < vmap.length ? vmap[r] + 1 : '') : r + 1;
+    let h = `<div class="g-row${off ? ' off' : ''}${vmap && r >= vmap.length ? ' fill' : ''}" data-r="${r}"><div class="g-gut">${gut}</div><div class="g-rh">${num}</div>`;
     const cs = cols();
     for (let c = 0; c < DC(); c++) {
       const v = row && cs[c] ? row.cells[cs[c].id] : '';
@@ -134,6 +153,8 @@ export function createGrid(root, api) {
   const neededSpare = () => Math.max(SPARE_COLS, Math.ceil((wrap.clientWidth / z - colX(NC())) / SPARE_W) + 1);
   new ResizeObserver(() => { if (neededSpare() > spareCols) render(); }).observe(wrap);
   function render() {
+    syncView();
+    wrap.classList.toggle('filtered', !!vmap);
     spareCols = neededSpare();
     setWidthVars();
     head.innerHTML = headHTML();
@@ -185,21 +206,22 @@ export function createGrid(root, api) {
     const t = tab();
     for (const el of body.children) {
       const r = +el.dataset.r, rh = el.children[1];
-      const info = r < rows().length ? d?.get(`${t.id}:${r}`) : null;
+      const info = r < rows().length ? d?.get(`${t.id}:${D(r)}`) : null;
       const tip = info ? api.dupTip(info) : '';
-      rh.classList.toggle('rel', !!(tip && dupRel?.has(`${t.id}:${r}`)));
+      rh.classList.toggle('rel', !!(tip && dupRel?.has(`${t.id}:${D(r)}`)));
       if ((rh.title || '') !== tip) {
         rh.classList.toggle('dup', !!tip);
-        rh.innerHTML = tip ? `<span class="dup-t"></span>${r + 1}` : `${r + 1}`;
+        const num = r < rows().length || !vmap ? D(r) + 1 : '';
+        rh.innerHTML = tip ? `<span class="dup-t"></span>${num}` : `${num}`;
         if (tip) rh.title = tip; else rh.removeAttribute('title');
       }
     }
     drawMap();
   }
-  // Row r and its direct matches in this worksheet.
+  // Row r (view) and its direct matches in this worksheet, as data rows.
   function dupRows(r) {
-    const info = api.dupes?.()?.get(`${tab().id}:${r}`);
-    return info ? [r, ...[...info.exact, ...info.addr, ...info.name].filter((x) => x.tab === tab()).map((x) => x.r)] : [];
+    const info = api.dupes?.()?.get(`${tab().id}:${D(r)}`);
+    return info ? [D(r), ...[...info.exact, ...info.addr, ...info.name].filter((x) => x.tab === tab()).map((x) => x.r)] : [];
   }
   // Header checkbox: checked if every contact is included, dash if some are.
   function syncAllBox() {
@@ -212,8 +234,12 @@ export function createGrid(root, api) {
     box.classList.toggle('off', !rs.length); // no contacts: an empty, disabled box
   }
   function refresh(changed) {
-    if (!changed || nDisplay() !== shownRows || DC() !== shownCols) { render(); return; }
-    for (const r of changed) {
+    const was = vmap?.length;
+    syncView();
+    if (!changed || nDisplay() !== shownRows || DC() !== shownCols || vmap?.length !== was) { render(); return; }
+    for (const d of changed) {
+      const r = V(d);
+      if (r == null) continue;
       const el = body.children[r];
       if (el) el.outerHTML = rowHTML(r);
     }
@@ -349,7 +375,8 @@ export function createGrid(root, api) {
     return true;
   }
 
-  function selectedRows() {
+  // Selected rows in view rows (selView) or data rows (selectedRows, for the app).
+  function selView() {
     const set = new Set(), n = rows().length;
     for (const g of sel.ranges) {
       const { r1, r2 } = norm(g);
@@ -357,6 +384,7 @@ export function createGrid(root, api) {
     }
     return set;
   }
+  const selectedRows = () => (vmap ? new Set([...selView()].map(D)) : selView());
 
   // Scrolls row r to the middle of the grid if it isn't fully visible.
   function centerRow(r) {
@@ -384,19 +412,21 @@ export function createGrid(root, api) {
     const ok = [];
     for (const ch of changes) {
       let v = String(ch.v ?? '').replace(/[\t\r\n]+/g, ' ');
+      if (vmap && ch.r >= n0) continue; // filtered: no spare rows
       if ((ch.r >= n0 || ch.c >= nc0) && v.trim() === '') continue; // nothing to write in a spare cell
       if (paste && ch.c < nc0 && roleOf(cols()[ch.c].name) === 'zip') v = normalizeZip(v);
       ok.push({ r: ch.r, c: ch.c, v });
     }
     if (!ok.length) return;
-    const touched = new Set(ok.map((x) => x.r));
+    for (const x of ok) x.d = D(x.r);
+    const touched = new Set(ok.map((x) => x.d));
     const grew = ok.some((x) => x.c >= nc0);
     api.mutate((t) => {
       const maxC = Math.max(...ok.map((x) => x.c));
       while (t.cols.length <= maxC) t.cols.push(newCol(`Column ${colLetter(t.cols.length)}`));
       const maxR = Math.max(...touched);
       while (t.rows.length <= maxR) t.rows.push(blankRow());
-      for (const x of ok) t.rows[x.r].cells[t.cols[x.c].id] = x.v;
+      for (const x of ok) t.rows[x.d].cells[t.cols[x.c].id] = x.v;
     }, { key, rows: grew ? null : touched });
   }
 
@@ -410,14 +440,14 @@ export function createGrid(root, api) {
 
   function clearSel() {
     const ch = [];
-    forEachSelCell((r, c) => { if (c < NC()) ch.push({ r, c, v: '' }); });
+    forEachSelCell((r, c) => { if (c < NC()) ch.push({ r: D(r), c, v: '' }); });
     api.mutate((t) => { for (const x of ch) if (t.rows[x.r]) delete t.rows[x.r].cells[t.cols[x.c].id]; }, { rows: new Set(ch.map((x) => x.r)) });
   }
 
   // Cell background for the selection (null clears it). Stored per row: row.fill = { colId: '#hex' }.
   function setFill(color) {
     const ch = [];
-    forEachSelCell((r, c) => { if (c < NC()) ch.push({ r, c }); });
+    forEachSelCell((r, c) => { if (c < NC()) ch.push({ r: D(r), c }); });
     if (!ch.length) return;
     api.mutate((t) => {
       for (const { r, c } of ch) {
@@ -439,8 +469,9 @@ export function createGrid(root, api) {
   function togglePrint(r) {
     setPrint([r], rows()[r]?.print === false);
   }
-  function setPrint(rs, on) {
-    rs = rs.filter((r) => rows()[r] && !isEmptyRow(rows()[r]));
+  function setPrint(rs, on, data) {
+    if (!data) rs = rs.map(D);
+    rs = rs.filter((r) => all()[r] && !isEmptyRow(all()[r]));
     if (!rs.length) return;
     api.mutate((t) => { for (const r of rs) t.rows[r].print = on; }, { rows: rs });
   }
@@ -685,7 +716,7 @@ export function createGrid(root, api) {
     const m = parseDelimited(txt.replace(/\r?\n$/, ''), '\t');
     if (!m.length) return;
     const { r1, r2, c1, c2 } = norm(last());
-    if (api.onPaste?.(m, r1, c1)) return; // app took over (pasting a sheet with headers into an empty tab)
+    if (!vmap && api.onPaste?.(m, r1, c1)) return; // app took over (pasting a sheet with headers into an empty tab)
     const ch = [];
     if (m.length === 1 && m[0].length === 1 && (r2 > r1 || c2 > c1)) {
       forEachSelCell((r, c) => ch.push({ r, c, v: m[0][0] }), false);
@@ -742,10 +773,11 @@ export function createGrid(root, api) {
     api.mutate((t) => {
       const maxC = src.c2 + dc;
       while (t.cols.length <= maxC) t.cols.push(newCol(`Column ${colLetter(t.cols.length)}`));
-      while (t.rows.length <= src.r2 + dr) t.rows.push(blankRow());
-      if (!copy) for (const x of vals) if (t.rows[x.r] && t.cols[x.c]) delete t.rows[x.r].cells[t.cols[x.c].id];
+      while (!vmap && t.rows.length <= src.r2 + dr) t.rows.push(blankRow());
+      if (!copy) for (const x of vals) if (t.rows[D(x.r)] && t.cols[x.c]) delete t.rows[D(x.r)].cells[t.cols[x.c].id];
       for (const x of vals) {
-        const row = t.rows[x.r + dr], id = t.cols[x.c + dc].id;
+        const row = t.rows[D(x.r + dr)], id = t.cols[x.c + dc].id;
+        if (!row) continue;
         if (x.v) row.cells[id] = x.v; else delete row.cells[id];
       }
     });
@@ -758,6 +790,7 @@ export function createGrid(root, api) {
     const { r1, r2 } = norm(last());
     const count = r2 - r1 + 1;
     const at = above ? r1 : r2 + 1;
+    if (vmap) { toast('Show all rows to insert rows'); return; }
     if (at >= rows().length) return;
     api.mutate((t) => { t.rows.splice(at, 0, ...Array.from({ length: count }, blankRow)); });
     sel = { ranges: [{ ar: at, ac: 0, fr: at + count - 1, fc: lastDataC(), wr: true }] };
@@ -766,7 +799,9 @@ export function createGrid(root, api) {
   function deleteRows() {
     const rs = [...selectedRows()].sort((a, b) => b - a);
     if (!rs.length) return;
+    const v1 = Math.min(...selView());
     api.mutate((t) => { for (const r of rs) t.rows.splice(r, 1); });
+    if (vmap) { setSingle(clampR(v1), last().ac); drawSel(); return; }
     setSingle(clampR(Math.min(...rs)), last().ac);
     drawSel();
   }
@@ -911,7 +946,7 @@ export function createGrid(root, api) {
     const colh = t.closest('.g-colh');
     if (colh) { const c = +colh.dataset.c; if (startRange(0, c, e, 'col') !== 'noop') drag = { kind: 'col' }; return; }
     // The duplicate triangle selects the row's group; the rest of the row number selects the row.
-    if (t.closest('.dup-t')) { const r = +t.closest('.g-row').dataset.r; api.selectRowsOf(dupRows(r), r); return; }
+    if (t.closest('.dup-t')) { const r = +t.closest('.g-row').dataset.r; api.selectRowsOf(dupRows(r), D(r)); return; }
     const rh = t.closest('.g-rh');
     if (rh) { const r = +rh.parentElement.dataset.r; if (startRange(r, 0, e, 'row') !== 'noop') drag = { kind: 'row' }; return; }
     const { r, c } = cellAt(e.clientX, e.clientY);
@@ -941,7 +976,7 @@ export function createGrid(root, api) {
     else if (drag.kind === 'col') { L.fc = c; }
     else if (drag.kind === 'move') {
       const s = drag.src;
-      drag.dr = Math.max(-s.r1, Math.min(nDisplay() - 1 - s.r2, r - drag.r0));
+      drag.dr = Math.max(-s.r1, Math.min(lastR() - s.r2, r - drag.r0));
       drag.dc = Math.max(-s.c1, Math.min(lastC() - s.c2, c - drag.c0));
       drag.copy = e.ctrlKey || e.metaKey;
       drawFillPreview({ r1: s.r1 + drag.dr, r2: s.r2 + drag.dr, c1: s.c1 + drag.dc, c2: s.c2 + drag.dc });
@@ -1007,9 +1042,9 @@ export function createGrid(root, api) {
       }
     }
     const { c } = colh ? { c: +colh.dataset.c } : cellAt(e.clientX, e.clientY);
-    const rowsSel = selectedRows().size;
+    const rowsSel = selView().size;
     const rowWord = rowsSel > 1 ? `${rowsSel} rows` : 'row';
-    const contactRows = [...selectedRows()].filter((r) => rows()[r] && !isEmptyRow(rows()[r]));
+    const contactRows = [...selView()].filter((r) => rows()[r] && !isEmptyRow(rows()[r]));
     const isCol = c < NC();
     const colName = isCol ? (cols()[c].name || `Column ${colLetter(c)}`) : '';
     const items = [];
@@ -1019,8 +1054,8 @@ export function createGrid(root, api) {
         { icon: 'copy', label: 'Copy', kbd: 'Ctrl+C', run: () => document.execCommand('copy') },
         { icon: 'paste', label: 'Paste', kbd: 'Ctrl+V', run: () => navigator.clipboard.readText().then(pasteText, () => toast('Press Ctrl+V to paste')) },
         '-',
-        { icon: 'rowAbove', label: 'Insert row above', kbd: 'Ctrl+Shift++', run: () => insertRows(true) },
-        { icon: 'rowBelow', label: 'Insert row below', run: () => insertRows(false) },
+        { icon: 'rowAbove', label: 'Insert row above', kbd: 'Ctrl+Shift++', run: () => insertRows(true), disabled: !!vmap },
+        { icon: 'rowBelow', label: 'Insert row below', run: () => insertRows(false), disabled: !!vmap },
         { icon: 'trash', label: `Delete ${rowWord}`, kbd: 'Ctrl+−', run: deleteRows, disabled: !rowsSel },
         { icon: 'clear', label: 'Clear contents', kbd: 'Del', run: clearSel },
         '-',
@@ -1028,7 +1063,7 @@ export function createGrid(root, api) {
         // Only the ones that would change something are shown.
         ...(contactRows.some((r) => rows()[r].print === false) ? [{ icon: 'tick', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true) }] : []),
         ...(contactRows.some((r) => rows()[r].print !== false) ? [{ icon: 'close', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false) }] : []),
-        ...(rh && dupRows(+rh.parentElement.dataset.r).length ? [{ icon: 'duplicate', label: 'Select duplicates', run: () => { const r = +rh.parentElement.dataset.r; api.selectRowsOf(dupRows(r), r); } }] : []),
+        ...(rh && dupRows(+rh.parentElement.dataset.r).length ? [{ icon: 'duplicate', label: 'Select duplicates', run: () => { const r = +rh.parentElement.dataset.r; api.selectRowsOf(dupRows(r), D(r)); } }] : []),
         '-',
         { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
@@ -1102,18 +1137,38 @@ export function createGrid(root, api) {
     setZoom, zoom: () => z,
     render, refresh, markDupes, selectedRows,
     setDupRel(keys) { dupRel = keys; markDupes(); }, fitAll, findNext, replaceOne, replaceAll,
-    insertRows, deleteRows, setPrint, sortBy: (dir) => sortBy(last().ac, dir),
+    insertRows, deleteRows, setPrint: (rs, on) => setPrint(rs, on, true), sortBy: (dir) => sortBy(last().ac, dir),
     commitEdit: () => endEdit(true, false),
     focus: () => wrap.focus({ preventScroll: true }),
     reset() { endEdit(false, false); setSingle(0, 0); wrap.scrollTop = 0; wrap.scrollLeft = 0; },
     selectRows(list, focus) {
       if (editing) endEdit(true, false);
-      const rs = [...list].sort((a, b) => a - b);
-      if (!rs.length) return;
+      const rs = [...list].map(V).filter((r) => r != null).sort((a, b) => a - b);
+      if (!rs.length) { if (vmap && list.length) toast('Hidden by the filter (Show: All rows)'); return; }
       sel = { ranges: rs.map((r) => ({ ar: r, ac: 0, fr: r, fc: lastDataC(), wr: true })) };
-      centerRow(focus ?? rs[0]);
+      centerRow(V(focus) ?? rs[0]);
       if (wrap.scrollLeft) wrap.scrollLeft = 0;
       drawSel();
+    },
+    // Filter: test(row, dataRow) -> bool, or null to show all rows. Picking a filter again re-runs it.
+    setFilter(test, draw = true) {
+      if (editing) endEdit(true, false);
+      filt = test; keep = null;
+      setSingle(0, last().ac);
+      wrap.scrollTop = 0;
+      if (draw) render();
+    },
+    shown: () => (vmap ? vmap.length : null),
+    // Select data cells [{r, c}] (only those in view); returns how many were selected.
+    selectCells(list) {
+      if (editing) endEdit(true, false);
+      const cs = list.map((x) => ({ r: V(x.r), c: x.c })).filter((x) => x.r != null).sort((a, b) => a.r - b.r || a.c - b.c);
+      if (!cs.length) return 0;
+      sel = { ranges: cs.map((x) => ({ ar: x.r, ac: x.c, fr: x.r, fc: x.c })) };
+      sel.ranges.push(sel.ranges.shift()); // the first one is the active cell
+      centerRow(cs[0].r);
+      drawSel();
+      return cs.length;
     },
     // Status bar counts for the selection (see stats in selection.js).
     info: () => stats(sel.ranges.map(norm), rows().length, NC()),

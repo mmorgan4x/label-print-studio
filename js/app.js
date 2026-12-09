@@ -1,6 +1,6 @@
 // App wiring: tabs, toolbars, style controls, label editor popover, printing, import.
 import { TEMPLATES, CUSTOM, setCustomSheets, sheetThumb, FONTS, fontStack, tmpl, perSheet, layout, esc, toCSV, isEmptyRow, valignOf, boldOf, sortHolds } from './model.js';
-import { hasAddress, resolveToken } from './fields.js';
+import { hasAddress, resolveToken, colOfRole } from './fields.js';
 import { createOutputs } from './outputs.js';
 import { buildWorkbook, readWorkspace } from './workspace.js';
 import { openCustomSheet } from './customsheet.js';
@@ -170,8 +170,67 @@ function updateStatus() {
     : rows ? ` · ${plural(rows, 'row')} selected (${plural(cells, 'cell')})`
     : cols ? ` · ${plural(cols, 'column')} selected (${plural(cells, 'cell')})`
     : cells > 1 ? ` · ${cells} cells selected` : '';
-  $('#gstatus').textContent = `${on < n ? `${on} of ${n} contacts checked` : `${n} contact${n === 1 ? '' : 's'}`}${sel}`;
+  const shown = grid.shown();
+  $('#gstatus').textContent = `${shown != null ? `Showing ${shown} of ${n} · ` : ''}${on < n ? `${on} of ${n} contacts checked` : `${n} contact${n === 1 ? '' : 's'}`}${sel}`;
+  syncShow();
 }
+
+// ---------- Show: filter the grid to some rows, or select them (per worksheet, not saved) ----------
+const showBy = new Map(); // worksheet id -> filter key
+const blankIn = (row, id) => !String(row.cells[id] ?? '').trim();
+function showDefs() {
+  const t = tab();
+  const col = (role) => colOfRole(t, role);
+  const street = col('street') || col('cityline');
+  return [
+    { k: 'dupes', label: 'Possible duplicates', test: (row, i) => !!dupes()?.get(`${tab().id}:${i}`), off: !dupes() },
+    { k: 'checked', label: 'Checked', test: (row) => row.print !== false },
+    { k: 'unchecked', label: 'Unchecked', test: (row) => row.print === false },
+    { k: 'noaddr', label: 'Missing address', test: (row) => !hasAddress(tab(), row), cells: street },
+    { k: 'noemail', label: 'Missing email', test: (row) => blankIn(row, colOfRole(tab(), 'email')), cells: col('email'), off: !col('email') },
+    { k: 'nophone', label: 'Missing phone', test: (row) => blankIn(row, colOfRole(tab(), 'phone')), cells: col('phone'), off: !col('phone') },
+  ].filter((d) => !d.off);
+}
+const showDef = (k) => showDefs().find((d) => d.k === k);
+function setShow(k) {
+  const d = k && showDef(k);
+  if (d) showBy.set(tab().id, k); else showBy.delete(tab().id);
+  grid.setFilter(d ? d.test : null);
+  updateStatus();
+}
+function syncShow() {
+  const d = showDef(showBy.get(tab().id));
+  $('#show-btn .show-v').textContent = d ? d.label : 'All rows';
+  $('#show-btn').classList.toggle('on', !!d);
+}
+// Rows (data rows) of this worksheet that pass a filter; for "Select", only the visible ones get selected.
+const matchRows = (d) => tab().rows.map((row, i) => (!isEmptyRow(row) && d.test(row, i) ? i : -1)).filter((i) => i >= 0);
+function selectShow(d, rowsOnly) {
+  const rs = matchRows(d);
+  const id = !rowsOnly && d.cells;
+  const ci = id ? tab().cols.findIndex((c) => c.id === id) : -1;
+  // Missing fields select the empty cells (to type into); Shift selects whole rows.
+  const n = ci >= 0 ? grid.selectCells(rs.map((r) => ({ r, c: ci }))) : (grid.selectRows(rs), rs.length);
+  if (!n && rs.length) toast('Those rows are hidden by the filter');
+  grid.focus();
+}
+$('#show-btn').addEventListener('click', (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const cur = showBy.get(tab().id);
+  const n = tab().rows.filter((x) => !isEmptyRow(x)).length;
+  showMenu(r.right, r.bottom + 4, [
+    { icon: cur ? 'none' : 'check', label: 'All rows', kbd: String(n), run: () => setShow(null), alt: { icon: 'select', title: '', run() {}, disabled: true } },
+    '-',
+    ...showDefs().map((d) => {
+      const c = matchRows(d).length;
+      return {
+        icon: cur === d.k ? 'check' : 'none', label: d.label, kbd: String(c), disabled: !c,
+        run: () => setShow(d.k), // picking the current one again re-runs it (Excel's Reapply)
+        alt: { icon: 'select', title: d.cells ? 'Select the empty cells (Shift+click: whole rows)' : 'Select these rows', run: (ev) => selectShow(d, ev.shiftKey) },
+      };
+    }),
+  ], { right: true });
+});
 function updateInfo() {
   const t = tab();
   const tabs = scopeTabs();
@@ -221,6 +280,7 @@ function switchTab(id) {
   closeEditor();
   state.activeId = id;
   grid.reset();
+  grid.setFilter(showDef(showBy.get(id))?.test || null, false);
   renderTabs();
   fullRender();
   save();

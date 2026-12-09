@@ -61,5 +61,11 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 - Grid: `markDupes()` runs after `render`/`refresh` and rewrites only row numbers whose tooltip changed (`.g-rh.dup`, `.dup-t` = 12px hit area, 6px triangle). Labels: `.lbl.dup::before` at the label's very corner (0.18in; rounded corners clip its tip); print HTML never gets the class.
 - Test data shape that matters: three lists pasted together (blank / email / phone rows per household), "Family | The X" rows with the surname in the first-name column, "(Summer)" / quoted nicknames in names (stripped).
 
+## Show filter (D31)
+- `js/grid.js` works in view rows when filtered: `vmap` maps view row -> data row (`D(r)`), `inv` the other way (`V(d)`, undefined when hidden). `rows()` returns the shown rows, `all()` the worksheet's. Anything written inside `api.mutate` must use `D(...)`; `mutate`'s `rows` hint and `selectedRows()` / `selectRows()` / `setPrint()` / `refresh()` are data rows (the app and preview speak data rows). `selView()` is the view version for grid-internal use.
+- The shown rows are kept as objects (`keep`), so edits don't make rows vanish; undo/redo replace the objects, and `syncView` notices (fewer found, others pass) and re-runs the filter.
+- Filters live in `app.js` `showDefs()` (test(row, dataRow)); per worksheet in `showBy`, set again on tab switch. Menu items can carry an `alt` icon button (`ui.js` buildMenu, `.mi-alt`).
+- Test: scratchpad `t_filter.mjs`.
+
 ## Scrollbar map
 - `js/grid.js` `drawMap()`: a canvas (`.g-map`, pointer-events none) laid over the grid's vertical scrollbar: the selection as a 2px blue lane on the scrollbar's left edge, drawn in snapped device pixels, leaving a light gap before the thumb (which starts ~3-4px in) (duplicates were tried there too and dropped: too dense). The track is the scrollbar height minus two arrow buttons (each as tall as the scrollbar is wide), so marks line up with the thumb; row y = arrow + (HEAD_H + r*ROW_H) * track / (scrollHeight / zoom). Vertical only: sheets rarely scroll sideways.

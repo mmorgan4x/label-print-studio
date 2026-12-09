@@ -95,3 +95,4 @@
 - 2026-12-09: About: version links to its commit (plain until hovered); commit link and check-again button removed.
 - 2026-12-09: links one color app-wide (no visited purple).
 - 2026-12-09: roadmap: envelope printing with optional return address.
+- 2026-12-09: grid Show menu (filters + select, D31) at the right of the worksheet tabs.
