@@ -575,7 +575,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 /* the selected row's direct matches */
 .g-rh.rel .dup-t::before { border-top-color: var(--accent); }
 .g-rh.rel .dup-t:hover::before { border-top-color: var(--accent-press); }
-.sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .09in .09in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
+.sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .12in .12in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
 .sheet .lbl.dup.rel::before { border-top-color: var(--paper-dupe-rel); }
 .sheet .lbl.dup-hot { cursor: pointer; }
 .sheet .lbl.dup-hot::before { border-top-color: var(--paper-dupe-hover); }

@@ -198,7 +198,7 @@ export function createGrid(root, api) {
   // Row r and its direct matches in this worksheet.
   function dupRows(r) {
     const info = api.dupes?.()?.get(`${tab().id}:${r}`);
-    return info ? [r, ...[...info.addr, ...info.name].filter((x) => x.tab === tab()).map((x) => x.r)] : [];
+    return info ? [r, ...[...info.exact, ...info.addr, ...info.name].filter((x) => x.tab === tab()).map((x) => x.r)] : [];
   }
   // Header checkbox: checked if every contact is included, dash if some are.
   function syncAllBox() {

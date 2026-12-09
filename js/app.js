@@ -26,7 +26,7 @@ onSaveError(() => toast('Could not save to this browser (storage full or blocked
 let dupMemo = null;
 function dupes() {
   if (state.dupesOff) return null;
-  if (!dupMemo) { dupMemo = findDupes(scopeTabs()); queueMicrotask(() => { dupMemo = null; }); }
+  if (!dupMemo) { dupMemo = findDupes(scopeTabs(), state.out.format); queueMicrotask(() => { dupMemo = null; }); }
   return dupMemo;
 }
 
@@ -38,7 +38,7 @@ function dupRelOf(set) {
   if (!keys.every((k) => d.has(k))) return null;
   for (const k of keys) {
     const info = d.get(k);
-    const near = new Set([k, ...info.addr.map((x) => x.key), ...info.name.map((x) => x.key)]);
+    const near = new Set([k, ...[...info.exact, ...info.addr, ...info.name].map((x) => x.key)]);
     if (keys.every((x) => near.has(x))) return near;
   }
   return null;
@@ -117,7 +117,7 @@ const grid = createGrid($('#grid'), {
   },
   onZoom(z) { state.gridZoom = z; save(); syncGridZoom(); },
   dupes,
-  dupTip: (d) => rowTip(d, tab()),
+  dupTip: rowTip,
   selectRowsOf(list, focus) { grid.selectRows(list, focus); },
   onSelect(set) {
     const rel = dupRelOf(set);
@@ -138,7 +138,7 @@ const preview = createPreview($('#preview'), {
     const i = key.lastIndexOf(':'), id = key.slice(0, i), r = +key.slice(i + 1);
     if (id !== tab().id) switchTab(id);
     const info = dupes()?.get(key);
-    const same = info ? [...info.addr, ...info.name].filter((x) => x.tab.id === id).map((x) => x.r) : [];
+    const same = info ? [...info.exact, ...info.addr, ...info.name].filter((x) => x.tab.id === id).map((x) => x.r) : [];
     grid.selectRows([r, ...same], r);
   },
   onRemove(rows) { // Delete on labels: uncheck those contacts (not deleted; Undo brings them back)
@@ -491,7 +491,7 @@ function showFormat(start) {
   grid.commitEdit();
   openFormat({
     out: state.out, tabs: scopeTabs(), sheet: tmpl(state.out.template), start,
-    onSave({ format, copies }) { state.out.format = format; state.out.copies = copies; preview.render(); updateInfo(); save(); },
+    onSave({ format, copies }) { state.out.format = format; state.out.copies = copies; dupMemo = null; grid.markDupes(); preview.render(); updateInfo(); save(); },
   });
 }
 $('#btn-format').addEventListener('click', () => showFormat());

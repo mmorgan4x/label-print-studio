@@ -3,7 +3,7 @@
 // - same address: house number + street (USPS Pub 28 spellings) + unit + ZIP5 (city when there is no ZIP);
 // - same name at a different address (probably moved): same surname and a shared first name
 //   (exact, or one a prefix of the other, 3+ letters) for every first name of the shorter list.
-import { colOfRole, fieldValue, hasAddress } from './fields.js';
+import { colOfRole, fieldValue, hasAddress, renderLines } from './fields.js';
 import { isEmptyRow } from './model.js';
 
 // USPS Publication 28, appendix C1 (street suffixes): standard abbreviation -> other spellings.
@@ -114,25 +114,39 @@ function nameKey(tab, row) {
 }
 const sameFirst = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
 
-// tabs: the worksheets being printed. Returns Map key ('tabId:row') -> { addr: [ref], name: [ref] } (direct matches),
-// ref = { key, tab, r }. Only flagged rows are in the map.
-export function findDupes(tabs) {
-  const items = [];
-  for (const tab of tabs) tab.rows.forEach((row, r) => {
-    if (row.print === false || isEmptyRow(row) || !hasAddress(tab, row)) return;
-    items.push({ key: `${tab.id}:${r}`, tab, r, row, addr: addressKey(tab, row), name: nameKey(tab, row) });
-  });
+// Exact: the printed label text is the same (case and spacing ignored), so the two labels would be identical.
+const labelText = (tab, row, format) => renderLines(tab, row, format).join('\n').toLowerCase().replace(/[ \t]+/g, ' ').trim();
+
+// tabs: the worksheets being printed; format: the label template. Rows are matched only within their own worksheet.
+// Returns Map key ('tabId:row') -> { exact: [ref], addr: [ref], name: [ref] } (direct matches), ref = { key, tab, r }.
+export function findDupes(tabs, format) {
   const res = new Map();
+  for (const tab of tabs) findInTab(tab, format, res);
+  return res;
+}
+function findInTab(tab, format, res) {
+  const items = [];
+  tab.rows.forEach((row, r) => {
+    if (row.print === false || isEmptyRow(row) || !hasAddress(tab, row)) return;
+    items.push({ key: `${tab.id}:${r}`, tab, r, row, text: labelText(tab, row, format), addr: addressKey(tab, row), name: nameKey(tab, row) });
+  });
+  const linked = new Set(); // pairs already linked, so each pair gets one kind (the strongest)
   const link = (a, b, kind) => {
+    const pk = a.key < b.key ? `${a.key}|${b.key}` : `${b.key}|${a.key}`;
+    if (linked.has(pk)) return;
+    linked.add(pk);
     for (const [x, y] of [[a, b], [b, a]]) {
-      if (!res.has(x.key)) res.set(x.key, { addr: [], name: [], ref: x });
-      const list = res.get(x.key)[kind];
-      if (!list.some((z) => z.key === y.key)) list.push({ key: y.key, tab: y.tab, r: y.r });
+      if (!res.has(x.key)) res.set(x.key, { exact: [], addr: [], name: [] });
+      res.get(x.key)[kind].push({ key: y.key, tab: y.tab, r: y.r });
     }
   };
-  const byAddr = new Map();
-  for (const it of items) if (it.addr) { if (!byAddr.has(it.addr)) byAddr.set(it.addr, []); byAddr.get(it.addr).push(it); }
-  for (const list of byAddr.values()) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) link(list[i], list[j], 'addr');
+  const pairsBy = (keyOf, kind) => {
+    const m = new Map();
+    for (const it of items) { const k = keyOf(it); if (!k) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(it); }
+    for (const list of m.values()) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) link(list[i], list[j], kind);
+  };
+  pairsBy((it) => it.text, 'exact');
+  pairsBy((it) => it.addr, 'addr');
   // Names: bucket by surname + first 2 letters of each first name, then compare inside a bucket.
   const byName = new Map();
   for (const it of items) if (it.name) for (const f of it.name.firsts) {
@@ -150,36 +164,33 @@ export function findDupes(tabs) {
       if (s1.every((x) => s2.some((y) => sameFirst(x, y)))) link(a, b, 'name');
     }
   }
-  return res;
 }
 
-// "rows 10, 11 and 3 more"
-function list(items, one, many) {
-  if (!items.length) return '';
-  const shown = items.slice(0, 3), more = items.length - shown.length;
-  const body = shown.join(', ') + (more > 0 ? ` and ${more} more` : '');
-  return `${items.length === 1 ? one : many} ${body}`;
-}
-// "2 possible duplicates": distinct rows matched by either rule.
-const count = (d) => { const n = new Set([...d.addr, ...d.name].map((x) => x.key)).size; return `${n} possible duplicate${n === 1 ? '' : 's'}`; };
-// Tooltip for a row number in the grid of tab `cur`.
-export function rowTip(d, cur) {
-  const refs = (rs) => {
-    const here = rs.filter((x) => x.tab === cur).map((x) => x.r + 1).sort((a, b) => a - b);
-    const other = rs.filter((x) => x.tab !== cur).map((x) => `${x.r + 1} (${x.tab.name})`);
-    return [...here.map(String), ...other];
-  };
+// Tooltips. Same address (exact or not) and same name read differently:
+//   "2 duplicates (rows 1, 2)"            every same-address match is exact
+//   "2 possible duplicates? (rows 3, 4)"  same address, at least one not exact
+//   "possible duplicate, moved? (row 1)"  same name at another address
+// both kinds: the two joined with "; ". who(ref) names a match: a row number (grid) or the contact's name (labels).
+function tip(d, who, whoMoved = who) {
+  const names = (rs) => { const w = rs.map(who); const more = w.length - 3; return w.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : ''); };
   const parts = [];
-  if (d.addr.length) parts.push(`same address as ${list(refs(d.addr), 'row', 'rows')}`);
-  if (d.name.length) parts.push(`same name as ${list(refs(d.name), 'row', 'rows')}`);
-  return `${count(d)}: ${parts.join('; ')}`;
+  const same = [...d.exact, ...d.addr].sort((a, b) => a.r - b.r);
+  if (same.length) {
+    const n = same.length, s = n === 1 ? '' : 's';
+    parts.push(d.addr.length ? `${n > 1 ? `${n} ` : ''}possible duplicate${s}? (${names(same)})` : `${n > 1 ? `${n} ` : ''}duplicate${s} (${names(same)})`);
+  }
+  if (d.name.length) { const n = d.name.length; parts.push(`${n > 1 ? `${n} ` : ''}possible duplicate${n === 1 ? '' : 's'}, moved? (${d.name.map(whoMoved).slice(0, 3).join(', ')}${d.name.length > 3 ? ` and ${d.name.length - 3} more` : ''})`); }
+  const out = parts.join('; ');
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
-// Tooltip for a label: names instead of row numbers (labels have none).
+// Grid row numbers: "rows 3, 4".
+export function rowTip(d) {
+  const t = tip({ ...d, name: [...d.name].sort((a, b) => a.r - b.r) }, (x) => String(x.r + 1));
+  return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+( and \d+ more)?)\)/g, '(rows $1)');
+}
+// Labels: names instead of row numbers (labels have none); moved matches also get their street.
 export function labelTip(d) {
   const who = (x) => fieldValue(x.tab, x.tab.rows[x.r], 'Name') || `row ${x.r + 1}`;
   const where = (x) => { const id = colOfRole(x.tab, 'street'); return id ? str(x.tab.rows[x.r].cells[id]) : ''; };
-  const parts = [];
-  if (d.addr.length) parts.push(`same address as ${list(d.addr.map(who), '', '').trim()}`);
-  if (d.name.length) parts.push(`same name as ${list(d.name.map((x) => [who(x), where(x)].filter(Boolean).join(', ')), '', '').trim()}`);
-  return `${count(d)}: ${parts.join('; ')}`;
+  return tip(d, who, (x) => [who(x), where(x)].filter(Boolean).join(', '));
 }
