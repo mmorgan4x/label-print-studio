@@ -722,13 +722,15 @@ export function createGrid(root, api) {
   function applyFill(src, to) {
     const ch = [];
     const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
-    if (to.r2 > src.r2) {
-      for (let r = src.r2 + 1; r <= to.r2; r++) for (let c = src.c1; c <= src.c2; c++) ch.push({ r, c, v: text(src.r1 + ((r - src.r1) % h), c) });
-    } else if (to.c2 > src.c2) {
-      for (let r = src.r1; r <= src.r2; r++) for (let c = src.c2 + 1; c <= to.c2; c++) ch.push({ r, c, v: text(r, src.c1 + ((c - src.c1) % w)) });
+    const mod = (i, n) => ((i % n) + n) % n; // the source repeats both ways, so filling up or left continues it backwards
+    for (let r = to.r1; r <= to.r2; r++) {
+      for (let c = to.c1; c <= to.c2; c++) {
+        if (r >= src.r1 && r <= src.r2 && c >= src.c1 && c <= src.c2) continue;
+        ch.push({ r, c, v: text(src.r1 + mod(r - src.r1, h), src.c1 + mod(c - src.c1, w)) });
+      }
     }
     setCells(ch);
-    sel = { ranges: [{ ar: src.r1, ac: src.c1, fr: to.r2, fc: to.c2 }] };
+    sel = { ranges: [{ ar: to.r1, ac: to.c1, fr: to.r2, fc: to.c2 }] };
     drawSel();
   }
 
@@ -931,8 +933,11 @@ export function createGrid(root, api) {
     }
     else if (drag.kind === 'fill') {
       const s = drag.src;
-      const dr = r - s.r2, dc = c - s.c2;
-      drag.to = dr >= dc && dr > 0 ? { ...s, r2: r } : dc > 0 ? { ...s, c2: c } : { ...s };
+      // Excel: fills one way, down, up, right or left, whichever the pointer is furthest past the selection.
+      const down = r - s.r2, up = s.r1 - r, right = c - s.c2, left = s.c1 - c;
+      const v = Math.max(down, up), hz = Math.max(right, left);
+      drag.to = v > 0 && v >= hz ? (down > 0 ? { ...s, r2: r } : { ...s, r1: Math.max(0, r) })
+        : hz > 0 ? (right > 0 ? { ...s, c2: c } : { ...s, c1: Math.max(0, c) }) : { ...s };
       drawFillPreview(drag.to);
       return;
     }
@@ -948,7 +953,7 @@ export function createGrid(root, api) {
       inner.classList.remove('copying');
       if (d.dr || d.dc) moveBlock(d.src, d.dr, d.dc, d.copy);
     }
-    if (d.kind === 'fill') { ovl.querySelector('.g-fillprev')?.remove(); if (d.to.r2 !== d.src.r2 || d.to.c2 !== d.src.c2) applyFill(d.src, d.to); }
+    if (d.kind === 'fill') { ovl.querySelector('.g-fillprev')?.remove(); if (['r1', 'r2', 'c1', 'c2'].some((k) => d.to[k] !== d.src[k])) applyFill(d.src, d.to); }
   });
   function drawGuide(c) {
     let g = ovl.querySelector('.g-guide');
