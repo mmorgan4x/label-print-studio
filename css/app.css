@@ -13,7 +13,7 @@
   --paper: var(--white); --ink: var(--black);
   --paper-line: #d5d9de; --paper-line-faint: #e4e7eb; --paper-hover: #6fa8dc;
   --paper-used-a: #eef0f3; --paper-used-b: #f8f9fa;
-  --paper-dupe: #d97706; /* possible-duplicate corner mark on labels (screen only) */ --paper-dupe-rel: var(--blue);
+  --paper-dupe: #d97706; /* possible-duplicate corner mark on labels (screen only) */ --paper-dupe-rel: var(--blue); --paper-dupe-hover: #b45309; --paper-dupe-rel-hover: #0c5a9e;
   --paper-sel: var(--blue); --paper-sel-fill: color-mix(in srgb, var(--blue) 10%, transparent);
   --test-line: #d4d4d4;
   --shadow-paper: 0 1px 3px rgba(0, 0, 0, .2), 0 4px 14px rgba(0, 0, 0, .08);
@@ -577,6 +577,9 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .g-rh.rel .dup-t:hover::before { border-top-color: var(--accent-press); }
 .sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .09in .09in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
 .sheet .lbl.dup.rel::before { border-top-color: var(--paper-dupe-rel); }
+.sheet .lbl.dup-hot { cursor: pointer; }
+.sheet .lbl.dup-hot::before { border-top-color: var(--paper-dupe-hover); }
+.sheet .lbl.dup-hot.rel::before { border-top-color: var(--paper-dupe-rel-hover); }
 .g-c {
   flex: none; height: 26px; padding: 0 var(--sp-6); line-height: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: cell;

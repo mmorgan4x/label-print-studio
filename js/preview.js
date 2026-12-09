@@ -250,6 +250,14 @@ export function createPreview(root, api) {
     }
     return false;
   }
+  // The duplicate corner mark (a ::before triangle): a click there selects the label's contact and its matches.
+  function inDupCorner(el, x, y) {
+    if (!el?.classList.contains('dup')) return false;
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el, '::before');
+    const reach = (parseFloat(cs.left) + parseFloat(cs.borderTopWidth)) * s + 4; // a little larger than the mark
+    return x - r.left <= reach && y - r.top <= reach;
+  }
+  let hotDup = null;
   let drag = null, dragged = false;
   root.addEventListener('mousemove', (e) => {
     if (drag) {
@@ -264,11 +272,14 @@ export function createPreview(root, api) {
       return;
     }
     const el = e.target.closest('.lbl.full');
-    root.classList.toggle('on-text', !!el && overText(el, e.clientX, e.clientY));
+    const corner = inDupCorner(el, e.clientX, e.clientY) ? el : null;
+    if (corner !== hotDup) { hotDup?.classList.remove('dup-hot'); corner?.classList.add('dup-hot'); hotDup = corner; }
+    root.classList.toggle('on-text', !corner && !!el && overText(el, e.clientX, e.clientY));
   });
   root.addEventListener('mousedown', (e) => {
     const el = e.target.closest('.lbl');
     if (e.button !== 0 || !el) return;
+    if (inDupCorner(el, e.clientX, e.clientY)) { e.preventDefault(); dragged = false; return; } // the click selects the matches
     if (e.shiftKey || e.ctrlKey || e.metaKey || e.detail > 1) e.preventDefault(); // no text selection on multi-select / double-click
     dragged = false;
     if (e.shiftKey || e.detail > 1 || !el.dataset.k || splitKey(el.dataset.k)[0] !== api.activeId()) return;
@@ -283,6 +294,7 @@ export function createPreview(root, api) {
     if (!el) return;
     if (dragged) { dragged = false; root.focus({ preventScroll: true }); return; } // the drag already selected
     root.focus({ preventScroll: true });
+    if (inDupCorner(el, e.clientX, e.clientY)) { cur = +el.dataset.p; anchor = cur; api.onDupPick(el.dataset.k); return; }
     const pos = +el.dataset.p;
     const ctrl = e.ctrlKey || e.metaKey;
     const same = el.dataset.k && splitKey(el.dataset.k)[0] === api.activeId();
@@ -313,7 +325,7 @@ export function createPreview(root, api) {
     hov = el;
     outline(el ? [el] : [], 'hov');
   });
-  root.addEventListener('pointerleave', () => { hov = null; if (shape) outline([], 'hov'); });
+  root.addEventListener('pointerleave', () => { hov = null; if (shape) outline([], 'hov'); hotDup?.classList.remove('dup-hot'); hotDup = null; });
   root.addEventListener('dblclick', (e) => {
     const el = e.target.closest('.lbl[data-k]');
     if (el) edit(el);
@@ -329,7 +341,9 @@ export function createPreview(root, api) {
       if (!el.classList.contains('sel')) pick(el); // right-click inside a multi-selection keeps it
       const n = selKeys.size;
       items.push({ icon: 'rename', label: 'Format label…', kbd: 'Enter', run: () => { const e2 = lblAt(pos); if (e2) edit(e2); } },
-        { icon: 'close', label: n > 1 ? `Don’t print these ${n} labels` : 'Don’t print this label', kbd: 'Del', run: removeSel }, '-');
+        { icon: 'close', label: n > 1 ? `Don’t print these ${n} labels` : 'Don’t print this label', kbd: 'Del', run: removeSel });
+      if (el.classList.contains('dup')) items.push({ icon: 'duplicate', label: 'Select duplicates', run: () => api.onDupPick(el.dataset.k) });
+      items.push('-');
     }
     items.push({ icon: 'print', label: 'Start printing here', run: () => api.setStart(pos), disabled: pos >= per });
     if (start > 0) items.push({ icon: 'print', label: 'Start at first label', run: () => api.setStart(0) });

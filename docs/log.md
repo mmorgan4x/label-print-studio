@@ -65,3 +65,4 @@
 - 2026-12-09: roadmap: import wizard/manager with confirmed mappings, duplicate merge manager.
 - 2026-12-09: scrollbar map on the grid: thin marks for duplicates and the selection.
 - 2026-12-09: scrollbar map: selection only (blue, left lane), track between the arrow buttons.
+- 2026-12-09: label duplicate corner is clickable (hover color, pointer); label right-click > Select duplicates.

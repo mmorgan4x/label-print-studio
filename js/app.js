@@ -133,6 +133,14 @@ const preview = createPreview($('#preview'), {
   activeId: () => tab().id,
   onPick(id, r) { if (id !== tab().id) switchTab(id); grid.selectRows([r]); },
   onPickMany(rows, focus) { grid.selectRows(rows, focus); },
+  // Duplicate corner / Select duplicates on a label: that contact and its direct matches in its worksheet.
+  onDupPick(key) {
+    const i = key.lastIndexOf(':'), id = key.slice(0, i), r = +key.slice(i + 1);
+    if (id !== tab().id) switchTab(id);
+    const info = dupes()?.get(key);
+    const same = info ? [...info.addr, ...info.name].filter((x) => x.tab.id === id).map((x) => x.r) : [];
+    grid.selectRows([r, ...same], r);
+  },
   onRemove(rows) { // Delete on labels: uncheck those contacts (not deleted; Undo brings them back)
     grid.setPrint(rows, false);
     toast(`${plural(rows.length, 'contact')} unchecked: not printed`, { action: 'Undo', run: doUndo });
