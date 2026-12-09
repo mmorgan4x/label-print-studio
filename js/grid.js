@@ -440,6 +440,17 @@ export function createGrid(root, api) {
       }
       return;
     }
+    // Ctrl+Enter (Excel): the typed value goes into every selected cell, Ctrl+click ranges included; the selection stays.
+    if (k === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      const v = ed.value;
+      endEdit(false);
+      const ch = [], seen = new Set();
+      forEachSelCell((r, c) => { if (!seen.has(`${r},${c}`)) { seen.add(`${r},${c}`); ch.push({ r, c, v }); } }, false);
+      setCells(ch);
+      drawSel();
+      return;
+    }
     if (k === 'Enter') { e.preventDefault(); endEdit(true); enterMove(e.shiftKey ? -1 : 1); }
     else if (k === 'Tab') { e.preventDefault(); endEdit(true); tabMove(e.shiftKey ? -1 : 1); }
     else if (k === 'Escape') { e.preventDefault(); endEdit(false); }

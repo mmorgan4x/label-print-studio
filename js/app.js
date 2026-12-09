@@ -828,6 +828,7 @@ const SHORTCUTS = [
   ['Clear', 'Delete'],
   ['Cut · copy · paste', 'Ctrl+X · Ctrl+C · Ctrl+V (works with Excel / Sheets)'],
   ['Fill down · fill right', 'Ctrl+D · Ctrl+R · drag the fill handle'],
+  ['Type into all selected cells', 'type, then Ctrl+Enter'],
   ['Insert row · delete rows', 'Ctrl+Shift++ · Ctrl+−'],
   ['Print / skip rows', 'Checkbox left of the row number · right-click for several rows'],
   ['Undo · redo', 'Ctrl+Z · Ctrl+Y'],
