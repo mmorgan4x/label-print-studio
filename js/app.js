@@ -7,6 +7,7 @@ import { openCustomSheet } from './customsheet.js';
 import { createFontPicker, fontAvailable } from './fontpicker.js';
 import { openFormat, missingFields } from './format.js';
 import { VERSION, DATE, COMMIT } from './version.js';
+import { labelsPDF } from './pdf.js';
 import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, trimRows, undo, redo, breakCoalesce, coalesceNext, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
 import { findDupes, rowTip, labelTip } from './dupes.js';
@@ -631,6 +632,45 @@ function doPrint(test, { always = false } = {}) {
 }
 $('#btn-print').addEventListener('click', () => doPrint(false));
 
+// Download PDF (D32): made in the app (one click, actual size, every browser), or the browser's Save as PDF.
+let pdfBusy = false;
+async function downloadPDF() {
+  grid.commitEdit();
+  closeEditor(false);
+  if (!layout(state.out, scopeTabs()).labels.length) { toast('Nothing to save yet. Add contacts with an address first.'); return; }
+  if (state.pdfBrowser) {
+    toast('In the print dialog, choose “Save as PDF” as the printer.', { ms: 8000 });
+    setTimeout(() => { preparePrint(false); window.print(); }, 300);
+    return;
+  }
+  if (pdfBusy) return;
+  pdfBusy = true;
+  const b = $('#btn-pdf');
+  const label = b.innerHTML;
+  b.disabled = true;
+  // Progress on the button itself (no overlay): the app stays usable; shown only when it takes a moment.
+  const t0 = performance.now();
+  const onProgress = (n, of) => { if (performance.now() - t0 > 300) b.lastChild.textContent = `PDF ${Math.floor((n / of) * 100)}%`; };
+  try {
+    const blob = await labelsPDF(printHTML(state.out, scopeTabs(), false), { onProgress });
+    const name = `${(fileName || 'Labels').replace(/\.xlsx$/i, '')}${fileName ? ' labels' : ''}.pdf`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    toast(`Saved ${name}`);
+  } catch (e) {
+    console.error(e);
+    toast('Could not make the PDF. Try Print and choose “Save as PDF”.', { ms: 8000 });
+  } finally {
+    pdfBusy = false;
+    b.disabled = false;
+    b.innerHTML = label;
+  }
+}
+$('#btn-pdf').addEventListener('click', downloadPDF);
+
 // ---------- save / open workspace (.xlsx) ----------
 let fileHandle = null; // File System Access handle (Chrome/Edge) for Ctrl+S to the same file
 let fileName = '';
@@ -945,6 +985,7 @@ function showSettings() {
     title: 'Settings',
     body: `<div class="set-row"><span>Theme</span><div class="seg text" data-k="theme">${themes.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div></div>
       <label class="chk set-row"><input type="checkbox" data-k="hint"${state.printHintOff ? '' : ' checked'}>Show the printing checklist before printing</label>
+      <div class="set-row set-pdf"><div><span>Download PDF</span><p class="muted small set-desc"></p></div><div class="seg text" data-k="pdf"><button type="button" data-v="app" aria-pressed="${!state.pdfBrowser}">In the app</button><button type="button" data-v="browser" aria-pressed="${!!state.pdfBrowser}">Browser</button></div></div>
       <label class="chk set-row" title="Same address, or same name at a different address"><input type="checkbox" data-k="dupes"${state.dupesOff ? '' : ' checked'}>Mark possible duplicates</label>
       <div class="set-row"><span>Pane sizes and zoom</span><button type="button" class="btn sm" data-k="layout">Reset</button></div>
       <div class="set-row"><span>All settings</span><button type="button" class="btn sm" data-k="all-settings">Reset…</button></div>`,
@@ -958,6 +999,20 @@ function showSettings() {
         state.theme = b.dataset.v;
         dlg.querySelectorAll('[data-k="theme"] button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         applyTheme();
+        save();
+      });
+      const PDF_DESC = {
+        app: 'One click. Prints at actual size and works in every browser. The labels are stored as pictures (with searchable text), so files are larger.',
+        browser: 'Opens the print dialog: choose “Save as PDF” as the printer. Real text and small files; check that Scale is 100%.',
+      };
+      const pdfDesc = () => { dlg.querySelector('.set-desc').textContent = PDF_DESC[state.pdfBrowser ? 'browser' : 'app']; };
+      pdfDesc();
+      dlg.querySelector('[data-k="pdf"]').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        state.pdfBrowser = b.dataset.v === 'browser';
+        dlg.querySelectorAll('[data-k="pdf"] button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        pdfDesc();
         save();
       });
       dlg.querySelector('[data-k="hint"]').addEventListener('change', (e) => { state.printHintOff = !e.target.checked; save(); });

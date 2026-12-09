@@ -22,7 +22,6 @@
 - [ ] Duplicate merge manager: walk the flagged groups (D30), pick per field which value to keep (or keep both rows), merge with Undo. Revisits D30's "no merging"
 - [ ] Select and Filter menus (top bar, like Excel's Find & Select and Data > Filter): Select duplicates / checked / unchecked rows, empty email/phone/address cells, all search matches (cells or rows); Filter with the Show filters (D31) plus search "show only matches"
 - [ ] Envelope printing: a new output that prints each contact's address straight on envelopes (common sizes such as #10, A7, custom), with an optional return address in the top-left corner
-- [ ] PDF output with a library (e.g. jsPDF or pdf-lib): exact label positions in a file to print or share, no browser print-dialog scaling/margin issues
 
 ## Done
 - [x] Free-form worksheets, raw import (CSV/Excel), header paste and column matching
@@ -30,6 +29,7 @@
 - [x] Outputs: mailing labels (10 Avery sheets + custom sizes), email list, phone list; Source: All worksheets / Active worksheet
 - [x] Save/Open .xlsx with Print column, widths, fills, settings
 - [x] "New version · What's new" toast on the first start of a new version (GitHub compare link)
+- [x] Download PDF (D32): made in the app with no library (labels drawn at 600 dpi + invisible searchable text, prints at actual size), or the browser's Save as PDF (Settings)
 - [x] Grid Show menu: filter to possible duplicates, checked, unchecked, missing address/email/phone (D31)
 - [x] Grid: Excel-style selection, move/copy by dragging the border, fill handle (all four directions), sort from headers, find/replace, fills, autofit
 - [x] Label style: font picker (installed fonts), size, horizontal + vertical align, bold none/title/all, text color

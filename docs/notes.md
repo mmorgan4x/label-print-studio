@@ -67,6 +67,10 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 - Filters live in `app.js` `showDefs()` (test(row, dataRow)); per worksheet in `showBy`, set again on tab switch.
 - Test: scratchpad `t_filter.mjs`.
 
+## PDF (D32)
+- `js/pdf.js` `labelsPDF(printHTML(...))`: lays the pages out in `.pdf-stage` (off screen), reads each `.ln`'s baseline (zero-size inline-block probe), text box (Range) and clip box, draws the text area on a canvas at 600 dpi (grid anchored at the label corner), packs 4-bit gray, deflates, then `writePDF` writes catalog / pages / Helvetica / images / content streams / xref by hand.
+- Test: scratchpad `t_pdf.mjs [outdir] [style json]` writes `app.pdf` and Chrome's `chrome.pdf` (Page.printToPDF of the same pages); `cmp_pdf.py <dir>` (PyMuPDF) compares page sizes, ink overlap, the text layer, and renders crops. `N=600 node t_pdfbig.mjs` for timing and size.
+
 ## What's new toast
 - `app.js` stores `{v, c}` (version, commit) in localStorage `lps-seen-version`; when `COMMIT` differs from the stored one it shows "New version x" with What's new -> `REPO/compare/<old>...<new>`. Skipped in dev (`COMMIT` is empty) and on a first visit. Test by editing `js/version.js` locally (then `git checkout js/version.js`).
 

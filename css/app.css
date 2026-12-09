@@ -483,10 +483,15 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 #out-tabs .from-btn b { font-weight: 400; color: var(--text); }
 #out-tabs .from-btn .caret { width: 14px; height: 14px; }
 #out-tabs .from-btn[hidden] { display: none; }
-.doc-card .out-print { margin-left: auto; }
+.doc-card .out-pdf { margin-left: auto; }
+/* PDF: the printable pages laid out off screen while the labels are drawn (js/pdf.js) */
+.set-pdf { align-items: flex-start; padding: var(--sp-8) 0; }
+.set-pdf .set-desc { margin: var(--sp-4) 0 0; max-width: 300px; }
+.pdf-stage { position: fixed; left: -100000px; top: 0; pointer-events: none; }
+.pdf-stage .pp { position: relative; overflow: hidden; }
 .out-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .out-view[hidden] { display: none; }
-.seg.text button { width: auto; padding: 0 var(--sp-10); font-size: var(--fs-md); color: var(--text); }
+.seg.text button { width: auto; padding: 0 var(--sp-10); white-space: nowrap; font-size: var(--fs-md); color: var(--text); }
 /* email / phone text: a card on the canvas grey, like the grid */
 .out-text {
   flex: 1; min-height: 0; margin: -1px var(--sp-8) var(--sp-8); padding: var(--sp-12) var(--sp-14); border: 1px solid var(--border); resize: none; outline: none;

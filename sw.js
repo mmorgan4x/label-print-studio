@@ -11,7 +11,7 @@ const APP = `lps-app-${VERSION}`;
 const SHARED = 'lps-shared';
 const APP_FILES = [
   'css/app.css',
-  'js/app.js', 'js/model.js', 'js/store.js', 'js/ui.js', 'js/grid.js', 'js/selection.js', 'js/preview.js', 'js/importer.js',
+  'js/app.js', 'js/model.js', 'js/store.js', 'js/ui.js', 'js/grid.js', 'js/pdf.js', 'js/selection.js', 'js/preview.js', 'js/importer.js',
   'js/outputs.js', 'js/workspace.js', 'js/customsheet.js', 'js/fontpicker.js', 'js/fields.js', 'js/dupes.js', 'js/format.js', 'js/icons.js',
   'js/version.js',
 ];
