@@ -57,3 +57,4 @@
 - 2026-12-08: Select duplicates picks only direct matches.
 - 2026-12-08: status bar counts selected cells across all Ctrl+click ranges (was only the last range).
 - 2026-12-08: Ctrl+Enter while typing fills every selected cell (Excel); listed in Keyboard shortcuts.
+- 2026-12-08: row/column headers turn blue whenever the selected cells cover the whole row (A to last column) or column (row 1 to last contact), the extent Select all uses.

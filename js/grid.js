@@ -222,6 +222,23 @@ export function createGrid(root, api) {
       const rEnd = Math.min(r2, r1 + 2000);
       for (let r = r1; r <= rEnd; r++) if (body.children[r]) { const el = body.children[r].children[1]; prevHl.push(el); if (g.wr) full.add(el); }
     });
+    // Same as a header selection: the selected cells (all ranges together) cover a row's columns A to the last
+    // column, or a column's rows 1 to the last contact row (the extent Select all uses).
+    const nc = NC(), nr = rows().length;
+    if (nc && nr) {
+      const ns = sel.ranges.map(norm);
+      const covered = (lo, hi, spans) => { let end = lo - 1; for (const [a, b] of spans.sort((x, y) => x[0] - y[0])) { if (a > end + 1) break; end = Math.max(end, b); } return end >= hi; };
+      for (const el of prevHl) {
+        if (full.has(el)) continue;
+        if (el.classList.contains('g-rh')) {
+          const r = +el.parentElement.dataset.r;
+          if (r < nr && covered(0, nc - 1, ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]))) full.add(el);
+        } else if (el.dataset.c != null) {
+          const c = +el.dataset.c;
+          if (c < nc && covered(0, nr - 1, ns.filter((x) => c >= x.c1 && c <= x.c2).map((x) => [x.r1, x.r2]))) full.add(el);
+        }
+      }
+    }
     const L = last();
     // Active-cell box only for a single-cell selection; ranges just show their shading and border.
     const nL = norm(L);
