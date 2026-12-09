@@ -1155,6 +1155,18 @@ window.addEventListener('offline', () => toast('You’re offline. Everything sti
 window.addEventListener('online', () => toast('Back online', { ms: 2500 }));
 setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
 
+// First start of a new version: a toast with What's new (the commits since the version seen last, on GitHub).
+// Not on a first visit (nothing to compare) and not in local dev.
+(() => {
+  if (!COMMIT) return;
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem('lps-seen-version') || 'null'); } catch { /* ignore */ }
+  try { localStorage.setItem('lps-seen-version', JSON.stringify({ v: VERSION, c: COMMIT })); } catch { /* ignore */ }
+  if (!seen || seen.c === COMMIT) return;
+  const url = seen.c ? `${REPO}/compare/${seen.c}...${COMMIT}` : `${REPO}/commits/main`;
+  setTimeout(() => toast(`New version ${VERSION}`, { action: 'What’s new', run: () => openLink(url), ms: 10000 }), 800);
+})();
+
 // Installed app: files opened with it (File > Open with, or double-click once associated) arrive here.
 if ('launchQueue' in window) {
   window.launchQueue.setConsumer(async ({ files }) => {

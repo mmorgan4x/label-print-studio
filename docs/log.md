@@ -100,3 +100,4 @@
 - 2026-12-09: Show button: funnel only for All rows, no caret.
 - 2026-12-09: roadmap: Select and Filter menus.
 - 2026-12-09: Show button: caret back while a filter is on.
+- 2026-12-09: "New version x · What's new" toast on the first start of a new version (links to the commits since the last seen one).

@@ -67,5 +67,8 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 - Filters live in `app.js` `showDefs()` (test(row, dataRow)); per worksheet in `showBy`, set again on tab switch.
 - Test: scratchpad `t_filter.mjs`.
 
+## What's new toast
+- `app.js` stores `{v, c}` (version, commit) in localStorage `lps-seen-version`; when `COMMIT` differs from the stored one it shows "New version x" with What's new -> `REPO/compare/<old>...<new>`. Skipped in dev (`COMMIT` is empty) and on a first visit. Test by editing `js/version.js` locally (then `git checkout js/version.js`).
+
 ## Scrollbar map
 - `js/grid.js` `drawMap()`: a canvas (`.g-map`, pointer-events none) laid over the grid's vertical scrollbar: the selection as a 2px blue lane on the scrollbar's left edge, drawn in snapped device pixels, leaving a light gap before the thumb (which starts ~3-4px in) (duplicates were tried there too and dropped: too dense). The track is the scrollbar height minus two arrow buttons (each as tall as the scrollbar is wide), so marks line up with the thumb; row y = arrow + (HEAD_H + r*ROW_H) * track / (scrollHeight / zoom). Vertical only: sheets rarely scroll sideways.
