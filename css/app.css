@@ -13,7 +13,7 @@
   --paper: var(--white); --ink: var(--black);
   --paper-line: #d5d9de; --paper-line-faint: #e4e7eb; --paper-hover: #6fa8dc;
   --paper-used-a: #eef0f3; --paper-used-b: #f8f9fa;
-  --paper-dupe: #d97706; /* possible-duplicate corner mark on labels (screen only) */ --paper-dupe-hover: #b45309; --paper-dupe-dark: #92400e;
+  --paper-dupe: #f0900e; /* possible-duplicate corner mark on labels (screen only) */ --paper-dupe-hover: #d97706; --paper-dupe-dark: #92400e;
   --paper-sel: var(--blue); --paper-sel-fill: color-mix(in srgb, var(--blue) 10%, transparent);
   --test-line: #d4d4d4;
   --shadow-paper: 0 1px 3px rgba(0, 0, 0, .2), 0 4px 14px rgba(0, 0, 0, .08);
@@ -44,7 +44,7 @@
   --bg: #f1f3f4; --panel: var(--white); --canvas: #e8eaed; --border: #dadce0; --line: #e3e5e8;
   --text: #202124; --muted: #5f6368; --accent: var(--blue); --accent-weak: #ebf3fc;
   --hover: #f1f3f4; --head: #f8f9fa; --head-hl: #cfe4fa; --head-sel: #dfe1e5; /* cool greys, same family as --bg, --canvas, --border */ --sel-fill: color-mix(in srgb, var(--accent) 10%, transparent);
-  --input-bg: var(--white); --danger: var(--red); --warn: #d97706; --dupe: var(--warn); --dupe-hover: #b45309; --dupe-dark: #92400e;
+  --input-bg: var(--white); --danger: var(--red); --warn: #d97706; --dupe: #f0900e; --dupe-hover: #d97706; --dupe-dark: #92400e;
   --shadow: 0 4px 12px rgba(0, 0, 0, .16); --shadow-sm: 0 1px 4px rgba(0, 0, 0, .18);
 }
 [data-theme="dark"] {
@@ -574,13 +574,9 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .dup-t { position: absolute; left: 0; top: 0; width: 14px; height: 14px; cursor: pointer; }
 .dup-t::before { content: ''; position: absolute; left: 0; top: 0; border-style: solid; border-width: 8px 8px 0 0; border-color: var(--dupe) transparent transparent transparent; }
 .dup-t:hover::before { border-top-color: var(--dupe-hover); }
-/* The selected row's matches (.rel), html[data-dupstyle] picked in the header (temporary): a square, or a darker triangle. */
-[data-dupstyle="square"] .g-rh.rel .dup-t::before { width: 8px; height: 8px; border: 0; background: var(--dupe); }
-[data-dupstyle="square"] .sheet .lbl.dup.rel::before { width: .1in; height: .1in; border: 0; background: var(--paper-dupe); left: calc(var(--lr) * .45); top: calc(var(--lr) * .45); /* clear of the rounded corner */ }
-[data-dupstyle="square"] .g-rh.rel .dup-t:hover::before { background: var(--dupe-hover); }
-[data-dupstyle="square"] .sheet .lbl.dup-hot.rel::before { background: var(--paper-dupe-hover); }
-[data-dupstyle="darker"] .g-rh.rel .dup-t::before { border-top-color: var(--dupe-dark); }
-[data-dupstyle="darker"] .sheet .lbl.dup.rel::before { border-top-color: var(--paper-dupe-dark); }
+/* the selected row's matches (.rel): a darker triangle */
+.g-rh.rel .dup-t::before { border-top-color: var(--dupe-dark); }
+.sheet .lbl.dup.rel::before { border-top-color: var(--paper-dupe-dark); }
 .sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .12in .12in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
 .sheet .lbl.dup-hot { cursor: pointer; }
 .sheet .lbl.dup-hot::before { border-top-color: var(--paper-dupe-hover); }

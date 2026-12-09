@@ -84,3 +84,4 @@
 - 2026-12-09: whole row/column status also when the selection runs past the data (counts data cells); select-all corner uses the header cursor.
 - 2026-12-09: fill handle hidden for multi-range (Ctrl+click) selections, like Excel.
 - 2026-12-09: fill handle also shows (and fills) when Ctrl+click pieces make one rectangle.
+- 2026-12-09: kept the darker triangle for the selected row's matches; temp style picker removed; regular orange a little lighter.
