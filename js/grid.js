@@ -302,12 +302,13 @@ export function createGrid(root, api) {
         ovl.appendChild(g);
       }
     }
-    // Fill handle: only for a single rectangle (Excel hides it for Ctrl+click selections).
-    if (sel.ranges.length === 1) {
+    // Fill handle: only when the selection is one rectangle, also if it was built from several Ctrl+click pieces.
+    const box = selBox();
+    if (box) {
       const f = document.createElement('div');
       f.className = 'g-fill';
       f.title = 'Drag to fill';
-      Object.assign(f.style, { left: `${colX(nL.c2 + 1) - 4}px`, top: `${HEAD_H + (nL.r2 + 1) * ROW_H - 4}px` });
+      Object.assign(f.style, { left: `${colX(box.c2 + 1) - 4}px`, top: `${HEAD_H + (box.r2 + 1) * ROW_H - 4}px` });
       ovl.appendChild(f);
     }
     for (const el of prevHl) el?.classList.add(full.has(el) ? 'hlf' : 'hl');
@@ -726,6 +727,22 @@ export function createGrid(root, api) {
     }
     setCells(ch);
   }
+  // The selection as one rectangle {r1, r2, c1, c2}, or null when its ranges don't make exactly one rectangle.
+  function selBox() {
+    const ns = sel.ranges.map(norm);
+    if (ns.length === 1) return ns[0];
+    const b = { r1: Math.min(...ns.map((x) => x.r1)), r2: Math.max(...ns.map((x) => x.r2)), c1: Math.min(...ns.map((x) => x.c1)), c2: Math.max(...ns.map((x) => x.c2)) };
+    if ((b.r2 - b.r1 + 1) * (b.c2 - b.c1 + 1) > 200000) return null;
+    for (let r = b.r1; r <= b.r2; r++) {
+      let end = b.c1 - 1;
+      for (const [a, z] of ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]).sort((p, q) => p[0] - q[0])) {
+        if (a > end + 1) return null;
+        end = Math.max(end, z);
+      }
+      if (end < b.c2) return null;
+    }
+    return b;
+  }
   function applyFill(src, to) {
     const ch = [];
     const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
@@ -912,7 +929,7 @@ export function createGrid(root, api) {
       drag = { kind: 'move', src, r0: r, c0: c, dr: 0, dc: 0 };
       return;
     }
-    if (t.classList.contains('g-fill')) { drag = { kind: 'fill', src: norm(last()), to: norm(last()) }; return; }
+    if (t.classList.contains('g-fill')) { const b = selBox(); drag = { kind: 'fill', src: b, to: { ...b } }; return; }
     if (t.classList.contains('g-corner')) { selectAll(); return; }
     const colh = t.closest('.g-colh');
     if (colh) { const c = +colh.dataset.c; if (startRange(0, c, e, 'col') !== 'noop') drag = { kind: 'col' }; return; }

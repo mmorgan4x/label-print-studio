@@ -83,3 +83,4 @@
 - 2026-12-09: Ctrl+click on anything selected (cell, row header, column header) cuts it out of every range; status says All selected whenever all data cells are selected, even by bigger ranges; select-all corner lighter (border, border-mid on hover).
 - 2026-12-09: whole row/column status also when the selection runs past the data (counts data cells); select-all corner uses the header cursor.
 - 2026-12-09: fill handle hidden for multi-range (Ctrl+click) selections, like Excel.
+- 2026-12-09: fill handle also shows (and fills) when Ctrl+click pieces make one rectangle.
