@@ -530,7 +530,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 /* The grid sits in a white card floating on the canvas grey (like the label side); the active tab joins its top. */
 .pane.left { background: var(--canvas); }
 /* scrollbar map (js/grid.js drawMap): marks only, the scrollbar under it still works */
-.g-map { position: absolute; pointer-events: none; z-index: 2; --map-sel: var(--accent); }
+.g-map { position: absolute; pointer-events: none; z-index: 2; --map-sel: var(--accent-dim); color: var(--map-sel); }
 .grid-card { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin: -1px var(--sp-8) var(--sp-8); background: var(--panel); border: 1px solid var(--border); }
 .g-inner { position: relative; min-width: 100%; user-select: none; }
 .g-head { position: sticky; top: 0; z-index: 5; display: flex; height: 28px; background: var(--head); }

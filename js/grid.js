@@ -168,7 +168,7 @@ export function createGrid(root, api) {
       // The track runs between the arrow buttons (as tall as the scrollbar is wide), like the thumb.
       const arrow = sbw, track = H - 2 * arrow;
       const k = track / (wrap.scrollHeight / z); // content px (unzoomed) -> map px
-      g.fillStyle = getComputedStyle(map).getPropertyValue('--map-sel');
+      g.fillStyle = getComputedStyle(map).color; // --map-sel, resolved by CSS (it may be a color-mix)
       // Selection: a 2px lane on the scrollbar's left edge, leaving a gap before the thumb (which starts ~3-4px in).
       if (!wrap.classList.contains('nosel')) for (const sr of sel.ranges) {
         const n = norm(sr);
