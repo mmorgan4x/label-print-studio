@@ -170,10 +170,10 @@ export function createGrid(root, api) {
       const arrow = sbw, track = H - 2 * arrow;
       const k = track / (wrap.scrollHeight / z); // content px (unzoomed) -> map px
       g.fillStyle = getComputedStyle(map).getPropertyValue('--map-sel');
-      // Selection: a thin lane on the scrollbar's left side, 1px in from its edge.
+      // Selection: a 2px lane on the scrollbar's left side, 1px in from its edge.
       if (!wrap.classList.contains('nosel')) for (const sr of sel.ranges) {
         const n = norm(sr);
-        g.fillRect(1, arrow + Math.floor((HEAD_H + n.r1 * ROW_H) * k), 3, Math.max(2, Math.round((n.r2 - n.r1 + 1) * ROW_H * k)));
+        g.fillRect(1, arrow + Math.floor((HEAD_H + n.r1 * ROW_H) * k), 2, Math.max(2, Math.round((n.r2 - n.r1 + 1) * ROW_H * k)));
       }
     });
   }
