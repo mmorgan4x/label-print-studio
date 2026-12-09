@@ -1023,6 +1023,18 @@ export function createGrid(root, api) {
       if (wrap.scrollLeft) wrap.scrollLeft = 0;
       drawSel();
     },
-    info() { const L = norm(last()); return { cells: (L.r2 - L.r1 + 1) * (L.c2 - L.c1 + 1) }; },
+    // Selected cells across all ranges (Ctrl+click adds ranges); overlaps count once.
+    info() {
+      const ns = sel.ranges.map(norm);
+      if (ns.length === 1) { const L = ns[0]; return { cells: (L.r2 - L.r1 + 1) * (L.c2 - L.c1 + 1) }; }
+      let cells = 0;
+      const R1 = Math.min(...ns.map((x) => x.r1)), R2 = Math.max(...ns.map((x) => x.r2));
+      for (let r = R1; r <= R2; r++) {
+        const iv = ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]).sort((a, b) => a[0] - b[0]);
+        let end = -1;
+        for (const [a, b] of iv) { if (b <= end) continue; cells += b - Math.max(a, end + 1) + 1; end = b; }
+      }
+      return { cells };
+    },
   };
 }

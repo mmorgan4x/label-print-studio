@@ -55,3 +55,4 @@
 - 2026-12-08: reverted the print-dialog trial (app parked during print): no visible difference.
 - 2026-12-08: possible-duplicate marks (D30): same address or same name at another address; triangle + tooltip on row numbers and labels, Select duplicates, one setting.
 - 2026-12-08: Select duplicates picks only direct matches.
+- 2026-12-08: status bar counts selected cells across all Ctrl+click ranges (was only the last range).
