@@ -140,8 +140,11 @@ function updateStatus() {
   const n = rs.length, on = rs.filter((r) => r.print !== false).length;
   const { cells, rows, cols } = grid.info();
   // Whole rows / columns (the extent Select all uses) are named as such, with the cell count after.
-  const what = rows && cols ? 'All selected' : rows ? `${plural(rows, 'row')} selected` : cols ? `${plural(cols, 'column')} selected` : '';
-  const sel = what ? ` · ${what} (${plural(cells, 'cell')})` : cells > 1 ? ` · ${cells} cells selected` : '';
+  // Rows before columns, like Excel's "3R x 2C" while dragging.
+  const sel = rows && cols ? ` · All selected (${plural(rows, 'row')}, ${plural(cols, 'column')}, ${plural(cells, 'cell')})`
+    : rows ? ` · ${plural(rows, 'row')} selected (${plural(cells, 'cell')})`
+    : cols ? ` · ${plural(cols, 'column')} selected (${plural(cells, 'cell')})`
+    : cells > 1 ? ` · ${cells} cells selected` : '';
   $('#gstatus').textContent = `${on < n ? `${on} of ${n} contacts checked` : `${n} contact${n === 1 ? '' : 's'}`}${sel}`;
 }
 function updateInfo() {
