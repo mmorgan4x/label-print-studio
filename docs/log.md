@@ -61,3 +61,4 @@
 - 2026-12-09: status bar names whole selections: "2 rows selected (6 cells)", "1 column selected (3 cells)", "All selected (9 cells)".
 - 2026-12-09: All selected lists rows, columns and cells.
 - 2026-12-09: duplicate triangles bigger with a hover color; selecting a flagged row turns its matches' triangles blue (grid and labels).
+- 2026-12-09: duplicate tooltips start with the count ("2 possible duplicates: ...").

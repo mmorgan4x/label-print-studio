@@ -160,6 +160,8 @@ function list(items, one, many) {
   const body = shown.join(', ') + (more > 0 ? ` and ${more} more` : '');
   return `${items.length === 1 ? one : many} ${body}`;
 }
+// "2 possible duplicates": distinct rows matched by either rule.
+const count = (d) => { const n = new Set([...d.addr, ...d.name].map((x) => x.key)).size; return `${n} possible duplicate${n === 1 ? '' : 's'}`; };
 // Tooltip for a row number in the grid of tab `cur`.
 export function rowTip(d, cur) {
   const refs = (rs) => {
@@ -170,7 +172,7 @@ export function rowTip(d, cur) {
   const parts = [];
   if (d.addr.length) parts.push(`same address as ${list(refs(d.addr), 'row', 'rows')}`);
   if (d.name.length) parts.push(`same name as ${list(refs(d.name), 'row', 'rows')}`);
-  return `Possible duplicate: ${parts.join(', ')}`;
+  return `${count(d)}: ${parts.join('; ')}`;
 }
 // Tooltip for a label: names instead of row numbers (labels have none).
 export function labelTip(d) {
@@ -179,5 +181,5 @@ export function labelTip(d) {
   const parts = [];
   if (d.addr.length) parts.push(`same address as ${list(d.addr.map(who), '', '').trim()}`);
   if (d.name.length) parts.push(`same name as ${list(d.name.map((x) => [who(x), where(x)].filter(Boolean).join(', ')), '', '').trim()}`);
-  return `Possible duplicate: ${parts.join('; ')}`;
+  return `${count(d)}: ${parts.join('; ')}`;
 }
