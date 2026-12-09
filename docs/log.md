@@ -79,3 +79,4 @@
 - 2026-12-09: TEMP picker: Square and Square with count.
 - 2026-12-09: select-all corner like Excel: light grey, darker grey on hover/press, blue when everything is selected.
 - 2026-12-09: TEMP picker cut to two: the selected row's matches turn into a square, or a darker triangle; the other 15 styles and their code removed.
+- 2026-12-09: select-all corner greys lighter (border-mid, border-strong on hover).
