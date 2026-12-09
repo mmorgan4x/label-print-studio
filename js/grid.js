@@ -1123,12 +1123,12 @@ export function createGrid(root, api) {
         const iv = spans(ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]));
         if (!iv.length) continue;
         for (const [a, b] of iv) cells += b - a + 1;
-        if (iv.length === 1 && iv[0][0] === 0 && iv[0][1] === nc - 1) rowsWhole++; else allRows = false;
+        if (iv.some(([a, b]) => a <= 0 && b >= nc - 1)) rowsWhole++; else allRows = false; // spare cells past the data are fine
       }
       for (let c = C1; c <= C2; c++) {
         const iv = spans(ns.filter((x) => c >= x.c1 && c <= x.c2).map((x) => [x.r1, x.r2]));
         if (!iv.length) continue;
-        if (iv.length === 1 && iv[0][0] === 0 && iv[0][1] === nr - 1) colsWhole++; else allCols = false;
+        if (iv.some(([a, b]) => a <= 0 && b >= nr - 1)) colsWhole++; else allCols = false;
       }
       // Everything: every data cell (rows 1..last contact, columns A..last column) is selected, whatever else is.
       let all = nc > 0 && nr > 0;
@@ -1137,7 +1137,10 @@ export function createGrid(root, api) {
         all = iv.some(([a, b]) => a <= 0 && b >= nc - 1);
       }
       if (all) return { cells: nr * nc, rows: nr, cols: nc, all: true }; // cells: the data cells
-      return { cells, rows: allRows ? rowsWhole : 0, cols: allCols ? colsWhole : 0 };
+      // Whole rows / columns count their data cells only (a selection reaching into the spare cells says the same).
+      if (allRows && rowsWhole) return { cells: rowsWhole * nc, rows: rowsWhole, cols: 0 };
+      if (allCols && colsWhole) return { cells: colsWhole * nr, rows: 0, cols: colsWhole };
+      return { cells, rows: 0, cols: 0 };
     },
   };
 }

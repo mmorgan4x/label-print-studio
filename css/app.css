@@ -536,7 +536,7 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .g-head { position: sticky; top: 0; z-index: 5; display: flex; height: 28px; background: var(--head); }
 .g-gut { position: sticky; left: 0; z-index: 3; width: 28px; flex: none; display: grid; place-items: center; background: var(--head); border-bottom: 1px solid var(--line); cursor: default; box-shadow: inset -1px 0 0 var(--line); }
 .g-head .g-gut { z-index: 6; border-bottom-color: var(--border); box-shadow: inset -1px 0 0 var(--border); }
-.g-corner { position: sticky; left: 28px; z-index: 6; width: 34px; flex: none; background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: pointer; }
+.g-corner { position: sticky; left: 28px; z-index: 6; width: 34px; flex: none; background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); cursor: default; } /* same cursor as the headers */
 /* Excel-style select-all triangle in the corner's bottom-right */
 .g-corner::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 0; height: 0; border-style: solid; border-width: 0 0 11px 11px; border-color: transparent transparent var(--border) transparent; }
 /* Excel: light grey triangle, a step darker on hover / press, accent when everything is selected */

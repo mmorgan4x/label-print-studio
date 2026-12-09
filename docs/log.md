@@ -81,3 +81,4 @@
 - 2026-12-09: TEMP picker cut to two: the selected row's matches turn into a square, or a darker triangle; the other 15 styles and their code removed.
 - 2026-12-09: select-all corner greys lighter (border-mid, border-strong on hover).
 - 2026-12-09: Ctrl+click on anything selected (cell, row header, column header) cuts it out of every range; status says All selected whenever all data cells are selected, even by bigger ranges; select-all corner lighter (border, border-mid on hover).
+- 2026-12-09: whole row/column status also when the selection runs past the data (counts data cells); select-all corner uses the header cursor.
