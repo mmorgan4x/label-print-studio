@@ -86,3 +86,4 @@
 - 2026-12-09: fill handle also shows (and fills) when Ctrl+click pieces make one rectangle.
 - 2026-12-09: kept the darker triangle for the selected row's matches; temp style picker removed; regular orange a little lighter.
 - 2026-12-09: orange back to #d97706; the selected row's matches a slightly lighter dark (#a8480b).
+- 2026-12-09: selected-match triangle lighter (#bb550a); label corner mark at the very corner, bigger (.15in).
