@@ -134,13 +134,12 @@ export function createPreview(root, api) {
       for (const el of els) {
         el.classList.toggle('dup', !!tip);
         el.classList.toggle('rel', !!(tip && dupRel?.has(k)));
-        if (info) { el.dataset.g = info.g; el.dataset.n = info.n; } else { delete el.dataset.g; delete el.dataset.n; }
         if (tip) el.title = tip; else el.removeAttribute('title');
       }
     }
   }
   let dupRel = null; // keys of the selected row's direct matches: their marks turn blue
-  function setDupRel(keys) { dupRel = keys; root.classList.toggle('has-rel', !!keys); markDupes(); }
+  function setDupRel(keys) { dupRel = keys; markDupes(); }
 
   // "Sheet N of M" for the sheet nearest the middle of the view.
   let pageRaf = 0;

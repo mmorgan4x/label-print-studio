@@ -33,7 +33,7 @@ function dupes() {
 // TEMP: duplicate-match style picker in the header (remove once one is picked).
 {
   const pick = document.getElementById('dup-style');
-  const v = localStorage.getItem('lps-dupstyle') || 'blue';
+  const v = (['square', 'darker'].includes(localStorage.getItem('lps-dupstyle')) && localStorage.getItem('lps-dupstyle')) || 'square';
   document.documentElement.dataset.dupstyle = v;
   pick.value = v;
   pick.addEventListener('change', () => { document.documentElement.dataset.dupstyle = pick.value; localStorage.setItem('lps-dupstyle', pick.value); });

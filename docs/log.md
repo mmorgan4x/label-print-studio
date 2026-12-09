@@ -78,3 +78,4 @@
 - 2026-12-09: TEMP picker: 9 more match styles (edge bar, row outline, group number, orange row number, count in triangle, gutter bracket, hide others, focus/dim, tint whole row).
 - 2026-12-09: TEMP picker: Square and Square with count.
 - 2026-12-09: select-all corner like Excel: light grey, darker grey on hover/press, blue when everything is selected.
+- 2026-12-09: TEMP picker cut to two: the selected row's matches turn into a square, or a darker triangle; the other 15 styles and their code removed.
