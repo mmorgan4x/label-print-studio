@@ -12,7 +12,7 @@
 - Watch: the sheet is clipped at 80% zoom below ~1440 px wide (auto split floor is 50%).
 
 ## Next (planned, 2026-12-08)
-- [x] Duplicate detector: possible duplicates flagged in the grid and on labels (D30). Scrollbar map marks duplicates and the selection. Later maybe: a standard nickname list (Bob/Robert), a "next duplicate" menu item
+- [x] Duplicate detector: possible duplicates flagged in the grid and on labels (D30). Scrollbar map marks the selection. Later maybe: a standard nickname list (Bob/Robert), a "next duplicate" menu item
 - [ ] Pop out the outputs pane to its own window (second monitor): move the pane's DOM into a same-origin pop-up so both windows share one state, undo and save; menus, dialogs, toasts and shortcuts open in the pane's window; the main window shows the collapsed strip "in another window · Bring back"; closing the main window closes the pop-out
 - [ ] File bar redo (top bar: File, Save, Undo/Redo, file name, search)
 - [ ] Output toolbars redo (labels, email and phone toolbars)

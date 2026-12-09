@@ -150,7 +150,7 @@ export function createGrid(root, api) {
     drawSel();
   }
   // Possible duplicates: a corner triangle on the row number, tooltip on the whole cell (api.dupes, live).
-  // ---------- scrollbar map: thin marks on the vertical scrollbar where the selection and the duplicates are ----------
+  // ---------- scrollbar map: thin marks on the vertical scrollbar where the selection is ----------
   const map = document.createElement('canvas');
   map.className = 'g-map';
   wrap.parentElement.appendChild(map);
@@ -166,13 +166,15 @@ export function createGrid(root, api) {
       map.width = Math.round(sbw * dpr); map.height = Math.round(H * dpr);
       const g = map.getContext('2d');
       g.scale(dpr, dpr);
-      const k = H / (wrap.scrollHeight / z); // content px (unzoomed) -> map px
-      const cs = getComputedStyle(map);
-      const bar = (r1, r2, color, x, w) => { g.fillStyle = color; g.fillRect(x, Math.floor((HEAD_H + r1 * ROW_H) * k), w, Math.max(2, Math.round((r2 - r1 + 1) * ROW_H * k))); };
-      // Thin lanes: duplicates on the left edge, selection on the right edge, so neither hides the other.
-      const d = api.dupes?.();
-      if (d) { const t = tab(); for (let r = 0; r < rows().length; r++) if (d.has(`${t.id}:${r}`)) bar(r, r, cs.getPropertyValue('--map-dupe'), 1, 3); }
-      if (!wrap.classList.contains('nosel')) for (const s of sel.ranges) { const n = norm(s); bar(n.r1, n.r2, cs.getPropertyValue('--map-sel'), sbw - 4, 3); }
+      // The track runs between the arrow buttons (as tall as the scrollbar is wide), like the thumb.
+      const arrow = sbw, track = H - 2 * arrow;
+      const k = track / (wrap.scrollHeight / z); // content px (unzoomed) -> map px
+      g.fillStyle = getComputedStyle(map).getPropertyValue('--map-sel');
+      // Selection: a thin lane on the scrollbar's left side, 1px in from its edge.
+      if (!wrap.classList.contains('nosel')) for (const sr of sel.ranges) {
+        const n = norm(sr);
+        g.fillRect(1, arrow + Math.floor((HEAD_H + n.r1 * ROW_H) * k), 3, Math.max(2, Math.round((n.r2 - n.r1 + 1) * ROW_H * k)));
+      }
     });
   }
   new ResizeObserver(drawMap).observe(wrap);
