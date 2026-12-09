@@ -302,11 +302,14 @@ export function createGrid(root, api) {
         ovl.appendChild(g);
       }
     }
-    const f = document.createElement('div');
-    f.className = 'g-fill';
-    f.title = 'Drag to fill';
-    Object.assign(f.style, { left: `${colX(nL.c2 + 1) - 4}px`, top: `${HEAD_H + (nL.r2 + 1) * ROW_H - 4}px` });
-    ovl.appendChild(f);
+    // Fill handle: only for a single rectangle (Excel hides it for Ctrl+click selections).
+    if (sel.ranges.length === 1) {
+      const f = document.createElement('div');
+      f.className = 'g-fill';
+      f.title = 'Drag to fill';
+      Object.assign(f.style, { left: `${colX(nL.c2 + 1) - 4}px`, top: `${HEAD_H + (nL.r2 + 1) * ROW_H - 4}px` });
+      ovl.appendChild(f);
+    }
     for (const el of prevHl) el?.classList.add(full.has(el) ? 'hlf' : 'hl');
     prevHl = prevHl.filter(Boolean);
     drawMap();
