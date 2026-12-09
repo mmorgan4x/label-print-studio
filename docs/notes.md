@@ -69,6 +69,7 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 
 ## PDF (D32)
 - `js/pdf.js` `labelsPDF(printHTML(...))`: lays the pages out in `.pdf-stage` (off screen), reads each `.ln`'s baseline (zero-size inline-block probe), text box (Range) and clip box, draws the text area on a canvas at 600 dpi (grid anchored at the label corner), packs 4-bit gray, deflates, then `writePDF` writes catalog / pages / Helvetica / images / content streams / xref by hand.
+- Print through the PDF: `app.js` `printPDF()` (Chromium only, `pdfPrinting()`); Ctrl+P still prints the pages (beforeprint). Headless can't show the print dialog: `t_pprint.mjs` only checks the frame loads and the page's own print isn't used.
 - Test: scratchpad `t_pdf.mjs [outdir] [style json]` writes `app.pdf` and Chrome's `chrome.pdf` (Page.printToPDF of the same pages); `cmp_pdf.py <dir>` (PyMuPDF) compares page sizes, ink overlap, the text layer, and renders crops. `N=600 node t_pdfbig.mjs` for timing and size.
 
 ## What's new toast

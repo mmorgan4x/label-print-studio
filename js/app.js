@@ -603,7 +603,7 @@ function doPrint(test, { always = false } = {}) {
   const empty = () => !test && !layout(state.out, scopeTabs()).labels.length;
   const nothing = () => toast('Nothing to print yet. Add contacts with an address first.');
   if (!always && empty()) { nothing(); return; }
-  const go = () => { preparePrint(test); window.print(); };
+  const go = () => { if (!test && pdfPrinting()) printPDF(); else { preparePrint(test); window.print(); } };
   if (state.printHintOff && !always) { go(); return; }
   openDialog({
     title: test ? 'Print a test page' : 'Before you print',
@@ -643,31 +643,55 @@ async function downloadPDF() {
     setTimeout(() => { preparePrint(false); window.print(); }, 300);
     return;
   }
-  if (pdfBusy) return;
+  const blob = await buildPDF($('#btn-pdf'), 'PDF');
+  if (!blob) return;
+  const name = `${(fileName || 'Labels').replace(/\.xlsx$/i, '')}${fileName ? ' labels' : ''}.pdf`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(`Saved ${name}`);
+}
+// Makes the labels PDF, showing progress on the button that asked (no overlay: the app stays usable; the
+// percentage appears only when it takes a moment). Returns the Blob, or null.
+async function buildPDF(b, word) {
+  if (pdfBusy) return null;
   pdfBusy = true;
-  const b = $('#btn-pdf');
   const label = b.innerHTML;
   b.disabled = true;
-  // Progress on the button itself (no overlay): the app stays usable; shown only when it takes a moment.
   const t0 = performance.now();
-  const onProgress = (n, of) => { if (performance.now() - t0 > 300) b.lastChild.textContent = `PDF ${Math.floor((n / of) * 100)}%`; };
+  const onProgress = (n, of) => { if (performance.now() - t0 > 300) b.lastChild.textContent = `${word} ${Math.floor((n / of) * 100)}%`; };
   try {
-    const blob = await labelsPDF(printHTML(state.out, scopeTabs(), false), { onProgress });
-    const name = `${(fileName || 'Labels').replace(/\.xlsx$/i, '')}${fileName ? ' labels' : ''}.pdf`;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    toast(`Saved ${name}`);
+    return await labelsPDF(printHTML(state.out, scopeTabs(), false), { onProgress });
   } catch (e) {
     console.error(e);
     toast('Could not make the PDF. Try Print and choose “Save as PDF”.', { ms: 8000 });
+    return null;
   } finally {
     pdfBusy = false;
     b.disabled = false;
     b.innerHTML = label;
   }
+}
+// Print through the PDF (Chrome / Edge): the print dialog previews our ready-made PDF instead of laying out
+// the label pages itself, which made the dialog stutter. Firefox prints PDFs at low resolution and Safari
+// can't print a PDF frame reliably, so they print the pages as before.
+const chromium = () => !!navigator.userAgentData?.brands?.some((x) => /Chromium/.test(x.brand));
+const pdfPrinting = () => chromium() && !state.pdfBrowser && !state.printPages;
+let printFrame = null;
+async function printPDF() {
+  const blob = await buildPDF($('#btn-print'), 'Print');
+  if (!blob) return;
+  if (printFrame) { URL.revokeObjectURL(printFrame.src); printFrame.remove(); }
+  const f = printFrame = document.createElement('iframe');
+  f.className = 'print-frame';
+  f.title = 'Labels PDF';
+  f.addEventListener('load', () => setTimeout(() => {
+    try { f.contentWindow.focus(); f.contentWindow.print(); } catch { preparePrint(false); window.print(); }
+  }, 50), { once: true });
+  f.src = URL.createObjectURL(blob);
+  document.body.appendChild(f);
 }
 $('#btn-pdf').addEventListener('click', downloadPDF);
 
@@ -986,6 +1010,7 @@ function showSettings() {
     body: `<div class="set-row"><span>Theme</span><div class="seg text" data-k="theme">${themes.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div></div>
       <label class="chk set-row"><input type="checkbox" data-k="hint"${state.printHintOff ? '' : ' checked'}>Show the printing checklist before printing</label>
       <div class="set-row set-pdf"><div><span>Download PDF</span><p class="muted small set-desc"></p></div><div class="seg text" data-k="pdf"><button type="button" data-v="app" aria-pressed="${!state.pdfBrowser}">In the app</button><button type="button" data-v="browser" aria-pressed="${!!state.pdfBrowser}">Browser</button></div></div>
+      ${chromium() ? `<label class="chk set-row" title="The print dialog shows the PDF made in the app (smoother). Off: it lays out the pages itself."><input type="checkbox" data-k="pdfprint"${state.printPages ? '' : ' checked'}${state.pdfBrowser ? ' disabled' : ''}>Print through the PDF</label>` : ''}
       <label class="chk set-row" title="Same address, or same name at a different address"><input type="checkbox" data-k="dupes"${state.dupesOff ? '' : ' checked'}>Mark possible duplicates</label>
       <div class="set-row"><span>Pane sizes and zoom</span><button type="button" class="btn sm" data-k="layout">Reset</button></div>
       <div class="set-row"><span>All settings</span><button type="button" class="btn sm" data-k="all-settings">Reset…</button></div>`,
@@ -1011,10 +1036,13 @@ function showSettings() {
         const b = e.target.closest('button');
         if (!b) return;
         state.pdfBrowser = b.dataset.v === 'browser';
+        const pp = dlg.querySelector('[data-k="pdfprint"]');
+        if (pp) pp.disabled = state.pdfBrowser;
         dlg.querySelectorAll('[data-k="pdf"] button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         pdfDesc();
         save();
       });
+      dlg.querySelector('[data-k="pdfprint"]')?.addEventListener('change', (e) => { state.printPages = !e.target.checked; save(); });
       dlg.querySelector('[data-k="hint"]').addEventListener('change', (e) => { state.printHintOff = !e.target.checked; save(); });
       dlg.querySelector('[data-k="dupes"]').addEventListener('change', (e) => { state.dupesOff = !e.target.checked; grid.markDupes(); preview.render(); save(); });
       dlg.querySelector('[data-k="layout"]').addEventListener('click', () => {
