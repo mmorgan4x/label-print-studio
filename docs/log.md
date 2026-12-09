@@ -105,3 +105,4 @@
 - 2026-12-09: Download PDF made in the app (D32), Settings > Download PDF (in the app / browser).
 - 2026-12-09: Print goes through the app's PDF in Chrome/Edge (smoother print dialog); Settings > Print through the PDF.
 - 2026-12-09: Print through the PDF removed (still stuttered).
+- 2026-12-09: File menu: Print labels…, Export labels to PDF; no percentage on the PDF button.

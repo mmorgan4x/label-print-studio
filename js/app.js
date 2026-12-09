@@ -643,7 +643,7 @@ async function downloadPDF() {
     setTimeout(() => { preparePrint(false); window.print(); }, 300);
     return;
   }
-  const blob = await buildPDF($('#btn-pdf'), 'PDF');
+  const blob = await buildPDF($('#btn-pdf'));
   if (!blob) return;
   const name = `${(fileName || 'Labels').replace(/\.xlsx$/i, '')}${fileName ? ' labels' : ''}.pdf`;
   const a = document.createElement('a');
@@ -653,17 +653,15 @@ async function downloadPDF() {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   toast(`Saved ${name}`);
 }
-// Makes the labels PDF, showing progress on the button that asked (no overlay: the app stays usable; the
-// percentage appears only when it takes a moment). Returns the Blob, or null.
-async function buildPDF(b, word) {
+// Makes the labels PDF. While it works the button is disabled and the cursor shows busy (no overlay: the app
+// stays usable; no percentage on the button, which made it change width). Returns the Blob, or null.
+async function buildPDF(b) {
   if (pdfBusy) return null;
   pdfBusy = true;
-  const label = b.innerHTML;
   b.disabled = true;
-  const t0 = performance.now();
-  const onProgress = (n, of) => { if (performance.now() - t0 > 300) b.lastChild.textContent = `${word} ${Math.floor((n / of) * 100)}%`; };
+  document.documentElement.classList.add('busy');
   try {
-    return await labelsPDF(printHTML(state.out, scopeTabs(), false), { onProgress });
+    return await labelsPDF(printHTML(state.out, scopeTabs(), false));
   } catch (e) {
     console.error(e);
     toast('Could not make the PDF. Try Print and choose “Save as PDF”.', { ms: 8000 });
@@ -671,7 +669,7 @@ async function buildPDF(b, word) {
   } finally {
     pdfBusy = false;
     b.disabled = false;
-    b.innerHTML = label;
+    document.documentElement.classList.remove('busy');
   }
 }
 $('#btn-pdf').addEventListener('click', downloadPDF);
@@ -850,7 +848,10 @@ $('#btn-file').addEventListener('click', (e) => {
     '-',
     { icon: 'import', label: 'Import CSV or Excel…', run: () => fileInput.click() },
     '-',
+    { icon: 'print', label: 'Print labels…', kbd: 'Ctrl+P', run: () => doPrint(false) },
+    '-',
     { icon: 'export', label: `Export “${tab().name}” as CSV`, run: () => exportCSV(tab()) },
+    { icon: 'export', label: 'Export labels to PDF', run: downloadPDF },
     '-',
     { icon: 'reset', label: 'Reset…', danger: true, run: showReset },
     '-',

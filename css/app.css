@@ -487,6 +487,7 @@ label.set-row { justify-content: flex-start; gap: var(--sp-8); }
 /* PDF: the printable pages laid out off screen while the labels are drawn (js/pdf.js) */
 .set-pdf { align-items: flex-start; padding: var(--sp-8) 0; }
 .set-pdf .set-desc { margin: var(--sp-4) 0 0; max-width: 300px; }
+.busy, .busy * { cursor: progress !important; }
 .pdf-stage { position: fixed; left: -100000px; top: 0; pointer-events: none; }
 .pdf-stage .pp { position: relative; overflow: hidden; }
 .out-view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
