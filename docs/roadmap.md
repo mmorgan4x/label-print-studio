@@ -18,6 +18,8 @@
 - [ ] Output toolbars redo (labels, email and phone toolbars)
 - [ ] More settings
 - [ ] App rename (the app is now contacts + outputs, not only labels)
+- [ ] Import wizard / manager: preview the file, confirm or change each column's mapping (header -> field role, skip, new column) before rows land; remember mappings per source. Revisits the raw import with no dialog
+- [ ] Duplicate merge manager: walk the flagged groups (D30), pick per field which value to keep (or keep both rows), merge with Undo. Revisits D30's "no merging"
 - [ ] PDF output with a library (e.g. jsPDF or pdf-lib): exact label positions in a file to print or share, no browser print-dialog scaling/margin issues
 
 ## Done
