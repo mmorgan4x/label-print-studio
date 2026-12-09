@@ -91,3 +91,4 @@
 - 2026-12-09: selection math moved to js/selection.js (grid draws only); fixes: corner blue on Select all past 2000 rows, Shift+arrow on a whole row/column drops the header blue once it no longer spans it.
 - 2026-12-09: fill handle also drags up and left (Excel): fills the way the pointer is furthest past the selection, repeating the source backwards.
 - 2026-12-09: dragging past the grid's edge keeps scrolling while the button is held (no jiggling), faster further out; row-header drags scroll only vertically, column-header drags only sideways.
+- 2026-12-09: default label font Calibri (was Arial; falls back to Carlito, then Arial).

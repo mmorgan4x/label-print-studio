@@ -12,7 +12,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 export const blankRow = () => ({ id: uid(), print: true, cells: {} });
 export const newCol = (name) => ({ id: uid(), name });
-export const defaultStyle = () => ({ font: 'Arial', size: 11, align: 'left', valign: 'middle', bold: 'none', color: '#000000' });
+export const defaultStyle = () => ({ font: 'Calibri', size: 11, align: 'left', valign: 'middle', bold: 'none', color: '#000000' });
 
 // cols: column objects (default: the standard contact columns).
 export function newTab(name, rows = [], cols = DEFAULT_COLUMNS.map(newCol)) {
