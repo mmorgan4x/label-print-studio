@@ -114,7 +114,7 @@ function nameKey(tab, row) {
 }
 const sameFirst = (a, b) => a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
 
-// tabs: the worksheets being printed. Returns Map key ('tabId:row') -> { addr: [ref], name: [ref], group: [ref] },
+// tabs: the worksheets being printed. Returns Map key ('tabId:row') -> { addr: [ref], name: [ref] } (direct matches),
 // ref = { key, tab, r }. Only flagged rows are in the map.
 export function findDupes(tabs) {
   const items = [];
@@ -149,20 +149,6 @@ export function findDupes(tabs) {
       const [s1, s2] = a.name.firsts.length <= b.name.firsts.length ? [a.name.firsts, b.name.firsts] : [b.name.firsts, a.name.firsts];
       if (s1.every((x) => s2.some((y) => sameFirst(x, y)))) link(a, b, 'name');
     }
-  }
-  // Groups: everything connected to a row through either rule.
-  const seen = new Set();
-  for (const key of res.keys()) {
-    if (seen.has(key)) continue;
-    const group = [], stack = [key];
-    seen.add(key);
-    while (stack.length) {
-      const k = stack.pop();
-      const d = res.get(k);
-      group.push(d.ref);
-      for (const z of [...d.addr, ...d.name]) if (!seen.has(z.key)) { seen.add(z.key); stack.push(z.key); }
-    }
-    for (const g of group) res.get(g.key).group = group;
   }
   return res;
 }
