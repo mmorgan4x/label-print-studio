@@ -424,6 +424,8 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .show-btn { align-self: center; margin: 0 var(--sp-8) 0 var(--sp-4); color: var(--muted); }
 .show-btn svg { width: 16px; height: 16px; }
 .show-btn b { font-weight: 400; color: var(--text); }
+.show-btn .caret { width: 14px; height: 14px; }
+.show-btn [hidden] { display: none; }
 .show-btn.on, .show-btn.on b { color: var(--accent); }
 #main.tag-left .show-btn { display: none; }
 #tabs .tab { justify-content: space-between; min-width: 100px; max-width: 220px; padding: 0 var(--sp-4) 0 var(--sp-12); }

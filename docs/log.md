@@ -99,3 +99,4 @@
 - 2026-12-09: Show menu: select icons removed.
 - 2026-12-09: Show button: funnel only for All rows, no caret.
 - 2026-12-09: roadmap: Select and Filter menus.
+- 2026-12-09: Show button: caret back while a filter is on.

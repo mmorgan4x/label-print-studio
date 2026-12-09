@@ -199,10 +199,11 @@ function setShow(k) {
 }
 function syncShow() {
   const d = showDef(showBy.get(tab().id));
-  // All rows: just the funnel; filtered: the funnel and the filter's name, in blue.
+  // All rows: just the funnel; filtered: the funnel, the filter's name and a caret, in blue.
   const v = $('#show-btn .show-v');
   v.textContent = d ? d.label : '';
   v.hidden = !d;
+  $('#show-btn .caret').toggleAttribute('hidden', !d);
   $('#show-btn').classList.toggle('on', !!d);
   $('#show-btn').setAttribute('aria-label', `Show: ${d ? d.label : 'All rows'}`);
 }
