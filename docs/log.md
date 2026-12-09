@@ -60,3 +60,4 @@
 - 2026-12-08: row/column headers turn blue whenever the selected cells cover the whole row (A to last column) or column (row 1 to last contact), the extent Select all uses.
 - 2026-12-09: status bar names whole selections: "2 rows selected (6 cells)", "1 column selected (3 cells)", "All selected (9 cells)".
 - 2026-12-09: All selected lists rows, columns and cells.
+- 2026-12-09: duplicate triangles bigger with a hover color; selecting a flagged row turns its matches' triangles blue (grid and labels).

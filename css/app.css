@@ -13,7 +13,7 @@
   --paper: var(--white); --ink: var(--black);
   --paper-line: #d5d9de; --paper-line-faint: #e4e7eb; --paper-hover: #6fa8dc;
   --paper-used-a: #eef0f3; --paper-used-b: #f8f9fa;
-  --paper-dupe: #d97706; /* possible-duplicate corner mark on labels (screen only) */
+  --paper-dupe: #d97706; /* possible-duplicate corner mark on labels (screen only) */ --paper-dupe-rel: var(--blue);
   --paper-sel: var(--blue); --paper-sel-fill: color-mix(in srgb, var(--blue) 10%, transparent);
   --test-line: #d4d4d4;
   --shadow-paper: 0 1px 3px rgba(0, 0, 0, .2), 0 4px 14px rgba(0, 0, 0, .08);
@@ -44,7 +44,7 @@
   --bg: #f1f3f4; --panel: var(--white); --canvas: #e8eaed; --border: #dadce0; --line: #e3e5e8;
   --text: #202124; --muted: #5f6368; --accent: var(--blue); --accent-weak: #ebf3fc;
   --hover: #f1f3f4; --head: #f8f9fa; --head-hl: #cfe4fa; --head-sel: #dfe1e5; /* cool greys, same family as --bg, --canvas, --border */ --sel-fill: color-mix(in srgb, var(--accent) 10%, transparent);
-  --input-bg: var(--white); --danger: var(--red); --warn: #d97706; --dupe: var(--warn);
+  --input-bg: var(--white); --danger: var(--red); --warn: #d97706; --dupe: var(--warn); --dupe-hover: #b45309;
   --shadow: 0 4px 12px rgba(0, 0, 0, .16); --shadow-sm: 0 1px 4px rgba(0, 0, 0, .18);
 }
 [data-theme="dark"] {
@@ -52,7 +52,7 @@
   --bg: #1b1c1e; --panel: #232427; --canvas: #151618; --border: #3c3f44; --line: #313438;
   --text: #e8eaed; --muted: #9aa0a6; --accent: var(--blue-light); --accent-weak: color-mix(in srgb, var(--accent) 18%, transparent);
   --hover: #2d2f33; --head: #2a2b2e; --head-hl: #1d3a5c; --head-sel: #393b40; --sel-fill: color-mix(in srgb, var(--accent) 16%, transparent);
-  --input-bg: #1b1c1e; --danger: #f28b82; --warn: #f5a524; --dupe: var(--warn);
+  --input-bg: #1b1c1e; --danger: #f28b82; --warn: #f5a524; --dupe: var(--warn); --dupe-hover: #fbbf24;
   --shadow: 0 6px 24px rgba(0, 0, 0, .5); --shadow-sm: 0 2px 8px rgba(0, 0, 0, .45);
 }
 
@@ -567,9 +567,14 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
   background: var(--head); border-right: 1px solid var(--border); border-bottom: 1px solid var(--line); cursor: default;
 }
 /* possible duplicate: Excel-style corner triangle; the hit area is larger than the mark */
-.dup-t { position: absolute; left: 0; top: 0; width: 12px; height: 12px; cursor: pointer; }
-.dup-t::before { content: ''; position: absolute; left: 0; top: 0; border-style: solid; border-width: 6px 6px 0 0; border-color: var(--dupe) transparent transparent transparent; }
-.sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .07in .07in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
+.dup-t { position: absolute; left: 0; top: 0; width: 14px; height: 14px; cursor: pointer; }
+.dup-t::before { content: ''; position: absolute; left: 0; top: 0; border-style: solid; border-width: 8px 8px 0 0; border-color: var(--dupe) transparent transparent transparent; }
+.dup-t:hover::before { border-top-color: var(--dupe-hover); }
+/* the selected row's direct matches */
+.g-rh.rel .dup-t::before { border-top-color: var(--accent); }
+.g-rh.rel .dup-t:hover::before { border-top-color: var(--accent-press); }
+.sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .09in .09in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
+.sheet .lbl.dup.rel::before { border-top-color: var(--paper-dupe-rel); }
 .g-c {
   flex: none; height: 26px; padding: 0 var(--sp-6); line-height: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: cell;

@@ -30,6 +30,20 @@ function dupes() {
   return dupMemo;
 }
 
+// Selected rows that are one flagged row plus (some of) its direct matches: that row's match set, else null.
+function dupRelOf(set) {
+  const d = dupes();
+  if (!d || !set.size || set.size > 50) return null;
+  const keys = [...set].map((r) => `${tab().id}:${r}`);
+  if (!keys.every((k) => d.has(k))) return null;
+  for (const k of keys) {
+    const info = d.get(k);
+    const near = new Set([k, ...info.addr.map((x) => x.key), ...info.name.map((x) => x.key)]);
+    if (keys.every((x) => near.has(x))) return near;
+  }
+  return null;
+}
+
 let syncGridZoom = () => {}, syncDocZoom = () => {}; // set up in the zoom section below
 
 // ---------- changes ----------
@@ -106,6 +120,9 @@ const grid = createGrid($('#grid'), {
   dupTip: (d) => rowTip(d, tab()),
   selectRowsOf(list, focus) { grid.selectRows(list, focus); },
   onSelect(set) {
+    const rel = dupRelOf(set);
+    grid.setDupRel(rel);
+    preview.setDupRel(rel);
     preview.highlight(set);
     updateStatus();
   },

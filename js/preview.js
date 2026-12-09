@@ -131,9 +131,15 @@ export function createPreview(root, api) {
     for (const [k, els] of byKey) {
       const info = d?.get(k);
       const tip = info ? api.dupTip(info) : '';
-      for (const el of els) { el.classList.toggle('dup', !!tip); if (tip) el.title = tip; else el.removeAttribute('title'); }
+      for (const el of els) {
+        el.classList.toggle('dup', !!tip);
+        el.classList.toggle('rel', !!(tip && dupRel?.has(k)));
+        if (tip) el.title = tip; else el.removeAttribute('title');
+      }
     }
   }
+  let dupRel = null; // keys of the selected row's direct matches: their marks turn blue
+  function setDupRel(keys) { dupRel = keys; markDupes(); }
 
   // "Sheet N of M" for the sheet nearest the middle of the view.
   let pageRaf = 0;
@@ -347,5 +353,5 @@ export function createPreview(root, api) {
     }
   });
 
-  return { render, refresh, highlight, labelAt: lblAt, zoomTo, fit: fitScale, scale: () => s };
+  return { render, refresh, highlight, setDupRel, labelAt: lblAt, zoomTo, fit: fitScale, scale: () => s };
 }

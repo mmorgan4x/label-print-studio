@@ -149,6 +149,7 @@ export function createGrid(root, api) {
     drawSel();
   }
   // Possible duplicates: a corner triangle on the row number, tooltip on the whole cell (api.dupes, live).
+  let dupRel = null; // keys of the selected row's direct matches: their triangles turn blue
   function markDupes() {
     const d = api.dupes?.();
     const t = tab();
@@ -156,6 +157,7 @@ export function createGrid(root, api) {
       const r = +el.dataset.r, rh = el.children[1];
       const info = r < rows().length ? d?.get(`${t.id}:${r}`) : null;
       const tip = info ? api.dupTip(info) : '';
+      rh.classList.toggle('rel', !!(tip && dupRel?.has(`${t.id}:${r}`)));
       if ((rh.title || '') === tip) continue;
       rh.classList.toggle('dup', !!tip);
       rh.innerHTML = tip ? `<span class="dup-t"></span>${r + 1}` : `${r + 1}`;
@@ -1037,7 +1039,8 @@ export function createGrid(root, api) {
       render();
     },
     setZoom, zoom: () => z,
-    render, refresh, markDupes, selectedRows, fitAll, findNext, replaceOne, replaceAll,
+    render, refresh, markDupes, selectedRows,
+    setDupRel(keys) { dupRel = keys; markDupes(); }, fitAll, findNext, replaceOne, replaceAll,
     insertRows, deleteRows, setPrint, sortBy: (dir) => sortBy(last().ac, dir),
     commitEdit: () => endEdit(true, false),
     focus: () => wrap.focus({ preventScroll: true }),
