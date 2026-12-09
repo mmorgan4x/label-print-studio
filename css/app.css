@@ -616,6 +616,16 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 /* tint the whole row (over fills too) */
 [data-dupstyle="cells"] .g-row.rel-row .g-c { box-shadow: inset 0 0 0 999px var(--dupe-tint-a); }
 [data-dupstyle="cells"] .sheet .lbl.rel:not(.sel) { background: var(--paper-dupe-tint); }
+/* square marks instead of triangles (the matches of the selection get a darker square) */
+[data-dupstyle^="square"] .g-rh.dup .dup-t::before { width: 7px; height: 7px; border: 0; background: var(--dupe); left: 1px; top: 1px; }
+[data-dupstyle^="square"] .g-rh.rel .dup-t::before { background: var(--dupe-hover); box-shadow: 0 0 0 1px var(--dupe-hover); }
+[data-dupstyle^="square"] .sheet .lbl.dup::before { width: .09in; height: .09in; border: 0; background: var(--paper-dupe); left: calc(var(--lr) * .45); top: calc(var(--lr) * .45); /* clear of the rounded corner */ }
+[data-dupstyle^="square"] .sheet .lbl.dup.rel::before { background: var(--paper-dupe-hover); box-shadow: 0 0 0 .015in var(--paper-dupe-hover); }
+[data-dupstyle="squarecount"] .g-rh.dup .dup-t::before { width: 11px; height: 11px; }
+[data-dupstyle="squarecount"] .g-rh.dup .dup-b { display: block; position: absolute; left: 1px; top: 1px; width: 11px; font-size: 8px; line-height: 11px; text-align: center; font-weight: 600; color: var(--white); pointer-events: none; }
+[data-dupstyle="squarecount"] .g-rh.dup .dup-b::before { content: attr(data-n); }
+[data-dupstyle="squarecount"] .sheet .lbl.dup::before { width: .14in; height: .14in; }
+[data-dupstyle="squarecount"] .sheet .lbl.dup::after { content: attr(data-n); position: absolute; left: calc(var(--lr) * .45); top: calc(var(--lr) * .45); width: .14in; font: 600 .09in/.14in sans-serif; text-align: center; color: var(--white); }
 @keyframes dupe-pulse { 50% { transform: scale(2); } }
 [data-dupstyle="pulse"] .g-rh.rel .dup-t::before, [data-dupstyle="pulse"] .sheet .lbl.dup.rel::before { transform-origin: 0 0; animation: dupe-pulse .45s ease-in-out 2; }
 .sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .12in .12in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }
