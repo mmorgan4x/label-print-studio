@@ -59,3 +59,6 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 - Related marks: `app.js` `dupRelOf(selectedRows)` gives the match set when the selection is one flagged row plus some of its direct matches; `grid.setDupRel` / `preview.setDupRel` add `.rel` (blue triangle).
 - Grid: `markDupes()` runs after `render`/`refresh` and rewrites only row numbers whose tooltip changed (`.g-rh.dup`, `.dup-t` = 12px hit area, 6px triangle). Labels: `.lbl.dup::before`, offset by 0.3 x the label radius so rounded corners don't clip it; print HTML never gets the class.
 - Test data shape that matters: three lists pasted together (blank / email / phone rows per household), "Family | The X" rows with the surname in the first-name column, "(Summer)" / quoted nicknames in names (stripped).
+
+## Scrollbar map
+- `js/grid.js` `drawMap()`: a canvas (`.g-map`, pointer-events none) laid over the grid's vertical scrollbar. 3px lanes: duplicates (left edge, `--map-dupe`), selection (right edge, `--map-sel`). Row y = (HEAD_H + r*ROW_H) * clientHeight / (scrollHeight / zoom); the scrollbar's arrow buttons are ignored (marks are a little off at the ends). Redrawn after selection, duplicate marks, zoom and resize. Vertical only: sheets rarely scroll sideways.

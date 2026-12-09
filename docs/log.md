@@ -63,3 +63,4 @@
 - 2026-12-09: duplicate triangles bigger with a hover color; selecting a flagged row turns its matches' triangles blue (grid and labels).
 - 2026-12-09: duplicate tooltips start with the count ("2 possible duplicates: ...").
 - 2026-12-09: roadmap: import wizard/manager with confirmed mappings, duplicate merge manager.
+- 2026-12-09: scrollbar map on the grid: thin marks for duplicates and the selection.

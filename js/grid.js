@@ -47,6 +47,7 @@ export function createGrid(root, api) {
     wrap.scrollLeft = cx * z - mx;
     wrap.scrollTop = cy * z - my;
     api.onZoom?.(z);
+    drawMap();
     if (neededSpare() > spareCols) render();
   }
   wrap.addEventListener('wheel', (e) => {
@@ -149,6 +150,33 @@ export function createGrid(root, api) {
     drawSel();
   }
   // Possible duplicates: a corner triangle on the row number, tooltip on the whole cell (api.dupes, live).
+  // ---------- scrollbar map: thin marks on the vertical scrollbar where the selection and the duplicates are ----------
+  const map = document.createElement('canvas');
+  map.className = 'g-map';
+  wrap.parentElement.appendChild(map);
+  let mapRaf = 0;
+  function drawMap() {
+    cancelAnimationFrame(mapRaf);
+    mapRaf = requestAnimationFrame(() => {
+      const sbw = wrap.offsetWidth - wrap.clientWidth;
+      const H = wrap.clientHeight;
+      if (sbw < 4 || wrap.scrollHeight <= H) { map.style.display = 'none'; return; }
+      const dpr = devicePixelRatio || 1;
+      Object.assign(map.style, { display: 'block', left: `${wrap.offsetLeft + wrap.clientWidth}px`, top: `${wrap.offsetTop}px`, width: `${sbw}px`, height: `${H}px` });
+      map.width = Math.round(sbw * dpr); map.height = Math.round(H * dpr);
+      const g = map.getContext('2d');
+      g.scale(dpr, dpr);
+      const k = H / (wrap.scrollHeight / z); // content px (unzoomed) -> map px
+      const cs = getComputedStyle(map);
+      const bar = (r1, r2, color, x, w) => { g.fillStyle = color; g.fillRect(x, Math.floor((HEAD_H + r1 * ROW_H) * k), w, Math.max(2, Math.round((r2 - r1 + 1) * ROW_H * k))); };
+      // Thin lanes: duplicates on the left edge, selection on the right edge, so neither hides the other.
+      const d = api.dupes?.();
+      if (d) { const t = tab(); for (let r = 0; r < rows().length; r++) if (d.has(`${t.id}:${r}`)) bar(r, r, cs.getPropertyValue('--map-dupe'), 1, 3); }
+      if (!wrap.classList.contains('nosel')) for (const s of sel.ranges) { const n = norm(s); bar(n.r1, n.r2, cs.getPropertyValue('--map-sel'), sbw - 4, 3); }
+    });
+  }
+  new ResizeObserver(drawMap).observe(wrap);
+
   let dupRel = null; // keys of the selected row's direct matches: their triangles turn blue
   function markDupes() {
     const d = api.dupes?.();
@@ -163,6 +191,7 @@ export function createGrid(root, api) {
       rh.innerHTML = tip ? `<span class="dup-t"></span>${r + 1}` : `${r + 1}`;
       if (tip) rh.title = tip; else rh.removeAttribute('title');
     }
+    drawMap();
   }
   // Row r and its direct matches in this worksheet.
   function dupRows(r) {
@@ -198,6 +227,7 @@ export function createGrid(root, api) {
     wrap.classList.add('nosel');
     for (const el of prevHl) el.classList.remove('hl', 'hlf');
     api.onSelect(new Set());
+    drawMap();
   }
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0 || wrap.contains(e.target)) return;
@@ -266,6 +296,7 @@ export function createGrid(root, api) {
     ovl.appendChild(f);
     for (const el of prevHl) el?.classList.add(full.has(el) ? 'hlf' : 'hl');
     prevHl = prevHl.filter(Boolean);
+    drawMap();
     if (notify) api.onSelect(selectedRows());
   }
 
