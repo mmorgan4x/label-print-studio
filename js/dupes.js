@@ -184,14 +184,16 @@ export function rowTip(d) {
   const t = tip(d, (x) => String(x.r + 1));
   return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+)\)/g, '(rows $1)');
 }
-// Labels: no row numbers, so "Duplicate of Ann LoParo", "2 possible duplicates of A, B?", "Possible duplicate, moved to 3715 Bobwhite Lane?".
+// Labels: no row numbers. One match: "Possible duplicate of A?"; several: "4 possible duplicates: A, B and C" (a repeated
+// name is listed once); moved: "Possible duplicate, moved to X?" / "2 possible duplicates, moved to X or Y?".
 export function labelTip(d) {
   const who = (x) => fieldValue(x.tab, x.tab.rows[x.r], 'Name') || `row ${x.r + 1}`;
   const where = (x) => { const id = colOfRole(x.tab, 'street'); return (id && str(x.tab.rows[x.r].cells[id])) || who(x); };
   const all = [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
-  const n = all.length, s = n === 1 ? '' : 's', num = n > 1 ? `${n} ` : '';
-  const uniq = (f) => [...new Set(all.map(f))].join(', '); // "2 duplicates of Ann LoParo", not the name twice
-  if (d.exact.length === n) return `${n > 1 ? `${n} duplicates` : 'Duplicate'} of ${uniq(who)}`;
-  if (d.name.length === n) return `${n > 1 ? `${n} possible duplicates` : 'Possible duplicate'}, moved to ${uniq(where)}?`;
-  return `${num ? `${num}possible duplicate${s}` : 'Possible duplicate'} of ${uniq(who)}?`;
+  const n = all.length;
+  const join = (f, word) => { const u = [...new Set(all.map(f))]; return u.length > 1 ? `${u.slice(0, -1).join(', ')} ${word} ${u.at(-1)}` : u[0]; };
+  const exact = d.exact.length === n;
+  if (d.name.length === n) return `${n > 1 ? `${n} possible duplicates` : 'Possible duplicate'}, moved to ${join(where, 'or')}?`;
+  if (n === 1) return `${exact ? 'Duplicate' : 'Possible duplicate'} of ${join(who, 'and')}${exact ? '' : '?'}`;
+  return `${n} ${exact ? 'duplicates' : 'possible duplicates'}: ${join(who, 'and')}`;
 }

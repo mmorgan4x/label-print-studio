@@ -71,3 +71,4 @@
 - 2026-12-09: duplicate tooltip is one phrase for all matches (mixed kinds read "possible duplicates?").
 - 2026-12-09: duplicate tooltips list every matching row (no "and N more").
 - 2026-12-09: label duplicate tooltips: "Duplicate of …", "possible duplicates of …?", "moved to <street>?".
+- 2026-12-09: label duplicate tooltips: several matches as "N possible duplicates: A, B and C"; moved as "moved to X or Y?".
