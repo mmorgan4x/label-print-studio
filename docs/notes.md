@@ -57,7 +57,7 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 ## Duplicate marks (D30)
 - `js/dupes.js` `findDupes(tabs)` returns `Map('tabId:row' -> {addr, name})` (direct matches) for flagged rows only. `app.js` `dupes()` memoizes it for one task (microtask reset, and cleared in `afterChange`/`fullRender`/`setAllTabs`), so grid and preview share one run per change.
 - Related marks: `app.js` `dupRelOf(selectedRows)` gives the match set when the selection is one flagged row plus some of its direct matches; `grid.setDupRel` / `preview.setDupRel` add `.rel` (darker triangle).
-- Grid: `markDupes()` runs after `render`/`refresh` and rewrites only row numbers whose tooltip changed (`.g-rh.dup`, `.dup-t` = 12px hit area, 6px triangle). Labels: `.lbl.dup::before` at the label's very corner (0.15in; rounded corners clip its tip); print HTML never gets the class.
+- Grid: `markDupes()` runs after `render`/`refresh` and rewrites only row numbers whose tooltip changed (`.g-rh.dup`, `.dup-t` = 12px hit area, 6px triangle). Labels: `.lbl.dup::before` at the label's very corner (0.18in; rounded corners clip its tip); print HTML never gets the class.
 - Test data shape that matters: three lists pasted together (blank / email / phone rows per household), "Family | The X" rows with the surname in the first-name column, "(Summer)" / quoted nicknames in names (stripped).
 
 ## Scrollbar map
