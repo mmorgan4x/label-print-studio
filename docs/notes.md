@@ -64,7 +64,7 @@ Slow-network starts now cost one round trip (the page); everything else comes fr
 ## Show filter (D31)
 - `js/grid.js` works in view rows when filtered: `vmap` maps view row -> data row (`D(r)`), `inv` the other way (`V(d)`, undefined when hidden). `rows()` returns the shown rows, `all()` the worksheet's. Anything written inside `api.mutate` must use `D(...)`; `mutate`'s `rows` hint and `selectedRows()` / `selectRows()` / `setPrint()` / `refresh()` are data rows (the app and preview speak data rows). `selView()` is the view version for grid-internal use.
 - The shown rows are kept as objects (`keep`), so edits don't make rows vanish; undo/redo replace the objects, and `syncView` notices (fewer found, others pass) and re-runs the filter.
-- Filters live in `app.js` `showDefs()` (test(row, dataRow)); per worksheet in `showBy`, set again on tab switch. Menu items can carry an `alt` icon button (`ui.js` buildMenu, `.mi-alt`).
+- Filters live in `app.js` `showDefs()` (test(row, dataRow)); per worksheet in `showBy`, set again on tab switch.
 - Test: scratchpad `t_filter.mjs`.
 
 ## Scrollbar map

@@ -130,7 +130,7 @@ function buildMenu(items, isSub) {
     b.className = `menu-item${it.danger ? ' danger' : ''}`;
     b.disabled = !!it.disabled;
     const ext = it.ext ? '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>' : '';
-    b.innerHTML = `${icons ? `<span class="mi-ico${it.icon === 'check' ? ' ck' : ''}">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu || it.palette ? '<span class="menu-chev">›</span>' : ext}${it.alt ? `<span class="mi-alt${it.alt.disabled ? ' off' : ''}" title="${esc(it.alt.title)}">${icon(it.alt.icon)}</span>` : ''}`;
+    b.innerHTML = `${icons ? `<span class="mi-ico${it.icon === 'check' ? ' ck' : ''}">${icon(it.icon)}</span>` : ''}<span class="mi-l">${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : it.submenu || it.palette ? '<span class="menu-chev">›</span>' : ext}`;
     if (it.submenu || it.palette) {
       b.setAttribute('aria-haspopup', 'menu');
       const openSub = () => {
@@ -153,12 +153,7 @@ function buildMenu(items, isSub) {
       b.addEventListener('click', openSub);
     } else {
       if (!isSub) b.addEventListener('mouseenter', () => { closeSub(); m.querySelectorAll('.menu-item.open').forEach((x) => x.classList.remove('open')); });
-      b.addEventListener('click', (e) => {
-        const alt = it.alt && e.target.closest('.mi-alt');
-        if (alt && it.alt.disabled) return;
-        closeMenu();
-        if (alt) it.alt.run(e); else it.run(e);
-      });
+      b.addEventListener('click', () => { closeMenu(); it.run(); });
     }
     m.appendChild(b);
   });

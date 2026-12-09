@@ -20,6 +20,7 @@
 - [ ] App rename (the app is now contacts + outputs, not only labels)
 - [ ] Import wizard / manager: preview the file, confirm or change each column's mapping (header -> field role, skip, new column) before rows land; remember mappings per source. Revisits the raw import with no dialog
 - [ ] Duplicate merge manager: walk the flagged groups (D30), pick per field which value to keep (or keep both rows), merge with Undo. Revisits D30's "no merging"
+- [ ] Select and Filter menus (top bar, like Excel's Find & Select and Data > Filter): Select duplicates / checked / unchecked rows, empty email/phone/address cells, all search matches (cells or rows); Filter with the Show filters (D31) plus search "show only matches"
 - [ ] Envelope printing: a new output that prints each contact's address straight on envelopes (common sizes such as #10, A7, custom), with an optional return address in the top-left corner
 - [ ] PDF output with a library (e.g. jsPDF or pdf-lib): exact label positions in a file to print or share, no browser print-dialog scaling/margin issues
 
@@ -28,7 +29,7 @@
 - [x] Mail merge template + Format label dialog (presets, field chips, copies column, record preview, missing-field warning)
 - [x] Outputs: mailing labels (10 Avery sheets + custom sizes), email list, phone list; Source: All worksheets / Active worksheet
 - [x] Save/Open .xlsx with Print column, widths, fills, settings
-- [x] Grid Show menu: filter to possible duplicates, checked, unchecked, missing address/email/phone, or select them (D31)
+- [x] Grid Show menu: filter to possible duplicates, checked, unchecked, missing address/email/phone (D31)
 - [x] Grid: Excel-style selection, move/copy by dragging the border, fill handle (all four directions), sort from headers, find/replace, fills, autofit
 - [x] Label style: font picker (installed fonts), size, horizontal + vertical align, bold none/title/all, text color
 - [x] Office look, design tokens, menu icons, app dropdowns, palettes, Settings dialog (theme)

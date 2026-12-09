@@ -1159,17 +1159,6 @@ export function createGrid(root, api) {
       if (draw) render();
     },
     shown: () => (vmap ? vmap.length : null),
-    // Select data cells [{r, c}] (only those in view); returns how many were selected.
-    selectCells(list) {
-      if (editing) endEdit(true, false);
-      const cs = list.map((x) => ({ r: V(x.r), c: x.c })).filter((x) => x.r != null).sort((a, b) => a.r - b.r || a.c - b.c);
-      if (!cs.length) return 0;
-      sel = { ranges: cs.map((x) => ({ ar: x.r, ac: x.c, fr: x.r, fc: x.c })) };
-      sel.ranges.push(sel.ranges.shift()); // the first one is the active cell
-      centerRow(cs[0].r);
-      drawSel();
-      return cs.length;
-    },
     // Status bar counts for the selection (see stats in selection.js).
     info: () => stats(sel.ranges.map(norm), rows().length, NC()),
   };

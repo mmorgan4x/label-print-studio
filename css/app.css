@@ -424,7 +424,6 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .show-btn { align-self: center; margin: 0 var(--sp-8) 0 var(--sp-4); color: var(--muted); }
 .show-btn svg { width: 16px; height: 16px; }
 .show-btn b { font-weight: 400; color: var(--text); }
-.show-btn .caret { width: 14px; height: 14px; }
 .show-btn.on, .show-btn.on b { color: var(--accent); }
 #main.tag-left .show-btn { display: none; }
 #tabs .tab { justify-content: space-between; min-width: 100px; max-width: 220px; padding: 0 var(--sp-4) 0 var(--sp-12); }
@@ -683,11 +682,6 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 .btn.danger { background: var(--danger-solid); border-color: var(--danger-solid); color: var(--on-danger); }
 .btn.danger:hover { filter: brightness(1.08); background: var(--danger-solid); }
 .menu-item kbd { margin-left: var(--sp-24); font-family: inherit; font-size: var(--fs-sm); color: var(--muted); }
-.menu-item .mi-alt { display: grid; place-items: center; width: 24px; height: 24px; margin: calc(var(--sp-4) * -1) calc(var(--sp-6) * -1) calc(var(--sp-4) * -1) 0; border-radius: var(--r-xs); color: var(--muted); }
-.menu-item .mi-alt svg { width: 16px; height: 16px; }
-.menu-item .mi-alt:hover { background: var(--head-sel); color: var(--text); }
-.menu-item .mi-alt.off { visibility: hidden; }
-.menu-item:has(.mi-alt) kbd { margin-left: var(--sp-24); min-width: 3ch; text-align: right; }
 .menu-sep { height: 1px; margin: var(--sp-4) var(--sp-6); background: var(--border); }
 
 /* ---------- toasts ---------- */

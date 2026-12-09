@@ -175,20 +175,19 @@ function updateStatus() {
   syncShow();
 }
 
-// ---------- Show: filter the grid to some rows, or select them (per worksheet, not saved) ----------
+// ---------- Show: filter the grid to some rows (per worksheet, not saved) ----------
 const showBy = new Map(); // worksheet id -> filter key
 const blankIn = (row, id) => !String(row.cells[id] ?? '').trim();
 function showDefs() {
   const t = tab();
   const col = (role) => colOfRole(t, role);
-  const street = col('street') || col('cityline');
   return [
     { k: 'dupes', label: 'Possible duplicates', test: (row, i) => !!dupes()?.get(`${tab().id}:${i}`), off: !dupes() },
     { k: 'checked', label: 'Checked', test: (row) => row.print !== false },
     { k: 'unchecked', label: 'Unchecked', test: (row) => row.print === false },
-    { k: 'noaddr', label: 'Missing address', test: (row) => !hasAddress(tab(), row), cells: street },
-    { k: 'noemail', label: 'Missing email', test: (row) => blankIn(row, colOfRole(tab(), 'email')), cells: col('email'), off: !col('email') },
-    { k: 'nophone', label: 'Missing phone', test: (row) => blankIn(row, colOfRole(tab(), 'phone')), cells: col('phone'), off: !col('phone') },
+    { k: 'noaddr', label: 'Missing address', test: (row) => !hasAddress(tab(), row) },
+    { k: 'noemail', label: 'Missing email', test: (row) => blankIn(row, colOfRole(tab(), 'email')), off: !col('email') },
+    { k: 'nophone', label: 'Missing phone', test: (row) => blankIn(row, colOfRole(tab(), 'phone')), off: !col('phone') },
   ].filter((d) => !d.off);
 }
 const showDef = (k) => showDefs().find((d) => d.k === k);
@@ -200,34 +199,26 @@ function setShow(k) {
 }
 function syncShow() {
   const d = showDef(showBy.get(tab().id));
-  $('#show-btn .show-v').textContent = d ? d.label : 'All rows';
+  // All rows: just the funnel; filtered: the funnel and the filter's name, in blue.
+  const v = $('#show-btn .show-v');
+  v.textContent = d ? d.label : '';
+  v.hidden = !d;
   $('#show-btn').classList.toggle('on', !!d);
+  $('#show-btn').setAttribute('aria-label', `Show: ${d ? d.label : 'All rows'}`);
 }
-// Rows (data rows) of this worksheet that pass a filter; for "Select", only the visible ones get selected.
-const matchRows = (d) => tab().rows.map((row, i) => (!isEmptyRow(row) && d.test(row, i) ? i : -1)).filter((i) => i >= 0);
-function selectShow(d, rowsOnly) {
-  const rs = matchRows(d);
-  const id = !rowsOnly && d.cells;
-  const ci = id ? tab().cols.findIndex((c) => c.id === id) : -1;
-  // Missing fields select the empty cells (to type into); Shift selects whole rows.
-  const n = ci >= 0 ? grid.selectCells(rs.map((r) => ({ r, c: ci }))) : (grid.selectRows(rs), rs.length);
-  if (!n && rs.length) toast('Those rows are hidden by the filter');
-  grid.focus();
-}
+// How many contacts of this worksheet pass a filter.
+const matchCount = (d) => tab().rows.reduce((n, row, i) => n + (!isEmptyRow(row) && d.test(row, i) ? 1 : 0), 0);
 $('#show-btn').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   const cur = showBy.get(tab().id);
   const n = tab().rows.filter((x) => !isEmptyRow(x)).length;
   showMenu(r.right, r.bottom + 4, [
-    { icon: cur ? 'none' : 'check', label: 'All rows', kbd: String(n), run: () => setShow(null), alt: { icon: 'select', title: '', run() {}, disabled: true } },
+    { icon: cur ? 'none' : 'check', label: 'All rows', kbd: String(n), run: () => setShow(null) },
     '-',
     ...showDefs().map((d) => {
-      const c = matchRows(d).length;
-      return {
-        icon: cur === d.k ? 'check' : 'none', label: d.label, kbd: String(c), disabled: !c,
-        run: () => setShow(d.k), // picking the current one again re-runs it (Excel's Reapply)
-        alt: { icon: 'select', title: d.cells ? 'Select the empty cells (Shift+click: whole rows)' : 'Select these rows', run: (ev) => selectShow(d, ev.shiftKey) },
-      };
+      const c = matchCount(d);
+      // Picking the current one again re-runs it (Excel's Reapply).
+      return { icon: cur === d.k ? 'check' : 'none', label: d.label, kbd: String(c), disabled: !c, run: () => setShow(d.k) };
     }),
   ], { right: true });
 });

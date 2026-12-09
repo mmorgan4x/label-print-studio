@@ -2,7 +2,6 @@
 const P = {
   open: 'M3 5h6l2 2h10v12H3z',
   filter: 'M3 5h18l-7 8v6l-4 2v-8z',
-  select: 'M4 7V4h3 M10 4h4 M17 4h3v3 M20 10v4 M20 17v3h-3 M14 20h-4 M7 20H4v-3 M4 14v-4',
   save: 'M4 4h13l3 3v13H4z M8 4v5h8V4 M7 20v-7h10v7',
   saveAs: 'M11 20H4V4h13l3 3v4 M8 4v5h8V4 M7 20v-7h5 M14 21v-2.5l5.5-5.5 2.5 2.5-5.5 5.5z',
   import: 'M12 3v12 M7 10l5 5 5-5 M4 15v5h16v-5',
