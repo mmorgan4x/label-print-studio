@@ -167,14 +167,21 @@ function findInTab(tab, format, res) {
 }
 
 // Tooltips, same words on labels and in the grid (the grid adds the row numbers at the end):
-//   one match: "Duplicate of A" / "Possible duplicate of A?"; several: "4 possible duplicates: A, B and C" (a repeated
-//   name is listed once); all moved: "Possible duplicate, moved to X?" / "2 possible duplicates, moved to X or Y?".
+//   one match: "Duplicate of A" / "Possible duplicate of A?"; several: "4 possible duplicates: A, B, and C ×2";
+//   all moved: "Possible duplicate, moved to X?" / "2 possible duplicates, moved to X or Y?".
 export function labelTip(d) {
   const who = (x) => fieldValue(x.tab, x.tab.rows[x.r], 'Name') || `row ${x.r + 1}`;
   const where = (x) => { const id = colOfRole(x.tab, 'street'); return (id && str(x.tab.rows[x.r].cells[id])) || who(x); };
   const all = matches(d);
   const n = all.length;
-  const join = (f, word) => { const u = [...new Set(all.map(f))]; return u.length > 1 ? `${u.slice(0, -1).join(', ')} ${word} ${u.at(-1)}` : u[0]; };
+  // A name that matches more than once is listed once with its count ("Tony LoParo ×2"), so the names add up to n.
+  // Serial comma with three or more: "A, B, and C"; two: "A and B".
+  const join = (f, word) => {
+    const c = new Map();
+    for (const x of all) { const k = f(x); c.set(k, (c.get(k) || 0) + 1); }
+    const u = [...c].map(([k, m]) => (m > 1 ? `${k} ×${m}` : k));
+    return u.length > 2 ? `${u.slice(0, -1).join(', ')}, ${word} ${u.at(-1)}` : u.join(` ${word} `);
+  };
   const exact = d.exact.length === n;
   if (d.name.length === n) return `${n > 1 ? `${n} possible duplicates` : 'Possible duplicate'}, moved to ${join(where, 'or')}?`;
   if (n === 1) return `${exact ? 'Duplicate' : 'Possible duplicate'} of ${join(who, 'and')}${exact ? '' : '?'}`;
