@@ -94,3 +94,4 @@
 - 2026-12-09: default label font Calibri (was Arial; falls back to Carlito, then Arial).
 - 2026-12-09: About: version links to its commit (plain until hovered); commit link and check-again button removed.
 - 2026-12-09: links one color app-wide (no visited purple).
+- 2026-12-09: roadmap: envelope printing with optional return address.
