@@ -70,3 +70,4 @@
 - 2026-12-09: scrollbar map in a lighter blue (--accent-dim).
 - 2026-12-09: duplicate tooltip is one phrase for all matches (mixed kinds read "possible duplicates?").
 - 2026-12-09: duplicate tooltips list every matching row (no "and N more").
+- 2026-12-09: label duplicate tooltips: "Duplicate of …", "possible duplicates of …?", "moved to <street>?".

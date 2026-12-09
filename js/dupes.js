@@ -184,9 +184,14 @@ export function rowTip(d) {
   const t = tip(d, (x) => String(x.r + 1));
   return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+)\)/g, '(rows $1)');
 }
-// Labels: names instead of row numbers (labels have none); moved matches also get their street.
+// Labels: no row numbers, so "Duplicate of Ann LoParo", "2 possible duplicates of A, B?", "Possible duplicate, moved to 3715 Bobwhite Lane?".
 export function labelTip(d) {
   const who = (x) => fieldValue(x.tab, x.tab.rows[x.r], 'Name') || `row ${x.r + 1}`;
-  const where = (x) => { const id = colOfRole(x.tab, 'street'); return id ? str(x.tab.rows[x.r].cells[id]) : ''; };
-  return tip(d, who, (x) => [who(x), where(x)].filter(Boolean).join(', '));
+  const where = (x) => { const id = colOfRole(x.tab, 'street'); return (id && str(x.tab.rows[x.r].cells[id])) || who(x); };
+  const all = [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
+  const n = all.length, s = n === 1 ? '' : 's', num = n > 1 ? `${n} ` : '';
+  const uniq = (f) => [...new Set(all.map(f))].join(', '); // "2 duplicates of Ann LoParo", not the name twice
+  if (d.exact.length === n) return `${n > 1 ? `${n} duplicates` : 'Duplicate'} of ${uniq(who)}`;
+  if (d.name.length === n) return `${n > 1 ? `${n} possible duplicates` : 'Possible duplicate'}, moved to ${uniq(where)}?`;
+  return `${num ? `${num}possible duplicate${s}` : 'Possible duplicate'} of ${uniq(who)}?`;
 }
