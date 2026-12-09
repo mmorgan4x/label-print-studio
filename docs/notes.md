@@ -53,3 +53,8 @@ Live site, headless Chrome, median of 5 fresh profiles, ms from navigation to th
 | offline | 22 | 23 |
 
 Slow-network starts now cost one round trip (the page); everything else comes from the cache. Script: scratchpad `perf.mjs <url> <runs>`.
+
+## Duplicate marks (D30)
+- `js/dupes.js` `findDupes(tabs)` returns `Map('tabId:row' -> {addr, name, group})` for flagged rows only. `app.js` `dupes()` memoizes it for one task (microtask reset, and cleared in `afterChange`/`fullRender`/`setAllTabs`), so grid and preview share one run per change.
+- Grid: `markDupes()` runs after `render`/`refresh` and rewrites only row numbers whose tooltip changed (`.g-rh.dup`, `.dup-t` = 12px hit area, 6px triangle). Labels: `.lbl.dup::before`, offset by 0.3 x the label radius so rounded corners don't clip it; print HTML never gets the class.
+- Test data shape that matters: three lists pasted together (blank / email / phone rows per household), "Family | The X" rows with the surname in the first-name column, "(Summer)" / quoted nicknames in names (stripped).

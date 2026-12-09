@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Now (resume here)
-- Last done (2026-12-08): labels multi-select (D28), one app icon everywhere, pane drawers (D27). Before: title bar overlay and jump list tried and removed (D26); versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
+- Last done (2026-12-08): possible-duplicate marks (D30); labels multi-select (D28), one app icon everywhere, pane drawers (D27). Before: title bar overlay and jump list tried and removed (D26); versioned cache (D25). Versions 0.0.x-beta until the user says 1.0.0 (D24).
 - Offered, waiting for a yes:
   - [ ] Open in mail app: a dropdown with Gmail / Outlook.com web compose (mailto does nothing when Windows has no default mail app)
   - [ ] Merge / Split columns (e.g. First + Last into Name, "City, ST ZIP" into three)
@@ -12,7 +12,7 @@
 - Watch: the sheet is clipped at 80% zoom below ~1440 px wide (auto split floor is 50%).
 
 ## Next (planned, 2026-12-08)
-- [ ] Duplicate detector (find duplicate contacts)
+- [x] Duplicate detector: possible duplicates flagged in the grid and on labels (D30). Later maybe: a standard nickname list (Bob/Robert), a "next duplicate" menu item
 - [ ] Pop out the outputs pane to its own window (second monitor): move the pane's DOM into a same-origin pop-up so both windows share one state, undo and save; menus, dialogs, toasts and shortcuts open in the pane's window; the main window shows the collapsed strip "in another window · Bring back"; closing the main window closes the pop-out
 - [ ] File bar redo (top bar: File, Save, Undo/Redo, file name, search)
 - [ ] Output toolbars redo (labels, email and phone toolbars)

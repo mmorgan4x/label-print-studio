@@ -123,6 +123,16 @@ export function createPreview(root, api) {
     fitScale();
     highlightKeys(selKeys, false);
     updatePage();
+    markDupes();
+  }
+  // Possible duplicates: a corner mark and a tooltip on screen only (print builds its own labels).
+  function markDupes() {
+    const d = api.dupes?.();
+    for (const [k, els] of byKey) {
+      const info = d?.get(k);
+      const tip = info ? api.dupTip(info) : '';
+      for (const el of els) { el.classList.toggle('dup', !!tip); if (tip) el.title = tip; else el.removeAttribute('title'); }
+    }
   }
 
   // "Sheet N of M" for the sheet nearest the middle of the view.
@@ -157,6 +167,7 @@ export function createPreview(root, api) {
       const html = labelHTML(linesOf.get(k), api.out().style, lay.t);
       for (const el of els) el.innerHTML = html;
     }
+    markDupes();
   }
 
   // Hover and selection outlines are paths in each sheet's outline SVG, drawn exactly like the grey edges, so

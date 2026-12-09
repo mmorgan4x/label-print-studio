@@ -145,7 +145,27 @@ export function createGrid(root, api) {
     inner.style.height = `${HEAD_H + n * ROW_H}px`;
     for (const g of sel.ranges) { g.ar = clampR(g.ar); g.fr = clampR(g.fr); g.ac = clampC(g.ac); g.fc = clampC(g.fc); }
     syncAllBox();
+    markDupes();
     drawSel();
+  }
+  // Possible duplicates: a corner triangle on the row number, tooltip on the whole cell (api.dupes, live).
+  function markDupes() {
+    const d = api.dupes?.();
+    const t = tab();
+    for (const el of body.children) {
+      const r = +el.dataset.r, rh = el.children[1];
+      const info = r < rows().length ? d?.get(`${t.id}:${r}`) : null;
+      const tip = info ? api.dupTip(info) : '';
+      if ((rh.title || '') === tip) continue;
+      rh.classList.toggle('dup', !!tip);
+      rh.innerHTML = tip ? `<span class="dup-t"></span>${r + 1}` : `${r + 1}`;
+      if (tip) rh.title = tip; else rh.removeAttribute('title');
+    }
+  }
+  // Rows of this worksheet in row r's duplicate group.
+  function dupRows(r) {
+    const info = api.dupes?.()?.get(`${tab().id}:${r}`);
+    return info ? info.group.filter((x) => x.tab === tab()).map((x) => x.r) : [];
   }
   // Header checkbox: checked if every contact is included, dash if some are.
   function syncAllBox() {
@@ -164,6 +184,7 @@ export function createGrid(root, api) {
       if (el) el.outerHTML = rowHTML(r);
     }
     syncAllBox();
+    markDupes();
     drawSel(false);
   }
 
@@ -806,6 +827,8 @@ export function createGrid(root, api) {
     if (t.classList.contains('g-corner')) { selectAll(); return; }
     const colh = t.closest('.g-colh');
     if (colh) { const c = +colh.dataset.c; startRange(0, c, e, 'col'); drag = { kind: 'col' }; return; }
+    // The duplicate triangle selects the row's group; the rest of the row number selects the row.
+    if (t.closest('.dup-t')) { const r = +t.closest('.g-row').dataset.r; api.selectRowsOf(dupRows(r), r); return; }
     const rh = t.closest('.g-rh');
     if (rh) { const r = +rh.parentElement.dataset.r; startRange(r, 0, e, 'row'); drag = { kind: 'row' }; return; }
     const { r, c } = cellAt(e.clientX, e.clientY);
@@ -914,6 +937,7 @@ export function createGrid(root, api) {
         // Only the ones that would change something are shown.
         ...(contactRows.some((r) => rows()[r].print === false) ? [{ icon: 'tick', label: `Check ${rowWord}`, run: () => setPrint(contactRows, true) }] : []),
         ...(contactRows.some((r) => rows()[r].print !== false) ? [{ icon: 'close', label: `Uncheck ${rowWord}`, run: () => setPrint(contactRows, false) }] : []),
+        ...(rh && dupRows(+rh.parentElement.dataset.r).length ? [{ icon: 'duplicate', label: 'Select duplicates', run: () => { const r = +rh.parentElement.dataset.r; api.selectRowsOf(dupRows(r), r); } }] : []),
         '-',
         { icon: 'fill', label: 'Fill color', palette: { colors: FILL_COLORS, value: selFill(), none: 'No fill', onPick: setFill } },
         '-',
@@ -985,7 +1009,7 @@ export function createGrid(root, api) {
       render();
     },
     setZoom, zoom: () => z,
-    render, refresh, selectedRows, fitAll, findNext, replaceOne, replaceAll,
+    render, refresh, markDupes, selectedRows, fitAll, findNext, replaceOne, replaceAll,
     insertRows, deleteRows, setPrint, sortBy: (dir) => sortBy(last().ac, dir),
     commitEdit: () => endEdit(true, false),
     focus: () => wrap.focus({ preventScroll: true }),

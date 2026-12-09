@@ -9,6 +9,7 @@ import { openFormat, missingFields } from './format.js';
 import { VERSION, DATE, COMMIT } from './version.js';
 import { state, save, saveNow, resetAll, defaults, onChange, onSaveError, newTab, newCol, blankRow, trimRows, undo, redo, breakCoalesce, coalesceNext, canUndo, canRedo, uid } from './store.js';
 import { createGrid } from './grid.js';
+import { findDupes, rowTip, labelTip } from './dupes.js';
 import { createPreview, printHTML } from './preview.js';
 import { icon } from './icons.js';
 import { importFile, matrixToTable, hasHeaderRow } from './importer.js';
@@ -20,6 +21,14 @@ const tab = () => state.tabs.find((t) => t.id === state.activeId) || state.tabs[
 const scopeTabs = () => (state.allTabs ? state.tabs : [tab()]);
 
 onSaveError(() => toast('Could not save to this browser (storage full or blocked). Export your lists as CSV.', { ms: 8000 }));
+
+// Possible duplicates among the printed contacts (D30): computed live, once per task, never saved.
+let dupMemo = null;
+function dupes() {
+  if (state.dupesOff) return null;
+  if (!dupMemo) { dupMemo = findDupes(scopeTabs()); queueMicrotask(() => { dupMemo = null; }); }
+  return dupMemo;
+}
 
 let syncGridZoom = () => {}, syncDocZoom = () => {}; // set up in the zoom section below
 
@@ -36,6 +45,7 @@ function mutate(fn, { key, rows, noTrim } = {}) {
   afterChange(rows ? new Set(rows) : null);
 }
 function afterChange(changed) {
+  dupMemo = null;
   grid.refresh(changed);
   preview.refresh(changed);
   outputs.refresh();
@@ -43,6 +53,7 @@ function afterChange(changed) {
   save();
 }
 function fullRender() {
+  dupMemo = null;
   grid.render();
   preview.render();
   outputs.refresh();
@@ -91,6 +102,9 @@ const grid = createGrid($('#grid'), {
     return true;
   },
   onZoom(z) { state.gridZoom = z; save(); syncGridZoom(); },
+  dupes,
+  dupTip: (d) => rowTip(d, tab()),
+  selectRowsOf(list, focus) { grid.selectRows(list, focus); },
   onSelect(set) {
     preview.highlight(set);
     updateStatus();
@@ -117,6 +131,8 @@ const preview = createPreview($('#preview'), {
   setZoom(z) { state.docZoom = z; save(); },
   onScale() { syncDocZoom(); },
   onPage(n, of) { $('#pv-page').textContent = `Page ${n} of ${of}`; },
+  dupes,
+  dupTip: labelTip,
 });
 
 function updateStatus() {
@@ -449,7 +465,7 @@ function showFormat(start) {
 }
 $('#btn-format').addEventListener('click', () => showFormat());
 // Source of the outputs: every worksheet combined, or only the one being edited.
-function setAllTabs(on) { state.allTabs = on; preview.render(); outputs.refresh(); updateInfo(); save(); }
+function setAllTabs(on) { state.allTabs = on; dupMemo = null; preview.render(); grid.markDupes(); outputs.refresh(); updateInfo(); save(); }
 $('#all-tabs').addEventListener('click', (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   showMenu(r.right, r.bottom + 4, [
@@ -845,6 +861,7 @@ function showSettings() {
     title: 'Settings',
     body: `<div class="set-row"><span>Theme</span><div class="seg text" data-k="theme">${themes.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div></div>
       <label class="chk set-row"><input type="checkbox" data-k="hint"${state.printHintOff ? '' : ' checked'}>Show the printing checklist before printing</label>
+      <label class="chk set-row" title="Same address, or same name at a different address"><input type="checkbox" data-k="dupes"${state.dupesOff ? '' : ' checked'}>Mark possible duplicates</label>
       <div class="set-row"><span>Pane sizes and zoom</span><button type="button" class="btn sm" data-k="layout">Reset</button></div>
       <div class="set-row"><span>All settings</span><button type="button" class="btn sm" data-k="all-settings">Reset…</button></div>`,
     buttons: [{ label: 'Close', value: 'ok', primary: true }],
@@ -860,6 +877,7 @@ function showSettings() {
         save();
       });
       dlg.querySelector('[data-k="hint"]').addEventListener('change', (e) => { state.printHintOff = !e.target.checked; save(); });
+      dlg.querySelector('[data-k="dupes"]').addEventListener('change', (e) => { state.dupesOff = !e.target.checked; grid.markDupes(); preview.render(); save(); });
       dlg.querySelector('[data-k="layout"]').addEventListener('click', () => {
         state.split = null;
         state.collapsed = null;

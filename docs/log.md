@@ -53,3 +53,4 @@
 - 2026-12-08: Settings: All settings > Reset… opens the Reset dialog with All settings picked.
 - 2026-12-08: Open in mail app is a real mailto link (shows in the status bar). Checked print-media switch cost: ~6-16 ms with the app in the DOM vs ~2-3 ms detached; not worth detaching, the print dialog stutter is Chrome's preview.
 - 2026-12-08: reverted the print-dialog trial (app parked during print): no visible difference.
+- 2026-12-08: possible-duplicate marks (D30): same address or same name at another address; triangle + tooltip on row numbers and labels, Select duplicates, one setting.
