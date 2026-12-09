@@ -44,7 +44,7 @@
   --bg: #f1f3f4; --panel: var(--white); --canvas: #e8eaed; --border: #dadce0; --line: #e3e5e8;
   --text: #202124; --muted: #5f6368; --accent: var(--blue); --accent-weak: #ebf3fc;
   --hover: #f1f3f4; --head: #f8f9fa; --head-hl: #cfe4fa; --head-sel: #dfe1e5; /* cool greys, same family as --bg, --canvas, --border */ --sel-fill: color-mix(in srgb, var(--accent) 10%, transparent);
-  --input-bg: var(--white); --danger: var(--red); --warn: #d97706; --dupe: var(--warn); --dupe-hover: #b45309; --dupe-tint: #fde7c8;
+  --input-bg: var(--white); --danger: var(--red); --warn: #d97706; --dupe: var(--warn); --dupe-hover: #b45309; --dupe-tint: #fde7c8; --dupe-tint-a: rgba(217, 119, 6, .14);
   --shadow: 0 4px 12px rgba(0, 0, 0, .16); --shadow-sm: 0 1px 4px rgba(0, 0, 0, .18);
 }
 [data-theme="dark"] {
@@ -52,7 +52,7 @@
   --bg: #1b1c1e; --panel: #232427; --canvas: #151618; --border: #3c3f44; --line: #313438;
   --text: #e8eaed; --muted: #9aa0a6; --accent: var(--blue-light); --accent-weak: color-mix(in srgb, var(--accent) 18%, transparent);
   --hover: #2d2f33; --head: #2a2b2e; --head-hl: #1d3a5c; --head-sel: #393b40; --sel-fill: color-mix(in srgb, var(--accent) 16%, transparent);
-  --input-bg: #1b1c1e; --danger: #f28b82; --warn: #f5a524; --dupe: var(--warn); --dupe-hover: #fbbf24; --dupe-tint: #4a3415;
+  --input-bg: #1b1c1e; --danger: #f28b82; --warn: #f5a524; --dupe: var(--warn); --dupe-hover: #fbbf24; --dupe-tint: #4a3415; --dupe-tint-a: rgba(245, 165, 36, .16);
   --shadow: 0 6px 24px rgba(0, 0, 0, .5); --shadow-sm: 0 2px 8px rgba(0, 0, 0, .45);
 }
 
@@ -584,6 +584,38 @@ mark.hit { background: var(--hit); color: inherit; border-radius: 2px; }
 /* hollow: the others become orange outlines (top and left edges plus the diagonal) */
 [data-dupstyle="hollow"] .has-rel .g-rh:not(.rel) .dup-t::before { width: 9px; height: 9px; border: 0; border-top: 1.5px solid var(--dupe); border-left: 1.5px solid var(--dupe); box-sizing: border-box; background: linear-gradient(135deg, transparent calc(50% - 1px), var(--dupe) calc(50% - 1px) calc(50% + .5px), transparent calc(50% + .5px)); }
 [data-dupstyle="hollow"] .has-rel .sheet .lbl.dup:not(.rel)::before { width: .13in; height: .13in; border: 0; border-top: .02in solid var(--paper-dupe); border-left: .02in solid var(--paper-dupe); box-sizing: border-box; background: linear-gradient(135deg, transparent calc(50% - .012in), var(--paper-dupe) calc(50% - .012in) calc(50% + .006in), transparent calc(50% + .006in)); }
+/* edge bar */
+[data-dupstyle="edge"] .g-rh.rel { box-shadow: inset 3px 0 0 var(--dupe); }
+[data-dupstyle="edge"] .sheet .lbl.rel { box-shadow: inset .04in 0 0 var(--paper-dupe); }
+/* row outline (dashed, like Excel's copy marquee) */
+[data-dupstyle="outline"] .g-row.rel-row .g-c, [data-dupstyle="outline"] .g-row.rel-row .g-rh { border-top: 1px dashed var(--dupe); border-bottom: 1px dashed var(--dupe); }
+[data-dupstyle="outline"] .sheet .lbl.rel { outline: .015in dashed var(--paper-dupe); outline-offset: -.02in; }
+/* group number / count shown next to the triangle, always */
+.dup-b { display: none; }
+[data-dupstyle="badge"] .g-rh.dup .dup-b, [data-dupstyle="count"] .g-rh.dup .dup-b { display: block; position: absolute; left: 1px; top: 0; font-size: 8px; line-height: 9px; font-weight: 600; color: var(--on-accent); pointer-events: none; }
+[data-dupstyle="badge"] .g-rh.dup .dup-b::before { content: attr(data-g); }
+[data-dupstyle="count"] .g-rh.dup .dup-b::before { content: attr(data-n); }
+[data-dupstyle="badge"] .g-rh.dup .dup-t::before, [data-dupstyle="count"] .g-rh.dup .dup-t::before { border-width: 15px 15px 0 0; }
+[data-dupstyle="badge"] .sheet .lbl.dup::before, [data-dupstyle="count"] .sheet .lbl.dup::before { border-width: .2in .2in 0 0; }
+[data-dupstyle="badge"] .sheet .lbl.dup::after, [data-dupstyle="count"] .sheet .lbl.dup::after { position: absolute; left: calc(var(--lr) * .3 + .01in); top: calc(var(--lr) * .3); font: 600 .08in/1 sans-serif; color: var(--white); }
+[data-dupstyle="badge"] .sheet .lbl.dup::after { content: attr(data-g); }
+[data-dupstyle="count"] .sheet .lbl.dup::after { content: attr(data-n); }
+/* orange row number (labels: orange first line) */
+[data-dupstyle="number"] .g-rh.rel { color: var(--dupe); }
+[data-dupstyle="number"] .sheet .lbl.rel .ln:first-child { color: var(--paper-dupe); }
+/* gutter bracket from the first to the last related row; a tick at each related row */
+[data-dupstyle="bracket"] .g-rh.brk::after { content: ''; position: absolute; right: 2px; top: 0; bottom: -1px; width: 2px; background: var(--dupe); }
+[data-dupstyle="bracket"] .g-rh.brk-top::after { top: 50%; }
+[data-dupstyle="bracket"] .g-rh.brk-bot::after { bottom: 50%; }
+[data-dupstyle="bracket"] .g-rh.brk.rel::before { content: ''; position: absolute; right: 2px; top: calc(50% - 1px); width: 7px; height: 2px; background: var(--dupe); }
+/* hide the other triangles while a match set is selected */
+[data-dupstyle="hide"] .has-rel .g-rh:not(.rel) .dup-t, [data-dupstyle="hide"] .has-rel .lbl.dup:not(.rel)::before { visibility: hidden; }
+/* focus: dim every row / label outside the selected match set */
+[data-dupstyle="focus"] .has-rel .g-row:not(.rel-row) { opacity: .3; }
+[data-dupstyle="focus"] .has-rel .sheet .lbl.full:not(.rel) { opacity: .3; }
+/* tint the whole row (over fills too) */
+[data-dupstyle="cells"] .g-row.rel-row .g-c { box-shadow: inset 0 0 0 999px var(--dupe-tint-a); }
+[data-dupstyle="cells"] .sheet .lbl.rel:not(.sel) { background: var(--paper-dupe-tint); }
 @keyframes dupe-pulse { 50% { transform: scale(2); } }
 [data-dupstyle="pulse"] .g-rh.rel .dup-t::before, [data-dupstyle="pulse"] .sheet .lbl.dup.rel::before { transform-origin: 0 0; animation: dupe-pulse .45s ease-in-out 2; }
 .sheet .lbl.dup::before { content: ''; position: absolute; left: calc(var(--lr) * .3); top: calc(var(--lr) * .3); /* inside rounded corners */ border-style: solid; border-width: .12in .12in 0 0; border-color: var(--paper-dupe) transparent transparent transparent; }

@@ -75,3 +75,4 @@
 - 2026-12-09: grid duplicate tooltips use the label words plus the rows at the end.
 - 2026-12-09: duplicate tooltips: repeated names shown once with ×N so they add up to the count; serial comma (", and" / ", or").
 - 2026-12-09: TEMP header picker "Dupe style" to compare how the selected row's matches stand out: blue, fade others, grow, tint row, hollow others, pulse (remove once one is picked).
+- 2026-12-09: TEMP picker: 9 more match styles (edge bar, row outline, group number, orange row number, count in triangle, gutter bracket, hide others, focus/dim, tint whole row).

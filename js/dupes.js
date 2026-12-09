@@ -164,6 +164,21 @@ function findInTab(tab, format, res) {
       if (s1.every((x) => s2.some((y) => sameFirst(x, y)))) link(a, b, 'name');
     }
   }
+  // Group number (connected through any match, numbered by first row) and match count, for the badge styles.
+  let g = 0;
+  const seen = new Set();
+  for (const it of items) {
+    if (!res.has(it.key) || seen.has(it.key)) continue;
+    g++;
+    const stack = [it.key];
+    seen.add(it.key);
+    while (stack.length) {
+      const d = res.get(stack.pop());
+      d.g = g;
+      for (const z of [...d.exact, ...d.addr, ...d.name]) if (!seen.has(z.key)) { seen.add(z.key); stack.push(z.key); }
+    }
+  }
+  for (const it of items) { const d = res.get(it.key); if (d) d.n = d.exact.length + d.addr.length + d.name.length; }
 }
 
 // Tooltips, same words on labels and in the grid (the grid adds the row numbers at the end):

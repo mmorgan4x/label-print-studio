@@ -183,15 +183,26 @@ export function createGrid(root, api) {
   function markDupes() {
     const d = api.dupes?.();
     const t = tab();
+    // Bracket (gutter connector style): from the first to the last related row of this worksheet.
+    const relRows = dupRel ? [...dupRel].filter((k) => k.startsWith(`${t.id}:`)).map((k) => +k.slice(k.lastIndexOf(':') + 1)) : [];
+    const b1 = relRows.length > 1 ? Math.min(...relRows) : -1, b2 = relRows.length > 1 ? Math.max(...relRows) : -1;
     for (const el of body.children) {
       const r = +el.dataset.r, rh = el.children[1];
       const info = r < rows().length ? d?.get(`${t.id}:${r}`) : null;
       const tip = info ? api.dupTip(info) : '';
-      rh.classList.toggle('rel', !!(tip && dupRel?.has(`${t.id}:${r}`)));
-      if ((rh.title || '') === tip) continue;
-      rh.classList.toggle('dup', !!tip);
-      rh.innerHTML = tip ? `<span class="dup-t"></span>${r + 1}` : `${r + 1}`;
-      if (tip) rh.title = tip; else rh.removeAttribute('title');
+      const rel = !!(tip && dupRel?.has(`${t.id}:${r}`));
+      rh.classList.toggle('rel', rel);
+      el.classList.toggle('rel-row', rel);
+      rh.classList.toggle('brk', r >= b1 && r <= b2 && b1 >= 0);
+      rh.classList.toggle('brk-top', r === b1);
+      rh.classList.toggle('brk-bot', r === b2);
+      if ((rh.title || '') !== tip) {
+        rh.classList.toggle('dup', !!tip);
+        rh.innerHTML = tip ? `<span class="dup-t"></span><span class="dup-b"></span>${r + 1}` : `${r + 1}`;
+        if (tip) rh.title = tip; else rh.removeAttribute('title');
+      }
+      const b = rh.querySelector('.dup-b');
+      if (b) { b.dataset.g = info.g; b.dataset.n = info.n; }
     }
     drawMap();
   }

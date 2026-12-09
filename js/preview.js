@@ -134,6 +134,7 @@ export function createPreview(root, api) {
       for (const el of els) {
         el.classList.toggle('dup', !!tip);
         el.classList.toggle('rel', !!(tip && dupRel?.has(k)));
+        if (info) { el.dataset.g = info.g; el.dataset.n = info.n; } else { delete el.dataset.g; delete el.dataset.n; }
         if (tip) el.title = tip; else el.removeAttribute('title');
       }
     }
