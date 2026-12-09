@@ -175,14 +175,14 @@ function tip(d, who, whoMoved = who) {
   const all = [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
   const n = all.length, s = n === 1 ? '' : 's', num = n > 1 ? `${n} ` : '';
   const moved = d.name.length === n;
-  const names = all.slice(0, 3).map(moved ? whoMoved : who).join(', ') + (n > 3 ? ` and ${n - 3} more` : '');
+  const names = all.map(moved ? whoMoved : who).join(', '); // all of them, however many
   const out = d.exact.length === n ? `${num}duplicate${s}` : moved ? `${num}possible duplicate${s}, moved?` : `${num}possible duplicate${s}?`;
   return `${out.charAt(0).toUpperCase()}${out.slice(1)} (${names})`;
 }
 // Grid row numbers: "rows 3, 4".
 export function rowTip(d) {
   const t = tip(d, (x) => String(x.r + 1));
-  return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+( and \d+ more)?)\)/g, '(rows $1)');
+  return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+)\)/g, '(rows $1)');
 }
 // Labels: names instead of row numbers (labels have none); moved matches also get their street.
 export function labelTip(d) {

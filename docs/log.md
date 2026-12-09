@@ -69,3 +69,4 @@
 - 2026-12-09: duplicates: exact (identical label text) vs possible vs moved? tooltips; no matching across worksheets; bigger label corner.
 - 2026-12-09: scrollbar map in a lighter blue (--accent-dim).
 - 2026-12-09: duplicate tooltip is one phrase for all matches (mixed kinds read "possible duplicates?").
+- 2026-12-09: duplicate tooltips list every matching row (no "and N more").
