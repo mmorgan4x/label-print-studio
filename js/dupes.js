@@ -166,26 +166,22 @@ function findInTab(tab, format, res) {
   }
 }
 
-// Tooltips. Same address (exact or not) and same name read differently:
-//   "2 duplicates (rows 1, 2)"            every same-address match is exact
-//   "2 possible duplicates? (rows 3, 4)"  same address, at least one not exact
-//   "possible duplicate, moved? (row 1)"  same name at another address
-// both kinds: the two joined with "; ". who(ref) names a match: a row number (grid) or the contact's name (labels).
+// Tooltips: one phrase for all of a row's matches.
+//   "2 duplicates (rows 1, 2)"            every match is exact
+//   "possible duplicate, moved? (row 1)"  every match is the same name at another address
+//   "2 possible duplicates? (rows 3, 4)"  anything else (same address, or a mix of kinds)
+// who(ref) names a match: a row number (grid) or the contact's name (labels); whoMoved for the moved-only phrase.
 function tip(d, who, whoMoved = who) {
-  const names = (rs) => { const w = rs.map(who); const more = w.length - 3; return w.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : ''); };
-  const parts = [];
-  const same = [...d.exact, ...d.addr].sort((a, b) => a.r - b.r);
-  if (same.length) {
-    const n = same.length, s = n === 1 ? '' : 's';
-    parts.push(d.addr.length ? `${n > 1 ? `${n} ` : ''}possible duplicate${s}? (${names(same)})` : `${n > 1 ? `${n} ` : ''}duplicate${s} (${names(same)})`);
-  }
-  if (d.name.length) { const n = d.name.length; parts.push(`${n > 1 ? `${n} ` : ''}possible duplicate${n === 1 ? '' : 's'}, moved? (${d.name.map(whoMoved).slice(0, 3).join(', ')}${d.name.length > 3 ? ` and ${d.name.length - 3} more` : ''})`); }
-  const out = parts.join('; ');
-  return out.charAt(0).toUpperCase() + out.slice(1);
+  const all = [...d.exact, ...d.addr, ...d.name].sort((a, b) => a.r - b.r);
+  const n = all.length, s = n === 1 ? '' : 's', num = n > 1 ? `${n} ` : '';
+  const moved = d.name.length === n;
+  const names = all.slice(0, 3).map(moved ? whoMoved : who).join(', ') + (n > 3 ? ` and ${n - 3} more` : '');
+  const out = d.exact.length === n ? `${num}duplicate${s}` : moved ? `${num}possible duplicate${s}, moved?` : `${num}possible duplicate${s}?`;
+  return `${out.charAt(0).toUpperCase()}${out.slice(1)} (${names})`;
 }
 // Grid row numbers: "rows 3, 4".
 export function rowTip(d) {
-  const t = tip({ ...d, name: [...d.name].sort((a, b) => a.r - b.r) }, (x) => String(x.r + 1));
+  const t = tip(d, (x) => String(x.r + 1));
   return t.replace(/\((\d+)\)/g, '(row $1)').replace(/\((\d+(, \d+)+( and \d+ more)?)\)/g, '(rows $1)');
 }
 // Labels: names instead of row numbers (labels have none); moved matches also get their street.
