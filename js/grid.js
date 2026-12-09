@@ -1051,18 +1051,27 @@ export function createGrid(root, api) {
       if (wrap.scrollLeft) wrap.scrollLeft = 0;
       drawSel();
     },
-    // Selected cells across all ranges (Ctrl+click adds ranges); overlaps count once.
+    // Selected cells across all ranges (Ctrl+click adds ranges); overlaps count once. rows / cols: how many whole
+    // rows / columns the selection is, when it is only whole ones (same extent as Select all and the blue headers).
     info() {
       const ns = sel.ranges.map(norm);
-      if (ns.length === 1) { const L = ns[0]; return { cells: (L.r2 - L.r1 + 1) * (L.c2 - L.c1 + 1) }; }
-      let cells = 0;
+      const nc = NC(), nr = rows().length;
       const R1 = Math.min(...ns.map((x) => x.r1)), R2 = Math.max(...ns.map((x) => x.r2));
+      const C1 = Math.min(...ns.map((x) => x.c1)), C2 = Math.max(...ns.map((x) => x.c2));
+      const spans = (list) => { const out = []; for (const [a, b] of list.sort((x, y) => x[0] - y[0])) { const t = out.at(-1); if (t && a <= t[1] + 1) t[1] = Math.max(t[1], b); else out.push([a, b]); } return out; };
+      let cells = 0, rowsWhole = 0, colsWhole = 0, allRows = nc > 0, allCols = nr > 0;
       for (let r = R1; r <= R2; r++) {
-        const iv = ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]).sort((a, b) => a[0] - b[0]);
-        let end = -1;
-        for (const [a, b] of iv) { if (b <= end) continue; cells += b - Math.max(a, end + 1) + 1; end = b; }
+        const iv = spans(ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]));
+        if (!iv.length) continue;
+        for (const [a, b] of iv) cells += b - a + 1;
+        if (iv.length === 1 && iv[0][0] === 0 && iv[0][1] === nc - 1) rowsWhole++; else allRows = false;
       }
-      return { cells };
+      for (let c = C1; c <= C2; c++) {
+        const iv = spans(ns.filter((x) => c >= x.c1 && c <= x.c2).map((x) => [x.r1, x.r2]));
+        if (!iv.length) continue;
+        if (iv.length === 1 && iv[0][0] === 0 && iv[0][1] === nr - 1) colsWhole++; else allCols = false;
+      }
+      return { cells, rows: allRows ? rowsWhole : 0, cols: allCols ? colsWhole : 0 };
     },
   };
 }

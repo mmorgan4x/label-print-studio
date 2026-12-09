@@ -138,8 +138,11 @@ const preview = createPreview($('#preview'), {
 function updateStatus() {
   const rs = tab().rows.filter((r) => !isEmptyRow(r));
   const n = rs.length, on = rs.filter((r) => r.print !== false).length;
-  const { cells } = grid.info();
-  $('#gstatus').textContent = `${on < n ? `${on} of ${n} contacts checked` : `${n} contact${n === 1 ? '' : 's'}`}${cells > 1 ? ` · ${cells} cells selected` : ''}`;
+  const { cells, rows, cols } = grid.info();
+  // Whole rows / columns (the extent Select all uses) are named as such, with the cell count after.
+  const what = rows && cols ? 'All selected' : rows ? `${plural(rows, 'row')} selected` : cols ? `${plural(cols, 'column')} selected` : '';
+  const sel = what ? ` · ${what} (${plural(cells, 'cell')})` : cells > 1 ? ` · ${cells} cells selected` : '';
+  $('#gstatus').textContent = `${on < n ? `${on} of ${n} contacts checked` : `${n} contact${n === 1 ? '' : 's'}`}${sel}`;
 }
 function updateInfo() {
   const t = tab();
