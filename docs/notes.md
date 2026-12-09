@@ -1,7 +1,7 @@
 # Notes
 
 ## Code map
-- `js/app.js` wiring (menus, toolbar, mutate/afterChange, undo, settings) · `js/grid.js` spreadsheet · `js/preview.js` label sheet + print HTML · `js/format.js` Format label dialog · `js/fields.js` roles + template engine · `js/model.js` sheets, layout, sort helpers · `js/store.js` state, save, undo · `js/outputs.js` email/phone · `js/workspace.js` .xlsx save/open · `js/ui.js` menus, palette, dialogs, toasts, dropdowns, autofill blocking · `js/icons.js` menu icons.
+- `js/app.js` wiring (menus, toolbar, mutate/afterChange, undo, settings) · `js/grid.js` spreadsheet · `js/selection.js` selection math (union of Ctrl+click ranges: counts, whole rows/columns, one-box check, subtract; no DOM) · `js/preview.js` label sheet + print HTML · `js/format.js` Format label dialog · `js/fields.js` roles + template engine · `js/model.js` sheets, layout, sort helpers · `js/store.js` state, save, undo · `js/outputs.js` email/phone · `js/workspace.js` .xlsx save/open · `js/ui.js` menus, palette, dialogs, toasts, dropdowns, autofill blocking · `js/icons.js` menu icons.
 
 ## Gotchas
 - `sw.js` caches a FILES list: add every new JS file there or it breaks offline.
@@ -34,6 +34,7 @@
 - Server: `python -m http.server 8765 --bind 127.0.0.1` in the repo.
 - Chrome: `"/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu --remote-debugging-port=9333 --user-data-dir=<scratchpad>/lps-profileNN about:blank`, driven by a small CDP script (`cdp.mjs`: open, eval, send, shot).
 - Regression: `t40.mjs` (17 checks: import, edit, columns, undo, save/reopen workbook, labels).
+- Selection: `u_selection.mjs` (plain Node, random selections checked cell by cell against `js/selection.js`) and `t_selsnap.mjs out.json` (105 mouse/key selection cases; records overlay, header colors, corner, status, labels, scroll map, data; diff two runs with `snapdiff.mjs` before/after touching selection code).
 - Syntax check: copy the file to `chk.mjs` and run `node --check`.
 - Clean up: stop processes whose command line matches `lps-profile|http\.server 876`.
 - Deploy wait: Pages deploys from the Deploy workflow (not the branch). `id=$(gh run list -w Deploy -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --exit-status`.

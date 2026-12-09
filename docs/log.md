@@ -88,3 +88,4 @@
 - 2026-12-09: orange back to #d97706; the selected row's matches a slightly lighter dark (#a8480b).
 - 2026-12-09: selected-match triangle lighter (#bb550a); label corner mark at the very corner, bigger (.15in).
 - 2026-12-09: dark triangle back to #a8480b; label corner mark .18in.
+- 2026-12-09: selection math moved to js/selection.js (grid draws only); fixes: corner blue on Select all past 2000 rows, Shift+arrow on a whole row/column drops the header blue once it no longer spans it.

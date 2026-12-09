@@ -4,6 +4,7 @@ import { esc, parseDelimited, toTSV, isEmptyRow, normalizeZip, sortCompare } fro
 import { roleOf } from './fields.js';
 import { showMenu, toast, FILL_COLORS } from './ui.js';
 import { blankRow, newCol } from './store.js';
+import { norm, bounds, box, stats, isAll, fullRow, fullCol, contains, overlaps, subtract } from './selection.js';
 
 // The include checkbox lives in a plain gutter left of the row numbers.
 const ROW_H = 26, HEAD_H = 28, GUT_W = 28, RN_W = 34, RH_W = GUT_W + RN_W;
@@ -72,7 +73,6 @@ export function createGrid(root, api) {
   const clampR = (r) => Math.max(0, Math.min(nDisplay() - 1, r));
   const clampC = (c) => Math.max(0, Math.min(lastC(), c));
   const last = () => sel.ranges[sel.ranges.length - 1];
-  const norm = (g) => ({ r1: Math.min(g.ar, g.fr), r2: Math.max(g.ar, g.fr), c1: Math.min(g.ac, g.fc), c2: Math.max(g.ac, g.fc) });
 
   function text(r, c) {
     const row = rows()[r], col = cols()[c];
@@ -260,30 +260,14 @@ export function createGrid(root, api) {
     });
     // Same as a header selection: the selected cells (all ranges together) cover a row's columns A to the last
     // column, or a column's rows 1 to the last contact row (the extent Select all uses).
-    const nc = NC(), nr = rows().length;
-    if (nc && nr) {
-      const ns = sel.ranges.map(norm);
-      const covered = (lo, hi, spans) => { let end = lo - 1; for (const [a, b] of spans.sort((x, y) => x[0] - y[0])) { if (a > end + 1) break; end = Math.max(end, b); } return end >= hi; };
-      for (const el of prevHl) {
-        if (full.has(el)) continue;
-        if (el.classList.contains('g-rh')) {
-          const r = +el.parentElement.dataset.r;
-          if (r < nr && covered(0, nc - 1, ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]))) full.add(el);
-        } else if (el.dataset.c != null) {
-          const c = +el.dataset.c;
-          if (c < nc && covered(0, nr - 1, ns.filter((x) => c >= x.c1 && c <= x.c2).map((x) => [x.r1, x.r2]))) full.add(el);
-        }
-      }
+    const ns = sel.ranges.map(norm), nc = NC(), nr = rows().length;
+    for (const el of prevHl) {
+      if (full.has(el)) continue;
+      if (el.classList.contains('g-rh')) { const r = +el.parentElement.dataset.r; if (r < nr && fullRow(ns, r, nc)) full.add(el); }
+      else if (el.dataset.c != null) { const c = +el.dataset.c; if (c < nc && fullCol(ns, c, nr)) full.add(el); }
     }
-    // Select-all corner turns blue when every row and column header is fully selected.
-    const corner = head.querySelector('.g-corner');
-    if (corner) {
-      const nr2 = rows().length, nc2 = NC();
-      let all = nr2 > 0 && nc2 > 0;
-      for (let r = 0; all && r < nr2; r++) all = full.has(body.children[r]?.children[1]);
-      for (let c = 0; all && c < nc2; c++) all = full.has(head.children[c + 2]);
-      corner.classList.toggle('all', all);
-    }
+    // Select-all corner turns blue when every data cell is selected.
+    head.querySelector('.g-corner')?.classList.toggle('all', isAll(ns, nr, nc));
     const L = last();
     // Active-cell box only for a single-cell selection; ranges just show their shading and border.
     const nL = norm(L);
@@ -321,7 +305,7 @@ export function createGrid(root, api) {
   // overlapping selections share one border (like a single shape).
   function drawUnion() {
     const ns = sel.ranges.map(norm);
-    const R1 = Math.min(...ns.map((n) => n.r1)), R2 = Math.max(...ns.map((n) => n.r2));
+    const { r1: R1, r2: R2 } = bounds(ns);
     if (R2 - R1 > 3000) return false; // very tall selections: fall back to plain boxes
     const W = DC();
     const on = (r, c) => r >= R1 && r <= R2 && c >= 0 && c < W && grid[(r - R1) * W + c] === 1;
@@ -593,7 +577,7 @@ export function createGrid(root, api) {
     let r = extend ? L.fr : L.ar, c = extend ? L.fc : L.ac;
     if (jump) [r, c] = jumpFrom(r, c, dr, dc); else { r += dr; c += dc; }
     r = clampR(r); c = clampC(c);
-    if (extend) { L.fr = r; L.fc = c; } else setSingle(r, c);
+    if (extend) { L.fr = r; L.fc = c; keepWhole(L); } else setSingle(r, c);
     scrollTo(r, c);
     drawSel();
   }
@@ -601,9 +585,15 @@ export function createGrid(root, api) {
     tabStartCol = null;
     const L = last();
     r = clampR(r); c = clampC(c);
-    if (extend) { L.fr = r; L.fc = c; } else setSingle(r, c);
+    if (extend) { L.fr = r; L.fc = c; keepWhole(L); } else setSingle(r, c);
     scrollTo(r, c);
     drawSel();
+  }
+  // After Shift+key resizes a range it stays a whole-row / whole-column selection only while it still spans them.
+  function keepWhole(g) {
+    const n = norm(g);
+    if (g.wr && (n.c1 > 0 || n.c2 < lastDataC())) g.wr = false;
+    if (g.wc && (n.r1 > 0 || n.r2 < rows().length - 1)) g.wc = false;
   }
   function tabMove(d) {
     const L = last();
@@ -728,21 +718,7 @@ export function createGrid(root, api) {
     setCells(ch);
   }
   // The selection as one rectangle {r1, r2, c1, c2}, or null when its ranges don't make exactly one rectangle.
-  function selBox() {
-    const ns = sel.ranges.map(norm);
-    if (ns.length === 1) return ns[0];
-    const b = { r1: Math.min(...ns.map((x) => x.r1)), r2: Math.max(...ns.map((x) => x.r2)), c1: Math.min(...ns.map((x) => x.c1)), c2: Math.max(...ns.map((x) => x.c2)) };
-    if ((b.r2 - b.r1 + 1) * (b.c2 - b.c1 + 1) > 200000) return null;
-    for (let r = b.r1; r <= b.r2; r++) {
-      let end = b.c1 - 1;
-      for (const [a, z] of ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]).sort((p, q) => p[0] - q[0])) {
-        if (a > end + 1) return null;
-        end = Math.max(end, z);
-      }
-      if (end < b.c2) return null;
-    }
-    return b;
-  }
+  const selBox = () => box(sel.ranges.map(norm));
   function applyFill(src, to) {
     const ch = [];
     const h = src.r2 - src.r1 + 1, w = src.c2 - src.c1 + 1;
@@ -840,31 +816,17 @@ export function createGrid(root, api) {
     if (e.clientX > rc.right - 8) wrap.scrollLeft += 24;
     else if (e.clientX < rc.left + RH_W * z) wrap.scrollLeft -= 24;
   }
-  // Removes rectangle x from the selection: each range it overlaps becomes up to four pieces around it.
-  function subtractSel(x) {
-    const out = [];
-    for (const g of sel.ranges) {
-      const n = norm(g);
-      if (n.r1 > x.r2 || n.r2 < x.r1 || n.c1 > x.c2 || n.c2 < x.c1) { out.push(g); continue; }
-      const piece = (r1, r2, c1, c2) => { if (r1 <= r2 && c1 <= c2) out.push({ ar: r1, ac: c1, fr: r2, fc: c2, wr: g.wr && c1 === n.c1 && c2 === n.c2, wc: g.wc && r1 === n.r1 && r2 === n.r2 }); };
-      piece(n.r1, x.r1 - 1, n.c1, n.c2); // above
-      piece(x.r2 + 1, n.r2, n.c1, n.c2); // below
-      const m1 = Math.max(n.r1, x.r1), m2 = Math.min(n.r2, x.r2);
-      piece(m1, m2, n.c1, x.c1 - 1); // left
-      piece(m1, m2, x.c2 + 1, n.c2); // right
-    }
-    sel.ranges = out;
-  }
   function startRange(r, c, e, mode) {
     if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; if (mode === 'cell') { L.wr = false; L.wc = false; } }
     else if (e.ctrlKey || e.metaKey) {
       // Ctrl+click on something already selected takes it out of the selection (Excel 365): a cell, or a whole
       // row / column from its header, cut out of every range it is in (rectangles, rows, columns alike).
       const cut = mode === 'row' ? { r1: r, r2: r, c1: 0, c2: lastC() } : mode === 'col' ? { r1: 0, r2: nDisplay() - 1, c1: c, c2: c } : { r1: r, r2: r, c1: c, c2: c };
-      const hit = sel.ranges.some((g) => { const n = norm(g); return n.r1 <= cut.r2 && n.r2 >= cut.r1 && n.c1 <= cut.c2 && n.c2 >= cut.c1; });
-      const inside = mode === 'cell' ? hit : sel.ranges.some((g) => { const n = norm(g); return mode === 'row' ? r >= n.r1 && r <= n.r2 : c >= n.c1 && c <= n.c2; });
+      const ns = sel.ranges.map(norm);
+      const hit = overlaps(ns, cut);
+      const inside = mode === 'cell' ? hit : ns.some((n) => (mode === 'row' ? r >= n.r1 && r <= n.r2 : c >= n.c1 && c <= n.c2));
       if (hit && inside) {
-        subtractSel(cut);
+        sel.ranges = subtract(sel.ranges, cut);
         if (!sel.ranges.length) setSingle(r, c);
         drawSel();
         return 'noop';
@@ -884,7 +846,7 @@ export function createGrid(root, api) {
     if (e.button !== 0) {
       if (e.button === 2) {
         const { r, c } = cellAt(e.clientX, e.clientY);
-        const inSel = sel.ranges.some((g) => { const n = norm(g); return r >= n.r1 && r <= n.r2 && c >= n.c1 && c <= n.c2; });
+        const inSel = contains(sel.ranges.map(norm), r, c);
         const t = e.target.closest('.g-colh,.g-rh');
         if (!inSel && !t) { setSingle(r, c); drawSel(); }
         const colh = e.target.closest('.g-colh');
@@ -1130,37 +1092,7 @@ export function createGrid(root, api) {
       if (wrap.scrollLeft) wrap.scrollLeft = 0;
       drawSel();
     },
-    // Selected cells across all ranges (Ctrl+click adds ranges); overlaps count once. rows / cols: how many whole
-    // rows / columns the selection is, when it is only whole ones (same extent as Select all and the blue headers).
-    info() {
-      const ns = sel.ranges.map(norm);
-      const nc = NC(), nr = rows().length;
-      const R1 = Math.min(...ns.map((x) => x.r1)), R2 = Math.max(...ns.map((x) => x.r2));
-      const C1 = Math.min(...ns.map((x) => x.c1)), C2 = Math.max(...ns.map((x) => x.c2));
-      const spans = (list) => { const out = []; for (const [a, b] of list.sort((x, y) => x[0] - y[0])) { const t = out.at(-1); if (t && a <= t[1] + 1) t[1] = Math.max(t[1], b); else out.push([a, b]); } return out; };
-      let cells = 0, rowsWhole = 0, colsWhole = 0, allRows = nc > 0, allCols = nr > 0;
-      for (let r = R1; r <= R2; r++) {
-        const iv = spans(ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]));
-        if (!iv.length) continue;
-        for (const [a, b] of iv) cells += b - a + 1;
-        if (iv.some(([a, b]) => a <= 0 && b >= nc - 1)) rowsWhole++; else allRows = false; // spare cells past the data are fine
-      }
-      for (let c = C1; c <= C2; c++) {
-        const iv = spans(ns.filter((x) => c >= x.c1 && c <= x.c2).map((x) => [x.r1, x.r2]));
-        if (!iv.length) continue;
-        if (iv.some(([a, b]) => a <= 0 && b >= nr - 1)) colsWhole++; else allCols = false;
-      }
-      // Everything: every data cell (rows 1..last contact, columns A..last column) is selected, whatever else is.
-      let all = nc > 0 && nr > 0;
-      for (let r = 0; all && r < nr; r++) {
-        const iv = spans(ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]));
-        all = iv.some(([a, b]) => a <= 0 && b >= nc - 1);
-      }
-      if (all) return { cells: nr * nc, rows: nr, cols: nc, all: true }; // cells: the data cells
-      // Whole rows / columns count their data cells only (a selection reaching into the spare cells says the same).
-      if (allRows && rowsWhole) return { cells: rowsWhole * nc, rows: rowsWhole, cols: 0 };
-      if (allCols && colsWhole) return { cells: colsWhole * nr, rows: 0, cols: colsWhole };
-      return { cells, rows: 0, cols: 0 };
-    },
+    // Status bar counts for the selection (see stats in selection.js).
+    info: () => stats(sel.ranges.map(norm), rows().length, NC()),
   };
 }
