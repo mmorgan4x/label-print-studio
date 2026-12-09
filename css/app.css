@@ -115,6 +115,7 @@ input[type="radio"]:checked::after { content: ""; width: 7px; height: 7px; borde
 .num { display: inline-flex; align-items: center; gap: var(--sp-6); white-space: nowrap; }
 .num input { width: 58px; }
 
+a { color: var(--accent); } /* one link color, visited or not (no browser purple) */
 a.btn { color: inherit; text-decoration: none; } /* link styled as a button (Open in mail app) */
 .btn {
   display: inline-flex; align-items: center; gap: var(--sp-6); height: 32px; padding: 0 var(--sp-12); white-space: nowrap;
