@@ -820,20 +820,32 @@ export function createGrid(root, api) {
     if (e.clientX > rc.right - 8) wrap.scrollLeft += 24;
     else if (e.clientX < rc.left + RH_W * z) wrap.scrollLeft -= 24;
   }
+  // Removes rectangle x from the selection: each range it overlaps becomes up to four pieces around it.
+  function subtractSel(x) {
+    const out = [];
+    for (const g of sel.ranges) {
+      const n = norm(g);
+      if (n.r1 > x.r2 || n.r2 < x.r1 || n.c1 > x.c2 || n.c2 < x.c1) { out.push(g); continue; }
+      const piece = (r1, r2, c1, c2) => { if (r1 <= r2 && c1 <= c2) out.push({ ar: r1, ac: c1, fr: r2, fc: c2, wr: g.wr && c1 === n.c1 && c2 === n.c2, wc: g.wc && r1 === n.r1 && r2 === n.r2 }); };
+      piece(n.r1, x.r1 - 1, n.c1, n.c2); // above
+      piece(x.r2 + 1, n.r2, n.c1, n.c2); // below
+      const m1 = Math.max(n.r1, x.r1), m2 = Math.min(n.r2, x.r2);
+      piece(m1, m2, n.c1, x.c1 - 1); // left
+      piece(m1, m2, x.c2 + 1, n.c2); // right
+    }
+    sel.ranges = out;
+  }
   function startRange(r, c, e, mode) {
     if (e.shiftKey) { const L = last(); L.fr = r; L.fc = c; if (mode === 'cell') { L.wr = false; L.wc = false; } }
     else if (e.ctrlKey || e.metaKey) {
-      // Ctrl+click on a selected cell deselects it (instead of stacking the same cell again).
-      const i = sel.ranges.findIndex((g) => { const n = norm(g); return r >= n.r1 && r <= n.r2 && c >= n.c1 && c <= n.c2; });
-      if (i >= 0 && mode === 'cell') {
-        const n = norm(sel.ranges[i]);
-        if (n.r1 === n.r2 && n.c1 === n.c2) {
-          if (sel.ranges.length > 1) sel.ranges.splice(i, 1);
-        } else {
-          // Inside a bigger range: just make it the active cell of that range.
-          const g = sel.ranges.splice(i, 1)[0];
-          sel.ranges.push(g);
-        }
+      // Ctrl+click on something already selected takes it out of the selection (Excel 365): a cell, or a whole
+      // row / column from its header, cut out of every range it is in (rectangles, rows, columns alike).
+      const cut = mode === 'row' ? { r1: r, r2: r, c1: 0, c2: lastC() } : mode === 'col' ? { r1: 0, r2: nDisplay() - 1, c1: c, c2: c } : { r1: r, r2: r, c1: c, c2: c };
+      const hit = sel.ranges.some((g) => { const n = norm(g); return n.r1 <= cut.r2 && n.r2 >= cut.r1 && n.c1 <= cut.c2 && n.c2 >= cut.c1; });
+      const inside = mode === 'cell' ? hit : sel.ranges.some((g) => { const n = norm(g); return mode === 'row' ? r >= n.r1 && r <= n.r2 : c >= n.c1 && c <= n.c2; });
+      if (hit && inside) {
+        subtractSel(cut);
+        if (!sel.ranges.length) setSingle(r, c);
         drawSel();
         return 'noop';
       }
@@ -900,11 +912,11 @@ export function createGrid(root, api) {
     if (t.classList.contains('g-fill')) { drag = { kind: 'fill', src: norm(last()), to: norm(last()) }; return; }
     if (t.classList.contains('g-corner')) { selectAll(); return; }
     const colh = t.closest('.g-colh');
-    if (colh) { const c = +colh.dataset.c; startRange(0, c, e, 'col'); drag = { kind: 'col' }; return; }
+    if (colh) { const c = +colh.dataset.c; if (startRange(0, c, e, 'col') !== 'noop') drag = { kind: 'col' }; return; }
     // The duplicate triangle selects the row's group; the rest of the row number selects the row.
     if (t.closest('.dup-t')) { const r = +t.closest('.g-row').dataset.r; api.selectRowsOf(dupRows(r), r); return; }
     const rh = t.closest('.g-rh');
-    if (rh) { const r = +rh.parentElement.dataset.r; startRange(r, 0, e, 'row'); drag = { kind: 'row' }; return; }
+    if (rh) { const r = +rh.parentElement.dataset.r; if (startRange(r, 0, e, 'row') !== 'noop') drag = { kind: 'row' }; return; }
     const { r, c } = cellAt(e.clientX, e.clientY);
     if (startRange(r, c, e, 'cell') === 'noop') return;
     drag = { kind: 'cell' };
@@ -1118,6 +1130,13 @@ export function createGrid(root, api) {
         if (!iv.length) continue;
         if (iv.length === 1 && iv[0][0] === 0 && iv[0][1] === nr - 1) colsWhole++; else allCols = false;
       }
+      // Everything: every data cell (rows 1..last contact, columns A..last column) is selected, whatever else is.
+      let all = nc > 0 && nr > 0;
+      for (let r = 0; all && r < nr; r++) {
+        const iv = spans(ns.filter((x) => r >= x.r1 && r <= x.r2).map((x) => [x.c1, x.c2]));
+        all = iv.some(([a, b]) => a <= 0 && b >= nc - 1);
+      }
+      if (all) return { cells: nr * nc, rows: nr, cols: nc, all: true }; // cells: the data cells
       return { cells, rows: allRows ? rowsWhole : 0, cols: allCols ? colsWhole : 0 };
     },
   };
