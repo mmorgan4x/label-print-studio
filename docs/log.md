@@ -101,3 +101,4 @@
 - 2026-12-09: roadmap: Select and Filter menus.
 - 2026-12-09: Show button: caret back while a filter is on.
 - 2026-12-09: "New version x · What's new" toast on the first start of a new version (links to the commits since the last seen one).
+- 2026-12-09: What's new toast checked live (deploy after 0.0.112-beta).
